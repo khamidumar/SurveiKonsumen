@@ -1,0 +1,204 @@
+import { expect, test } from '@playwright/test';
+import ExcelJS from 'exceljs';
+
+import { PRODUCT_IMPORT_HEADERS } from '../shared/src/validators/product-import.js';
+import { QUESTION_IMPORT_HEADERS } from '../shared/src/validators/question-import.js';
+import { loginAdminCookies } from './helpers/admin-session.js';
+import { withTestDb } from './helpers/db.js';
+import { assertNoHorizontalScroll } from './helpers/respondent.js';
+
+// PNG 1x1 valid (magic bytes + bisa diproses sharp di server).
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const VIEWPORTS = [
+  { width: 360, height: 740, tag: 'M' },
+  { width: 1280, height: 800, tag: 'D' },
+];
+
+async function xlsx(headers, rows) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Data');
+  ws.columns = headers.map((h) => ({ header: h, key: h }));
+  for (const r of rows) ws.addRow(r);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+function productRows(prefix) {
+  const rows = Array.from({ length: 30 }, (_, i) => ({
+    kode_produk: `${prefix}${String(i + 1).padStart(3, '0')}`,
+    grup: 'G1',
+    nama: `Produk Uji ${i + 1}`,
+    kategori: 'Fashion',
+    tag_gender: 'UNISEX',
+    harga_normal: 100000,
+    rating: 4.5,
+    jumlah_terjual: 10,
+    tipe_kriteria: 'HARGA_NORMAL',
+    aktif: 'ya',
+  }));
+  rows[4].harga_diskon = 200000;
+  rows[11].tag_gender = 'ALIEN';
+  rows[24].rating = 9;
+  return rows;
+}
+
+async function cleanup() {
+  await withTestDb(async (db) => {
+    await db.query("DELETE FROM products WHERE kode LIKE 'E2E%'");
+    await db.query("DELETE FROM questions WHERE code LIKE 'EQI%'");
+  });
+}
+
+async function countProducts(prefix) {
+  return withTestDb(async (db) => {
+    const { rows } = await db.query(
+      "SELECT count(*)::int AS n FROM products WHERE kode LIKE $1 || '%'",
+      [prefix],
+    );
+    return rows[0].n;
+  });
+}
+
+test.describe('Admin: produk & impor', () => {
+  test.beforeAll(cleanup);
+  test.afterAll(cleanup);
+  test.beforeEach(async ({ browser, context }) => {
+    await context.addCookies(await loginAdminCookies(browser));
+  });
+
+  for (const vp of VIEWPORTS) {
+    test(`CRUD produk @ ${vp.width}`, async ({ page }) => {
+      const kode = `E2EP${vp.tag}`;
+      await page.setViewportSize(vp);
+      await page.goto('/admin/produk');
+      await expect(page.getByRole('heading', { name: 'Manajemen Produk' })).toBeVisible();
+      await expect(page.getByText('Per gender tag')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Tambah produk' }).click();
+      await page.getByLabel('Kode produk').fill(kode);
+      await page.getByLabel('Grup produk').fill('Grup Uji');
+      await page.getByLabel('Nama produk').fill('Kaos Uji');
+      await page.getByLabel('Kategori', { exact: true }).last().fill('Fashion');
+      await page.getByLabel('Harga normal (Rp)').fill('150000');
+      await page.getByLabel('Harga diskon (opsional)').fill('120000');
+      await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await expect(page.getByText('Produk berhasil disimpan.')).toBeVisible();
+
+      await page.getByLabel('Cari').fill(kode);
+      await page.getByRole('button', { name: 'Terapkan filter' }).click();
+      await expect(page.getByText('-20%')).toBeVisible();
+      await expect(page.getByText('Rp 120.000')).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await page.getByRole('button', { name: `Edit ${kode}` }).click();
+      await page.getByLabel('Upload foto produk (jpg/png/webp, maks 2 MB)').setInputFiles({
+        name: 'foto.png',
+        mimeType: 'image/png',
+        buffer: PNG,
+      });
+      await expect(page.getByText('Foto produk berhasil diunggah.')).toBeVisible();
+      await page.getByLabel('Nama produk').fill('Kaos Uji Diubah');
+      await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await expect(page.getByText('Kaos Uji Diubah')).toBeVisible();
+      const foto = await withTestDb(async (db) => {
+        const { rows } = await db.query('SELECT foto_url FROM products WHERE kode = $1', [kode]);
+        return rows[0].foto_url;
+      });
+      expect(foto).toMatch(/^\/uploads\/[a-f0-9]+\.png$/);
+
+      await page.getByRole('button', { name: `Hapus ${kode}` }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();
+      await expect(page.getByText(`Produk ${kode} dinonaktifkan.`)).toBeVisible();
+      await expect(page.getByText('Belum ada produk.')).toBeVisible();
+    });
+
+    test(`impor produk dengan baris error @ ${vp.width}`, async ({ page }) => {
+      const prefix = `E2EIMP${vp.tag}`;
+      await page.setViewportSize(vp);
+      await page.goto('/admin/produk/impor');
+      await expect(page.getByRole('heading', { name: /Impor Massal Produk/ })).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await page.locator('input[type="file"]').setInputFiles({
+        name: 'produk.xlsx',
+        mimeType: XLSX_MIME,
+        buffer: await xlsx(PRODUCT_IMPORT_HEADERS, productRows(prefix)),
+      });
+      await page.getByRole('button', { name: /Unggah & Pratinjau/ }).click();
+      await expect(page.getByText('Ringkasan Pratinjau')).toBeVisible();
+      await expect(page.getByText('30', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText(/Error per Baris \(3\)/)).toBeVisible();
+      for (const n of [6, 13, 26]) {
+        await expect(page.getByText(new RegExp(`Baris ${n}\\b`))).toBeVisible();
+      }
+      await assertNoHorizontalScroll(page, vp.width);
+      expect(await countProducts(prefix)).toBe(0);
+
+      await expect(page.getByRole('button', { name: /Simpan \(Batalkan/ })).toBeDisabled();
+      await page.getByRole('button', { name: 'Simpan Semua Baris Valid' }).click();
+      await expect(page.getByText('Impor berhasil! Ditambahkan: 27, Diperbarui: 0.')).toBeVisible();
+      expect(await countProducts(prefix)).toBe(27);
+    });
+
+    test(`impor soal @ ${vp.width}`, async ({ page }) => {
+      const code = `EQI${vp.tag}`;
+      await page.setViewportSize(vp);
+      await page.goto('/admin/soal/impor');
+      await expect(page.getByRole('heading', { name: 'Impor Soal (Excel/CSV)' })).toBeVisible();
+      await page.locator('input[type="file"]').setInputFiles({
+        name: 'soal.xlsx',
+        mimeType: XLSX_MIME,
+        buffer: await xlsx(QUESTION_IMPORT_HEADERS, [
+          { kode_soal: code, teks_soal: `Soal impor uji ${vp.width}`, aktif: 'ya' },
+          { kode_soal: '', teks_soal: '', aktif: 'ya' },
+          { kode_soal: `${code}X`, teks_soal: 'Baris tidak valid', aktif: 'mungkin' },
+        ]),
+      });
+      await page.getByRole('button', { name: /Unggah & Pratinjau/ }).click();
+      await expect(page.getByText(/Error per Baris \(2\)/)).toBeVisible();
+      await expect(
+        page.getByText('Tidak ada soal attention check aktif dalam file impor.'),
+      ).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await page.getByRole('button', { name: 'Simpan Semua Baris Valid' }).click();
+      await expect(page.getByText(/Impor soal berhasil! Baru: 1/)).toBeVisible();
+      await page.goto('/admin/soal');
+      await expect(page.getByText(`Soal impor uji ${vp.width}`)).toBeVisible();
+    });
+
+    test(`foto massal @ ${vp.width}`, async ({ page }) => {
+      const kode = `E2EFOTO${vp.tag}`;
+      await withTestDb((db) =>
+        db.query(
+          `INSERT INTO products (kode, grup, nama, kategori, gender_tag, harga_normal, rating,
+             jumlah_terjual, kriteria)
+           VALUES ($1, 'G', 'Produk Foto Uji', 'K', 'UNISEX', 1000, 4.5, 0, 'HARGA_NORMAL')`,
+          [kode],
+        ),
+      );
+      const png = PNG;
+
+      await page.setViewportSize(vp);
+      await page.goto('/admin/produk/foto-massal');
+      await expect(page.getByRole('heading', { name: 'Unggah Foto Produk Massal' })).toBeVisible();
+      await page.locator('input[type="file"]').setInputFiles([
+        { name: `${kode}.png`, mimeType: 'image/png', buffer: png },
+        { name: 'TIDAKADA.png', mimeType: 'image/png', buffer: png },
+        { name: 'rusak.png', mimeType: 'image/png', buffer: Buffer.from('bukan gambar') },
+      ]);
+      await page.getByRole('button', { name: /Unggah & Pratinjau/ }).click();
+      await expect(page.getByText('Cocok (1)')).toBeVisible();
+      await expect(page.getByText('Kode produk tidak ditemukan (1)')).toBeVisible();
+      await expect(page.getByText('Gagal validasi (1)')).toBeVisible();
+      await expect(page.getByRole('img', { name: kode })).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await page.getByRole('button', { name: 'Konfirmasi & Simpan Foto' }).click();
+      await expect(page.getByText(/Berhasil\. Disimpan: 1/)).toBeVisible();
+    });
+  }
+});

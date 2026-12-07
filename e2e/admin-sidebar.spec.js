@@ -1,0 +1,150 @@
+import { expect, test } from '@playwright/test';
+
+import { loginAdminCookies } from './helpers/admin-session.js';
+
+const MENU = ['Dashboard', 'Soal', 'Produk', 'Responden', 'Pengaturan', 'Akun'];
+
+async function sidebarWidth(page) {
+  return page
+    .locator('#admin-sidebar')
+    .evaluate((el) => Math.round(el.getBoundingClientRect().width));
+}
+
+async function waitWidth(page, expected) {
+  await expect.poll(() => sidebarWidth(page)).toBe(expected);
+}
+
+test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
+  let adminCookies = [];
+
+  test.beforeAll(async ({ browser }) => {
+    adminCookies = await loginAdminCookies(browser);
+  });
+
+  test.beforeEach(async ({ context }) => {
+    await context.addCookies(adminCookies);
+  });
+
+  test('login tidak menampilkan sidebar', async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto('/admin/login');
+    await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
+    await expect(page.locator('#admin-sidebar')).toHaveCount(0);
+  });
+
+  test('tanpa sesi, /admin dialihkan ke login', async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto('/admin/pengaturan');
+    await expect(page).toHaveURL(/\/admin\/login$/);
+  });
+
+  test('desktop: besar → ciut → tetap ciut setelah reload → besar', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin');
+    const nav = page.getByRole('navigation', { name: 'Menu admin' });
+
+    await waitWidth(page, 240);
+    for (const label of MENU) {
+      const link = nav.getByRole('link', { name: label });
+      await expect(link).toBeVisible();
+      await expect(link.locator('svg')).toHaveCount(1);
+      await expect(link.getByText(label)).toBeVisible();
+    }
+    await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    await page.getByRole('button', { name: 'Ciutkan menu' }).click();
+    await waitWidth(page, 64);
+    const labelWidth = await nav
+      .getByRole('link', { name: 'Soal' })
+      .locator('span')
+      .evaluate((el) => el.getBoundingClientRect().width);
+    expect(labelWidth).toBeLessThanOrEqual(1);
+    await expect(nav.getByRole('link', { name: 'Soal' })).toBeVisible();
+
+    await page.reload();
+    await waitWidth(page, 64);
+    await expect(page.getByRole('button', { name: 'Besarkan menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    await page.getByRole('button', { name: 'Besarkan menu' }).click();
+    await waitWidth(page, 240);
+  });
+
+  test('desktop: menu bawah HP tidak tampil', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin');
+    await expect(page.getByRole('navigation', { name: 'Menu admin (bawah)' })).toBeHidden();
+  });
+
+  test('HP 360: menu bawah melayang dengan ikon dan popup sub-menu', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    await expect(page.locator('#admin-sidebar')).toBeHidden();
+
+    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
+    await expect(bottom).toBeVisible();
+    for (const label of MENU) {
+      const role = ['Soal', 'Produk', 'Akun'].includes(label) ? 'button' : 'link';
+      const item = bottom.getByRole(role, { name: label, exact: true });
+      await expect(item).toBeVisible();
+      await expect(item.locator('svg')).toHaveCount(1);
+    }
+    const box = await bottom.boundingBox();
+    expect(box && 740 - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+
+    await bottom.getByRole('button', { name: 'Produk', exact: true }).click();
+    await expect(bottom.getByRole('button', { name: 'Produk', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    for (const sub of ['Daftar Produk', 'Impor Produk', 'Foto Massal']) {
+      await expect(bottom.getByRole('link', { name: sub })).toBeInViewport();
+    }
+    await bottom.getByRole('link', { name: 'Impor Produk' }).click();
+    await expect(page).toHaveURL(/\/admin\/produk\/impor$/);
+    await expect(bottom.getByRole('link', { name: 'Impor Produk' })).toHaveCount(0);
+    await expect(bottom.getByRole('button', { name: 'Produk', exact: true })).toHaveClass(
+      /text-primary/,
+    );
+
+    await bottom.getByRole('button', { name: 'Soal', exact: true }).click();
+    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
+    await bottom.getByRole('button', { name: 'Soal', exact: true }).click();
+    await page.locator('h1').first().click();
+    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
+
+    await bottom.getByRole('link', { name: 'Responden', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/responden$/);
+
+    const scrollWidth = await page.evaluate(() =>
+      Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    );
+    expect(scrollWidth).toBeLessThanOrEqual(362);
+  });
+
+  test('HP 360: Keluar dari popup Akun', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
+    await bottom.getByRole('button', { name: 'Akun', exact: true }).click();
+    await expect(bottom.getByRole('link', { name: 'Ganti Password' })).toBeInViewport();
+    await bottom.getByRole('button', { name: 'Keluar' }).click();
+    await expect(page).toHaveURL(/\/admin\/login/);
+  });
+
+  test('tombol Keluar mengakhiri sesi', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Keluar' }).click();
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin\/login/);
+  });
+});

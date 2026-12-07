@@ -1,0 +1,59 @@
+/*
+ * Tema RetroWave — KHUSUS halaman admin. File ini hanya di-import oleh AdminLayout
+ * (chunk admin), sehingga halaman responden tidak ikut memuatnya. Responden memakai
+ * :root di base.css (terang & netral) agar tampilan tidak membiaskan perilaku belanja.
+ * Warna disesuaikan dari design system agar lolos WCAG 2.1 AA di latar navy
+ * (docs/DECISIONS.md 2026-12-07).
+ */
+.theme-retrowave {
+  color-scheme: dark;
+
+  --font-sans: 'Poppins';
+  --font-display: 'Bebas Neue';
+
+  --background: 240 64% 11%; /* #0A0A2E */
+  --foreground: 240 100% 97%;
+
+  --card: 240 53% 15%; /* #12123A */
+  --card-foreground: 240 100% 97%;
+
+  --primary: 334 100% 63%; /* hot pink, dicerahkan agar terbaca sebagai teks */
+  --primary-foreground: 240 64% 11%;
+
+  --secondary: 240 45% 20%; /* #1C1C4A */
+  --secondary-foreground: 240 100% 97%;
+
+  --muted: 240 45% 20%;
+  --muted-foreground: 240 30% 79%; /* #B8B8D9 */
+
+  --accent: 240 40% 26%;
+  --accent-foreground: 240 100% 97%;
+
+  --destructive: 345 100% 68%; /* #FF3366 dicerahkan agar badge kecil lolos AA */
+  --destructive-foreground: 240 64% 11%;
+
+  --success: 159 100% 48%; /* #00F5A0 */
+  --success-foreground: 240 64% 11%;
+
+  --warning: 51 100% 50%; /* #FFD700 */
+  --warning-foreground: 240 64% 11%;
+
+  --info: 217 100% 70%; /* #3A86FF dicerahkan agar badge kecil lolos AA */
+  --info-foreground: 240 64% 11%;
+
+  --border: 240 37% 28%;
+  --input: 240 37% 32%;
+  --ring: 334 100% 63%;
+
+  --radius: 0.75rem;
+}
+
+/* Judul admin: Bebas Neue minimal 32 px (aturan design system). */
+.theme-retrowave h1 {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

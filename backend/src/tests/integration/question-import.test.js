@@ -1,0 +1,174 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { resetImportTokenStoreForTest } from '../../lib/excel/import-token.js';
+import { nextAutoCode } from '../../services/question-import.service.js';
+import { api, ensureAdmin, ORIGIN, resetLimits } from '../helpers/app.js';
+import { insertRespondent, q } from '../helpers/db.js';
+import { questionXlsx } from '../helpers/products.js';
+import { resetQuestionsToSeed } from '../helpers/questions.js';
+
+let admin;
+
+function preview(buffer) {
+  return api()
+    .post('/api/admin/questions/import/preview')
+    .set('Cookie', admin.cookie)
+    .set('Origin', ORIGIN())
+    .attach('file', buffer, 'soal.xlsx');
+}
+
+function commit(importToken, mode = 'validOnly') {
+  return api()
+    .post('/api/admin/questions/import/commit')
+    .set('Cookie', admin.cookie)
+    .set('Origin', ORIGIN())
+    .send({ importToken, mode });
+}
+
+const row = (extra) => ({
+  reverse_coded: 'tidak',
+  attention_check: 'tidak',
+  nilai_diharapkan: '',
+  aktif: 'ya',
+  ...extra,
+});
+
+async function questionsByCode(code) {
+  const { rows } = await q('SELECT * FROM questions WHERE code = $1 ORDER BY version ASC', [code]);
+  return rows;
+}
+
+beforeAll(async () => {
+  admin = await ensureAdmin('admin-qimport@survei.test');
+});
+beforeEach(async () => {
+  resetLimits();
+  resetImportTokenStoreForTest();
+  await resetQuestionsToSeed();
+});
+afterAll(resetQuestionsToSeed);
+
+describe('Impor soal', () => {
+  it('versi baru untuk soal berjawaban yang berubah, kode otomatis, soal di luar file tetap', async () => {
+    const q01 = (await questionsByCode('Q01'))[0];
+    const r = await insertRespondent();
+    await q(
+      'INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 4, $3)',
+      [r.id, q01.id, q01.text],
+    );
+
+    const prev = await preview(
+      await questionXlsx([
+        row({ kode_soal: 'Q01', teks_soal: 'Teks baru berubah' }),
+        row({ kode_soal: 'Q02', teks_soal: 'Teks Q02 diubah tanpa jawaban', label_1: 'Satu' }),
+        row({
+          kode_soal: '',
+          teks_soal: 'Soal baru otomatis',
+          attention_check: 'ya',
+          nilai_diharapkan: '4',
+        }),
+      ]),
+    );
+    expect(prev.status).toBe(200);
+    expect(prev.body.summary).toEqual({
+      totalRows: 3,
+      validCount: 3,
+      errorCount: 0,
+      newCount: 1,
+      updateCount: 1,
+      versionBumpCount: 1,
+    });
+    expect(prev.body.sampleValid.map((s) => [s.kode, s.action])).toEqual([
+      ['Q01', 'version_bump'],
+      ['Q02', 'update'],
+      ['(otomatis)', 'new'],
+    ]);
+    expect(await questionsByCode('Q01')).toHaveLength(1);
+
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, createdCount: 1, updatedCount: 1, versionedCount: 1 });
+
+    const versions = await questionsByCode('Q01');
+    expect(versions.map((v) => [v.version, v.is_current, v.is_active])).toEqual([
+      [1, false, false],
+      [2, true, true],
+    ]);
+    expect(versions[1].text).toBe('Teks baru berubah');
+
+    const [q02] = await questionsByCode('Q02');
+    expect(q02).toMatchObject({ text: 'Teks Q02 diubah tanpa jawaban', sort_order: 2 });
+    expect(q02.labels).toEqual({ 1: 'Satu' });
+
+    const [auto] = await questionsByCode('Q11');
+    expect(auto).toMatchObject({
+      text: 'Soal baru otomatis',
+      is_attention_check: true,
+      expected_value: 4,
+      sort_order: 13,
+    });
+
+    const { rows: others } = await q(
+      "SELECT count(*)::int AS n FROM questions WHERE code = 'Q10' AND is_current AND is_active AND deleted_at IS NULL",
+    );
+    expect(others[0].n).toBe(1);
+
+    const { rows: audit } = await q(
+      "SELECT detail FROM audit_logs WHERE action = 'ADMIN_IMPORT_QUESTIONS' ORDER BY id DESC LIMIT 1",
+    );
+    expect(audit[0].detail).toEqual({
+      totalRows: 3,
+      createdCount: 1,
+      updatedCount: 1,
+      versionedCount: 1,
+      mode: 'validOnly',
+    });
+  });
+
+  it('error per baris, duplikat kode, dan peringatan', async () => {
+    const prev = await preview(
+      await questionXlsx([
+        row({ kode_soal: 'QX1', teks_soal: 'Sama' }),
+        row({ kode_soal: 'QX1', teks_soal: 'Lain' }),
+        row({ kode_soal: 'QX2', teks_soal: 'Sama' }),
+        row({ kode_soal: 'QX3', teks_soal: '', aktif: 'mungkin' }),
+        row({ kode_soal: 'QX4', teks_soal: 'Attention', attention_check: 'ya' }),
+      ]),
+    );
+    expect(prev.body.summary).toMatchObject({ validCount: 2, errorCount: 3 });
+    expect(prev.body.rowErrors.map((e) => e.rowNumber)).toEqual([3, 5, 6]);
+    expect(prev.body.rowErrors[0].messages).toEqual(['Duplikat kode_soal "QX1" di dalam file.']);
+    expect(prev.body.warnings).toEqual([
+      'Teks soal duplikat di file: "sama..."',
+      'Tidak ada soal attention check aktif dalam file impor.',
+    ]);
+    expect((await commit(prev.body.importToken, 'all')).body.error.code).toBe('HAS_ERRORS');
+  });
+
+  it('header teks_soal hilang -> INVALID_HEADERS', async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const wb = new ExcelJS.Workbook();
+    wb.addWorksheet('Soal').addRow(['kode_soal']);
+    const res = await preview(Buffer.from(await wb.xlsx.writeBuffer()));
+    expect(res.status).toBe(400);
+    expect(res.body.error).toEqual({
+      code: 'INVALID_HEADERS',
+      message: 'Kolom wajib tidak ditemukan: teks_soal.',
+    });
+  });
+
+  it('template soal dapat diunduh', async () => {
+    const res = await api().get('/api/admin/questions/import/template').set('Cookie', admin.cookie);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toContain('template-soal.xlsx');
+  });
+});
+
+describe('nextAutoCode', () => {
+  it('melewati kode terpakai dan memakai angka terbesar', () => {
+    const taken = new Set(['Q13']);
+    expect(nextAutoCode(['Q01', 'Q12', 'ABC'], taken)).toBe('Q14');
+    expect(nextAutoCode(['Q01', 'Q12'], taken)).toBe('Q15');
+    expect(nextAutoCode([], new Set())).toBe('Q01');
+  });
+});

@@ -1,0 +1,155 @@
+import { camelRow } from '../db/rows.js';
+
+/** Satu-satunya klausa "hanya responden penelitian asli" (pratinjau dikecualikan). */
+export const REAL_RESPONDENT = 'is_preview = false';
+
+export const RESPONDENT_COLUMNS = `id, seq, token_hash, resume_code, nama, tanggal_lahir, usia, gender,
+  status, seed, saldo_awal, question_order, attention_passed, ip_hash, ua_hash, dup_flag, is_preview,
+  started_at, survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at`;
+
+export function mapRespondent(row) {
+  return camelRow(row);
+}
+
+/** Ringkasan dashboard admin (tanpa responden pratinjau). */
+export async function dashboardStats(db) {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS total,
+            count(*) FILTER (WHERE status = 'COMPLETED')::int AS completed,
+            count(*) FILTER (WHERE dup_flag)::int AS dup_flag,
+            count(*) FILTER (WHERE attention_passed = false)::int AS attention_failed,
+            round(avg(greatest(0, round(extract(epoch FROM finished_at - started_at))))
+                  FILTER (WHERE finished_at IS NOT NULL))::int AS avg_duration_seconds
+       FROM respondents
+      WHERE ${REAL_RESPONDENT}`,
+  );
+  const { rows: byStatus } = await db.query(
+    `SELECT status, count(*)::int AS count FROM respondents
+      WHERE ${REAL_RESPONDENT} GROUP BY status ORDER BY status`,
+  );
+  return { ...camelRow(rows[0]), byStatus };
+}
+
+const SESSION_COLUMNS = 'id, nama, usia, gender, status, resume_code, saldo_awal, is_preview';
+
+export async function findByTokenHash(db, tokenHash) {
+  const { rows } = await db.query(
+    `SELECT ${SESSION_COLUMNS} FROM respondents WHERE token_hash = $1`,
+    [tokenHash],
+  );
+  return camelRow(rows[0]);
+}
+
+export async function findByResumeCode(db, resumeCode) {
+  const { rows } = await db.query('SELECT id, status FROM respondents WHERE resume_code = $1', [
+    resumeCode,
+  ]);
+  return camelRow(rows[0]);
+}
+
+/** Jumlah responden asli dengan pasangan hash IP + UA yang sama. */
+export async function countDuplicates(db, { ipHash, uaHash }) {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS n FROM respondents
+      WHERE ip_hash = $1 AND ua_hash = $2 AND ${REAL_RESPONDENT}`,
+    [ipHash, uaHash],
+  );
+  return rows[0].n;
+}
+
+export async function flagDuplicates(db, { ipHash, uaHash, exceptId }) {
+  await db.query(
+    `UPDATE respondents SET dup_flag = true
+      WHERE ip_hash = $1 AND ua_hash = $2 AND id <> $3 AND ${REAL_RESPONDENT}`,
+    [ipHash, uaHash, exceptId],
+  );
+}
+
+export async function insertRegistered(db, r) {
+  const { rows } = await db.query(
+    `INSERT INTO respondents (nama, tanggal_lahir, usia, gender, status, seed, saldo_awal,
+                              resume_code, token_hash, ip_hash, ua_hash, dup_flag, is_preview)
+     VALUES ($1, $2, $3, $4, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11)
+     RETURNING id, nama, usia, gender, status, resume_code`,
+    [
+      r.nama,
+      r.tanggalLahir,
+      r.usia,
+      r.gender,
+      r.saldoAwal,
+      r.resumeCode,
+      r.tokenHash,
+      r.ipHash,
+      r.uaHash,
+      r.dupFlag,
+      r.isPreview,
+      r.seed,
+    ],
+  );
+  return camelRow(rows[0]);
+}
+
+export async function replaceToken(db, id, tokenHash) {
+  await db.query('UPDATE respondents SET token_hash = $2, last_active_at = now() WHERE id = $1', [
+    id,
+    tokenHash,
+  ]);
+}
+
+export async function touchLastActive(db, id) {
+  await db.query('UPDATE respondents SET last_active_at = now() WHERE id = $1', [id]);
+}
+
+export async function findSurveyState(db, id) {
+  const { rows } = await db.query(
+    'SELECT question_order, survey_started_at, seed, status FROM respondents WHERE id = $1',
+    [id],
+  );
+  return camelRow(rows[0]);
+}
+
+/** Bekukan urutan soal (hanya bila belum ada), catat waktu mulai; kembalikan urutan tersimpan. */
+export async function freezeQuestionOrder(db, id, orderedIds) {
+  const { rows } = await db.query(
+    `UPDATE respondents
+        SET question_order = COALESCE(question_order, $2::jsonb),
+            survey_started_at = COALESCE(survey_started_at, now())
+      WHERE id = $1
+      RETURNING question_order`,
+    [id, JSON.stringify(orderedIds)],
+  );
+  return rows[0]?.question_order ?? orderedIds;
+}
+
+export async function markSurveyStarted(db, id) {
+  await db.query(
+    'UPDATE respondents SET survey_started_at = COALESCE(survey_started_at, now()) WHERE id = $1',
+    [id],
+  );
+}
+
+/** SURVEYING -> SHOPPING secara atomik. Mengembalikan true bila baris ini yang berpindah. */
+export async function completeSurvey(db, id, { saldoAwal, attentionPassed }) {
+  const { rowCount } = await db.query(
+    `UPDATE respondents
+        SET status = 'SHOPPING', saldo_awal = $2, survey_done_at = now(),
+            attention_passed = $3, last_active_at = now()
+      WHERE id = $1 AND status = 'SURVEYING'`,
+    [id, saldoAwal, attentionPassed],
+  );
+  return rowCount > 0;
+}
+
+export async function findStatus(db, id) {
+  const { rows } = await db.query('SELECT status FROM respondents WHERE id = $1', [id]);
+  return rows[0]?.status ?? null;
+}
+
+/** Responden asli yang sedang mengisi (SURVEYING/SHOPPING): peringatan di halaman soal admin. */
+export async function countActive(db) {
+  const { rows } = await db.query(
+    `SELECT count(*)::int AS n FROM respondents
+      WHERE status IN ('SURVEYING', 'SHOPPING') AND ${REAL_RESPONDENT}`,
+  );
+  return rows[0].n;
+}

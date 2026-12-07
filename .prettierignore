@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+node_modules
+frontend/dist
+backend/uploads
+coverage
+playwright-report
+test-results

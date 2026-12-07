@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:16
+    container_name: survei-v2-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: survei
+      POSTGRES_PASSWORD: survei
+      POSTGRES_DB: survei_v2
+    ports:
+      - '5432:5432'
+    volumes:
+      - survei_v2_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U survei -d survei_v2']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+# Opsional. Lingkungan pengembangan memakai PostgreSQL 19 native di localhost:5432,
+# jadi `pnpm db:up` tidak wajib. Database tes (survei_v2_test) dibuat manual.
+volumes:
+  survei_v2_pgdata:

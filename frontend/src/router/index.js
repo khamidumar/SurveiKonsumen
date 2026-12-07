@@ -1,0 +1,87 @@
+import { createRouter, createWebHistory } from 'vue-router';
+
+import { adminGuard } from './admin-guard.js';
+import { registrationOpenGuard, respondentGuard } from './respondent-guard.js';
+
+const AdminLayout = () => import('../layouts/AdminLayout.vue');
+const Placeholder = () => import('../pages/admin/PlaceholderPage.vue');
+
+const SURVEY_STAGES = ['REGISTERED', 'SURVEYING'];
+
+const adminChildren = [
+  { path: '', component: () => import('../pages/admin/DashboardPage.vue') },
+  { path: 'pengaturan', component: () => import('../pages/admin/SettingsPage.vue') },
+  { path: 'akun', component: () => import('../pages/admin/AccountPage.vue') },
+  { path: 'soal', component: () => import('../pages/admin/QuestionsPage.vue') },
+  { path: 'soal/impor', component: () => import('../pages/admin/QuestionImportPage.vue') },
+  { path: 'produk', component: () => import('../pages/admin/ProductsPage.vue') },
+  { path: 'produk/impor', component: () => import('../pages/admin/ProductImportPage.vue') },
+  {
+    path: 'produk/foto-massal',
+    component: () => import('../pages/admin/ProductPhotoBulkPage.vue'),
+  },
+  { path: 'responden', component: Placeholder, props: { title: 'Data Responden' } },
+  { path: 'responden/:id', component: Placeholder, props: { title: 'Detail Responden' } },
+  { path: 'pratinjau', component: Placeholder, props: { title: 'Pratinjau Responden' } },
+].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
+
+export const routes = [
+  { path: '/', name: 'landing', component: () => import('../pages/public/LandingPage.vue') },
+  {
+    path: '/mulai',
+    component: () => import('../pages/public/StartPage.vue'),
+    beforeEnter: registrationOpenGuard,
+    meta: { title: 'Mulai Survei | Survei Konsumen' },
+  },
+  {
+    path: '/lanjutkan',
+    component: () => import('../pages/public/ResumePage.vue'),
+    meta: { title: 'Lanjutkan Survei | Survei Konsumen' },
+  },
+  { path: '/ditutup', component: () => import('../pages/public/ClosedPage.vue') },
+  {
+    path: '/',
+    component: () => import('../layouts/RespondentLayout.vue'),
+    children: [
+      {
+        path: 'survei',
+        component: () => import('../pages/respondent/SurveyPage.vue'),
+        meta: { stages: SURVEY_STAGES },
+      },
+      {
+        path: 'belanja',
+        component: () => import('../pages/respondent/ShopPage.vue'),
+        meta: { stages: ['SHOPPING'], title: 'Belanja | Survei Konsumen' },
+      },
+      {
+        path: 'selesai',
+        component: () => import('../pages/respondent/DonePage.vue'),
+        meta: { stages: ['COMPLETED'], title: 'Struk Belanja | Survei Konsumen' },
+      },
+    ],
+  },
+  {
+    path: '/admin',
+    component: AdminLayout,
+    children: [
+      { path: 'login', component: () => import('../pages/admin/LoginPage.vue') },
+      ...adminChildren,
+    ],
+  },
+];
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 }),
+});
+
+router.beforeEach(adminGuard);
+router.beforeEach(respondentGuard);
+
+const DEFAULT_TITLE = 'Survei Konsumen — Simulasi Belanja Marketplace';
+// Judul halaman admin diatur AdminLayout.
+router.afterEach((to) => {
+  if (to.path.startsWith('/admin')) return;
+  document.title = to.meta.title ?? DEFAULT_TITLE;
+});

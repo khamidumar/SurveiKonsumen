@@ -1,0 +1,25 @@
+import { Router } from 'express';
+
+import { requireAdmin } from '../../middleware/require-admin.js';
+import { adminAuthRouter, adminLoginRouter } from './auth.routes.js';
+import { adminImportsRouter } from './imports.routes.js';
+import { adminProductsRouter } from './products.routes.js';
+import { adminQuestionsRouter } from './questions.routes.js';
+import { adminSettingsRouter } from './settings.routes.js';
+
+/**
+ * Semua /api/admin/** kecuali POST auth/login wajib sesi admin (401).
+ * Urutan sama dengan proxy aplikasi lama: sesi dicek sebelum Origin dan body.
+ */
+export function createAdminRouter() {
+  const admin = Router();
+  admin.use(adminLoginRouter);
+  admin.use(requireAdmin);
+  admin.use(adminAuthRouter);
+  admin.use(adminSettingsRouter);
+  // Impor dipasang lebih dulu: `/products/import/...` & `/products/photos/...` bukan `/products/:id`.
+  admin.use(adminImportsRouter);
+  admin.use(adminQuestionsRouter);
+  admin.use(adminProductsRouter);
+  return admin;
+}

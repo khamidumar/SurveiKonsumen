@@ -1,0 +1,192 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { api, ensureAdmin, ORIGIN } from '../helpers/app.js';
+import { insertRespondent, q } from '../helpers/db.js';
+import { resetQuestionsToSeed } from '../helpers/questions.js';
+
+let admin;
+const send = (method, path, body) =>
+  api()[method](path).set('Cookie', admin.cookie).set('Origin', ORIGIN()).send(body);
+const BASE = {
+  order: 100,
+  isReverseCoded: false,
+  isAttentionCheck: false,
+  isActive: true,
+  expectedValue: null,
+};
+
+async function lastAudit(action) {
+  const { rows } = await q(
+    'SELECT actor, detail FROM audit_logs WHERE action = $1 ORDER BY id DESC LIMIT 1',
+    [action],
+  );
+  return rows[0];
+}
+
+beforeAll(async () => {
+  admin = await ensureAdmin('admin-questions@survei.test');
+});
+beforeEach(resetQuestionsToSeed);
+afterAll(resetQuestionsToSeed);
+
+describe('Admin soal', () => {
+  it('buat, daftar, ubah di tempat, urutkan, soft delete (+ audit)', async () => {
+    const c1 = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQ1',
+      text: 'Soal tes 1',
+    });
+    expect(c1.status).toBe(201);
+    expect(c1.body.question).toMatchObject({
+      code: 'TQ1',
+      version: 1,
+      isCurrent: true,
+      order: 100,
+    });
+    const c2 = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQ2',
+      text: 'Soal tes 2',
+      order: 101,
+    });
+    expect((await lastAudit('ADMIN_CREATE_QUESTION')).detail).toEqual({
+      questionId: c2.body.question.id,
+      code: 'TQ2',
+    });
+
+    const list = await api().get('/api/admin/questions').set('Cookie', admin.cookie);
+    expect(list.status).toBe(200);
+    expect(list.body.questions).toHaveLength(12);
+    expect(list.body.questions.find((x) => x.code === 'TQ1')).toMatchObject({ answerCount: 0 });
+    expect(list.body.activeRespondentCount).toBe(0);
+
+    const up = await send('put', `/api/admin/questions/${c1.body.question.id}`, {
+      ...BASE,
+      text: 'Soal tes 1 diubah',
+    });
+    expect(up.status).toBe(200);
+    expect(up.body.versioned).toBe(false);
+    expect(up.body.question.text).toBe('Soal tes 1 diubah');
+
+    const ids = list.body.questions.map((x) => x.id).reverse();
+    const ro = await send('post', '/api/admin/questions/reorder', { orderedIds: ids });
+    expect(ro.status).toBe(200);
+    const { rows } = await q('SELECT id, sort_order FROM questions WHERE id = ANY($1::uuid[])', [
+      ids,
+    ]);
+    const orderOf = Object.fromEntries(rows.map((r) => [r.id, r.sort_order]));
+    expect(ids.map((id) => orderOf[id])).toEqual(ids.map((_, i) => i + 1));
+
+    const del = await send('delete', `/api/admin/questions/${c2.body.question.id}`);
+    expect(del.status).toBe(200);
+    const { rows: gone } = await q(
+      'SELECT deleted_at, is_current, is_active FROM questions WHERE id = $1',
+      [c2.body.question.id],
+    );
+    expect(gone[0].deleted_at).not.toBeNull();
+    expect(gone[0]).toMatchObject({ is_current: false, is_active: false });
+    expect((await send('delete', `/api/admin/questions/${c2.body.question.id}`)).status).toBe(404);
+  });
+
+  it('teks soal berjawaban berubah → versi baru; versi lama dan jawaban historis utuh', async () => {
+    const c = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQV',
+      text: 'Teks asli',
+      labels: { 1: 'A', 6: 'B' },
+    });
+    const qId = c.body.question.id;
+    const r = await insertRespondent();
+    await q(
+      `INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 4, 'Teks asli')`,
+      [r.id, qId],
+    );
+
+    const up = await send('put', `/api/admin/questions/${qId}`, {
+      ...BASE,
+      text: 'Teks baru versi 2',
+      order: 200,
+    });
+    expect(up.status).toBe(200);
+    expect(up.body.versioned).toBe(true);
+    expect(up.body.question).toMatchObject({
+      version: 2,
+      isCurrent: true,
+      text: 'Teks baru versi 2',
+    });
+    expect(up.body.question.labels).toEqual({ 1: 'A', 6: 'B' });
+    expect(up.body.question.id).not.toBe(qId);
+
+    const { rows: old } = await q(
+      'SELECT is_current, is_active, text FROM questions WHERE id = $1',
+      [qId],
+    );
+    expect(old[0]).toEqual({ is_current: false, is_active: false, text: 'Teks asli' });
+    const { rows: ans } = await q(
+      'SELECT value, question_text_snap FROM answers WHERE question_id = $1',
+      [qId],
+    );
+    expect(ans[0]).toEqual({ value: 4, question_text_snap: 'Teks asli' });
+    expect((await lastAudit('ADMIN_UPDATE_QUESTION_VERSIONED')).detail).toMatchObject({
+      questionId: qId,
+      oldVersion: 1,
+      newVersion: 2,
+    });
+
+    // Versi lama tidak bisa diedit lagi; perubahan non-teks pada soal berjawaban tidak membuat versi.
+    expect((await send('put', `/api/admin/questions/${qId}`, { ...BASE, text: 'x' })).status).toBe(
+      404,
+    );
+  });
+
+  it('kode bentrok → 409; attention check wajib expectedValue; expectedValue dibuang bila bukan attention check', async () => {
+    expect(
+      (await send('post', '/api/admin/questions', { ...BASE, code: 'Q01', text: 'Duplikat' }))
+        .status,
+    ).toBe(409);
+
+    const noExpected = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQA',
+      text: 'Cek',
+      isAttentionCheck: true,
+    });
+    expect(noExpected.status).toBe(400);
+    expect(noExpected.body.error.details.expectedValue).toBeDefined();
+
+    const dropped = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQB',
+      text: 'Bukan cek',
+      expectedValue: 3,
+    });
+    expect(dropped.body.question.expectedValue).toBeNull();
+  });
+
+  it('reorder: duplikat → 400, ID tak dikenal/bukan UUID → 404; PUT id bukan UUID → 404', async () => {
+    const { rows } = await q('SELECT id FROM questions LIMIT 2');
+    const dup = await send('post', '/api/admin/questions/reorder', {
+      orderedIds: [rows[0].id, rows[0].id],
+    });
+    expect(dup.status).toBe(400);
+    const unknown = await send('post', '/api/admin/questions/reorder', {
+      orderedIds: [rows[0].id, '00000000-0000-4000-8000-000000000000'],
+    });
+    expect(unknown.status).toBe(404);
+    expect(
+      (await send('post', '/api/admin/questions/reorder', { orderedIds: ['abc'] })).status,
+    ).toBe(404);
+    expect((await send('put', '/api/admin/questions/abc', { ...BASE, text: 'x' })).status).toBe(
+      404,
+    );
+  });
+
+  it('activeRespondentCount menghitung SURVEYING/SHOPPING asli saja', async () => {
+    await insertRespondent({ status: 'SURVEYING' });
+    await insertRespondent({ status: 'SHOPPING' });
+    await insertRespondent({ status: 'COMPLETED' });
+    await insertRespondent({ status: 'SURVEYING', is_preview: true });
+    const list = await api().get('/api/admin/questions').set('Cookie', admin.cookie);
+    expect(list.body.activeRespondentCount).toBe(2);
+  });
+});

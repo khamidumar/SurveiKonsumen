@@ -1,0 +1,171 @@
+import { nextRouteForStatus } from '@survei/shared/constants.js';
+
+import { getPool } from '../db/pool.js';
+import { withTransaction } from '../db/transaction.js';
+import { apiError } from '../lib/api-error.js';
+import {
+  evaluateAttention,
+  initialQuestionOrder,
+  resolveQuestionSet,
+} from '../lib/question-order.js';
+import * as answers from '../repositories/answer.repo.js';
+import * as questions from '../repositories/question.repo.js';
+import * as respondents from '../repositories/respondent.repo.js';
+import * as settingsRepo from '../repositories/setting.repo.js';
+import { recordBehaviorEvent } from './behavior.service.js';
+
+function frozenIdsOf(state) {
+  return Array.isArray(state?.questionOrder) && state.questionOrder.length > 0
+    ? state.questionOrder
+    : null;
+}
+
+/** Peta id -> soal: soal aktif + soal beku (versi lama) yang belum dihapus. */
+async function loadQuestionMap(db, activeQuestions, frozenIds) {
+  const byId = new Map(activeQuestions.map((q) => [q.id, q]));
+  if (frozenIds) {
+    const missing = frozenIds.filter((id) => !byId.has(id));
+    for (const q of await questions.listByIdsNotDeleted(db, missing)) byId.set(q.id, q);
+  }
+  return byId;
+}
+
+/** GET /survey/questions: bekukan urutan pada kunjungan pertama, lalu selalu pakai yang beku. */
+export async function getSurvey(respondent) {
+  const db = getPool();
+  const [setting, activeQuestions, answerByQ, state] = await Promise.all([
+    settingsRepo.getSettings(db),
+    questions.listActiveCurrent(db),
+    answers.mapByRespondent(db, respondent.id),
+    respondents.findSurveyState(db, respondent.id),
+  ]);
+
+  const frozenIds = frozenIdsOf(state);
+  let initialIds = [];
+  if (!frozenIds) {
+    // COALESCE di DB: bila dua request pertama berbarengan, urutan yang tersimpan lebih dulu menang.
+    initialIds = await respondents.freezeQuestionOrder(
+      db,
+      respondent.id,
+      initialQuestionOrder(activeQuestions, {
+        randomize: setting.randomizeQuestionOrder,
+        seed: state.seed,
+      }),
+    );
+  } else if (!state.surveyStartedAt) {
+    await respondents.markSurveyStarted(db, respondent.id);
+  }
+
+  const byId = await loadQuestionMap(db, activeQuestions, frozenIds);
+  const ids = resolveQuestionSet({ frozenIds, initialIds, activeQuestions, byId });
+
+  const ordered = ids.map((id) => byId.get(id));
+  const answersObj = {};
+  for (const [qid, value] of answerByQ) answersObj[qid] = value;
+  const answeredCount = ordered.filter((q) => answerByQ.has(q.id)).length;
+
+  return {
+    questions: ordered.map((q, index) => ({
+      id: q.id,
+      code: q.code,
+      text: q.text,
+      number: index + 1,
+      total: ordered.length,
+      labels: q.labels,
+    })),
+    answers: answersObj,
+    progress: { answeredCount, totalQuestions: ordered.length },
+  };
+}
+
+/**
+ * Autosave jawaban (idempoten). Soal boleh dijawab bila current + aktif + belum dihapus,
+ * atau bila termasuk urutan beku responden dan belum dihapus (versi lama yang dibekukan).
+ */
+export async function saveAnswer(respondent, questionId, value) {
+  const db = getPool();
+  const question = await questions.findById(db, questionId);
+  const usable =
+    question &&
+    !question.deletedAt &&
+    ((question.isCurrent && question.isActive) ||
+      (await isInFrozenOrder(db, respondent.id, question.id)));
+  if (!usable) throw apiError('NOT_FOUND', 'Soal tidak ditemukan atau tidak aktif.');
+
+  const answer = await answers.upsertAnswer(db, {
+    respondentId: respondent.id,
+    questionId: question.id,
+    value,
+    questionTextSnap: question.text,
+  });
+  respondents.touchLastActive(db, respondent.id).catch(() => {});
+  return { ok: true, answer };
+}
+
+async function isInFrozenOrder(db, respondentId, questionId) {
+  const frozen = frozenIdsOf(await respondents.findSurveyState(db, respondentId));
+  return Boolean(frozen?.includes(questionId));
+}
+
+/** POST /survey/submit: 422 bila belum lengkap; sukses → SHOPPING + snapshot saldo awal. */
+export async function submitSurvey(respondent) {
+  const db = getPool();
+  const [activeQuestions, answerByQ, setting, state] = await Promise.all([
+    questions.listActiveCurrent(db),
+    answers.mapByRespondent(db, respondent.id),
+    settingsRepo.getSettings(db),
+    respondents.findSurveyState(db, respondent.id),
+  ]);
+  const frozenIds = frozenIdsOf(state);
+  const byId = await loadQuestionMap(db, activeQuestions, frozenIds);
+  const ids = resolveQuestionSet({
+    frozenIds,
+    initialIds: activeQuestions.map((q) => q.id),
+    activeQuestions,
+    byId,
+  });
+
+  const missingQuestionIds = ids.filter((id) => !answerByQ.has(id));
+  if (missingQuestionIds.length > 0) {
+    throw apiError(
+      'INCOMPLETE_SURVEY',
+      'Masih ada soal yang belum diisi. Lengkapi dulu sebelum lanjut.',
+      { missingQuestionIds, missingCount: missingQuestionIds.length },
+    );
+  }
+
+  const attentionPassed = evaluateAttention(
+    ids.map((id) => byId.get(id)),
+    answerByQ,
+  );
+  const moved = await withTransaction(async (client) => {
+    const ok = await respondents.completeSurvey(client, respondent.id, {
+      saldoAwal: setting.saldoAwal,
+      attentionPassed,
+    });
+    if (ok) {
+      await recordBehaviorEvent(client, respondent.id, {
+        type: 'STAGE_COMPLETE',
+        meta: { stage: 'SURVEYING' },
+      });
+      await recordBehaviorEvent(client, respondent.id, {
+        type: 'STAGE_ENTER',
+        meta: { stage: 'SHOPPING' },
+      });
+    }
+    return ok;
+  });
+
+  if (!moved) {
+    const status = (await respondents.findStatus(db, respondent.id)) ?? respondent.status;
+    throw forbiddenStage(status);
+  }
+  return { ok: true, nextRoute: '/belanja', attentionPassed };
+}
+
+function forbiddenStage(status) {
+  return apiError('FORBIDDEN_STAGE', 'Tahap ini tidak tersedia untuk status Anda saat ini.', {
+    status,
+    nextRoute: nextRouteForStatus(status),
+  });
+}

@@ -1,0 +1,33 @@
+node_modules
+.pnpm-store
+
+# build output
+dist
+build
+frontend/dist
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# uploads & exports
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.xlsx
+*.csv
+
+# testing
+coverage
+playwright-report
+test-results
+
+# logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.vscode/*
+!.vscode/extensions.json
+.idea
