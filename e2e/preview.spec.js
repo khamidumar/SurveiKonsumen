@@ -70,7 +70,7 @@ test.describe('Pratinjau responden (R10)', () => {
       await expect(page.getByRole('heading', { name: 'Pratinjau Responden' })).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
-      await page.getByRole('button', { name: 'Mulai pratinjau sebagai responden' }).click();
+      await page.getByRole('button', { name: 'Mulai pratinjau', exact: true }).click();
 
       // Data diri: survei ditutup tetapi pratinjau boleh mendaftar.
       await page.waitForURL('**/mulai');
@@ -133,6 +133,44 @@ test.describe('Pratinjau responden (R10)', () => {
       await purgeButton.click();
       await expect(page.getByText(/responden pratinjau dihapus/)).toBeVisible();
       await expect(page.getByText(/Belum ada pratinjau/)).toBeVisible();
+      await context.close();
+    });
+
+    test(`mulai langsung di Survei lalu di Belanja @ ${vp.name}`, async ({ browser }) => {
+      const context = await browser.newContext({
+        baseURL: E2E_BASE_URL,
+        viewport: { width: vp.width, height: vp.height },
+      });
+      await context.addCookies(await loginAdminCookies(browser));
+      const page = await context.newPage();
+
+      await page.goto('/admin/pratinjau');
+      await expect(page.getByRole('radio', { name: /^Data diri/ })).toBeChecked();
+      await page.getByRole('radio', { name: /^Survei/ }).click();
+      await expect(page.getByText(/diisi otomatis atas nama "Pratinjau Admin"/)).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+      await expectNoContrastViolations(page);
+      await page.getByRole('button', { name: 'Mulai pratinjau', exact: true }).click();
+      await page.waitForURL('**/survei');
+      await expect(page.getByRole('heading', { name: 'Survei', level: 1 })).toBeVisible();
+      await expectPillCoversNothing(page);
+      await exitPreview(page, vp);
+
+      await page.getByRole('radio', { name: /^Belanja/ }).click();
+      await page.getByRole('button', { name: 'Mulai pratinjau', exact: true }).click();
+      await page.waitForURL('**/belanja');
+      await expect(page.getByRole('heading', { name: 'Simulasi Belanja' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Keranjang/ }).first()).toBeVisible();
+      await exitPreview(page, vp);
+
+      const rows = await withTestDb(async (db) => {
+        const res = await db.query(
+          `SELECT status FROM respondents
+            WHERE is_preview = true AND nama = 'Pratinjau Admin' ORDER BY seq DESC LIMIT 2`,
+        );
+        return res.rows.map((r) => r.status);
+      });
+      expect(rows).toEqual(['SHOPPING', 'SURVEYING']);
       await context.close();
     });
   }

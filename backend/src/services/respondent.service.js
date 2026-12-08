@@ -84,6 +84,30 @@ export async function register({ input, ip, userAgent, deviceId, isPreview, sald
   };
 }
 
+/**
+ * Pratinjau tahap Belanja: lompati survei (tanpa jawaban) dengan transisi yang sama seperti
+ * submit survei. Hanya untuk responden pratinjau; responden asli tidak pernah dilompati.
+ */
+export async function skipSurveyForPreview(respondentId, saldoAwal) {
+  await withTransaction(async (client) => {
+    const state = await respondents.findSurveyState(client, respondentId);
+    if (!state?.isPreview) throw new Error('skipSurveyForPreview hanya untuk responden pratinjau');
+    const moved = await respondents.completeSurvey(client, respondentId, {
+      saldoAwal,
+      attentionPassed: null,
+    });
+    if (!moved) throw new Error('Responden pratinjau tidak berada di tahap survei');
+    await recordBehaviorEvent(client, respondentId, {
+      type: 'STAGE_COMPLETE',
+      meta: { stage: 'SURVEYING', previewSkip: true },
+    });
+    await recordBehaviorEvent(client, respondentId, {
+      type: 'STAGE_ENTER',
+      meta: { stage: 'SHOPPING' },
+    });
+  });
+}
+
 /** Lanjutkan dengan kode: token lama diganti sehingga perangkat lama keluar. */
 export async function resume(rawCode) {
   const normalized = normalizeResumeCode(typeof rawCode === 'string' ? rawCode : '');

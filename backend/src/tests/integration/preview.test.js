@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { api, ensureAdmin, ORIGIN, resetLimits } from '../helpers/app.js';
 import { clearRespondents, q } from '../helpers/db.js';
 import { register, registerRespondent, VALID_PERSON } from '../helpers/respondent.js';
+import { restoreShopFixtures, useShopFixtures } from '../helpers/shop.js';
 
 const PREVIEW = 'preview_mode=1';
 
@@ -168,5 +169,92 @@ describe('Pratinjau: endpoint admin & keluar (FR-A-53, FR-A-54)', () => {
     expect(res.status).toBe(200);
     expect(cookieNamed(res, 'preview_mode')).toMatch(/Expires=Thu, 01 Jan 1970/);
     expect(cookieNamed(res, 'rid')).toMatch(/Expires=Thu, 01 Jan 1970/);
+  });
+});
+
+describe('Pratinjau: titik mulai Survei/Belanja (FR-A-50 v1.16)', () => {
+  beforeAll(useShopFixtures);
+  afterAll(restoreShopFixtures);
+
+  const startAt = (body) =>
+    api()
+      .post('/api/admin/preview/start')
+      .set('Cookie', admin.cookie)
+      .set('Origin', ORIGIN())
+      .send(body);
+
+  /** Cookie sesi untuk melanjutkan sebagai responden pratinjau. */
+  const sessionOf = (res) =>
+    [cookieNamed(res, 'rid').split(';')[0], PREVIEW, admin.cookie].join('; ');
+
+  it('stage tidak dikenal → 400', async () => {
+    const res = await startAt({ stage: 'DONE' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('SURVEY: responden pratinjau otomatis, langsung ke /survei walau survei ditutup', async () => {
+    await q('UPDATE settings SET survey_open = false WHERE id = 1');
+    const res = await startAt({ stage: 'SURVEY' });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, startPath: '/survei' });
+    expect(cookieNamed(res, 'preview_mode')).toMatch(/^preview_mode=1;/);
+    expect(cookieNamed(res, 'rid')).toMatch(/HttpOnly/i);
+
+    const me = await api().get('/api/me').set('Cookie', sessionOf(res));
+    expect(me.status).toBe(200);
+    expect(me.body.respondent).toMatchObject({ nama: 'Pratinjau Admin', status: 'SURVEYING' });
+
+    const { rows } = await q('SELECT is_preview, dup_flag, status FROM respondents');
+    expect(rows).toEqual([{ is_preview: true, dup_flag: false, status: 'SURVEYING' }]);
+    const audit = await q(
+      "SELECT detail FROM audit_logs WHERE action = 'ADMIN_PREVIEW_START' ORDER BY id DESC LIMIT 1",
+    );
+    expect(audit.rows[0].detail).toEqual({ stage: 'SURVEY' });
+
+    const stats = await api().get('/api/admin/stats').set('Cookie', admin.cookie);
+    expect(stats.body.respondents.total).toBe(0);
+  });
+
+  it('SHOP: survei dilewati tanpa jawaban, saldo dari pengaturan, bisa belanja & checkout', async () => {
+    const res = await startAt({ stage: 'SHOP' });
+    expect(res.status).toBe(200);
+    expect(res.body.startPath).toBe('/belanja');
+
+    const { rows } = await q(
+      `SELECT r.status, r.saldo_awal, r.attention_passed, r.survey_done_at IS NOT NULL AS done,
+              s.saldo_awal AS setting_saldo,
+              (SELECT count(*)::int FROM answers a WHERE a.respondent_id = r.id) AS answers
+         FROM respondents r CROSS JOIN settings s`,
+    );
+    expect(rows[0]).toMatchObject({ status: 'SHOPPING', attention_passed: null, done: true });
+    expect(rows[0].saldo_awal).toBe(rows[0].setting_saldo);
+    expect(rows[0].answers).toBe(0);
+
+    const cookie = sessionOf(res);
+    const catalog = await api().get('/api/shop/catalog').set('Cookie', cookie);
+    expect(catalog.status).toBe(200);
+    const product = catalog.body.products.find(
+      (p) => p.hargaEfektif + p.ongkir <= rows[0].saldo_awal,
+    );
+    const put = await api()
+      .put(`/api/shop/cart/items/${product.id}`)
+      .set('Cookie', cookie)
+      .set('Origin', ORIGIN())
+      .send({ qty: 1 });
+    expect(put.status).toBe(200);
+    const checkout = await api()
+      .post('/api/shop/checkout')
+      .set('Cookie', cookie)
+      .set('Origin', ORIGIN())
+      .send({});
+    expect(checkout.status).toBe(200);
+  });
+
+  it('body kosong tetap mulai dari data diri tanpa membuat responden', async () => {
+    const res = await startAt({});
+    expect(res.body.startPath).toBe('/mulai');
+    const { rows } = await q('SELECT count(*)::int AS n FROM respondents');
+    expect(rows[0].n).toBe(0);
   });
 });

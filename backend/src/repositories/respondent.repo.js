@@ -113,7 +113,7 @@ export async function touchLastActive(db, id) {
 
 export async function findSurveyState(db, id) {
   const { rows } = await db.query(
-    'SELECT question_order, survey_started_at, seed, status FROM respondents WHERE id = $1',
+    'SELECT question_order, survey_started_at, seed, status, is_preview FROM respondents WHERE id = $1',
     [id],
   );
   return camelRow(rows[0]);

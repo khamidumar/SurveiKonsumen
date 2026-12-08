@@ -576,3 +576,14 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   7. Label kriteria untuk tampilan di `PRODUCT_CRITERIA_LABEL` (kode tetap dipakai di DB dan ekspor).
 - **Alasan:** Tanpa dependensi grafik baru (bundle admin tetap ringan, tema terang/gelap cukup lewat variabel CSS); semua angka dari data yang sudah ada, tanpa migrasi.
 - **Dampak/Alternatif yang ditolak:** Chart.js/ECharts (dependensi 60–300 KB, perlu penyesuaian tema); warna aksen `--primary` untuk grafik (gagal ambang kroma validator di tema terang); abu-abu untuk seri "Daftar" (gagal kroma, terbaca seperti nonaktif). Rata-rata per pendapatan/PayLater hanya deskriptif; uji statistik tetap di luar aplikasi lewat ekspor.
+
+## 2026-12-08 — Pratinjau dengan titik mulai (PRD v1.16)
+
+- **Konteks:** Pratinjau admin selalu mulai dari isi data diri, sehingga mengecek survei atau simulasi belanja harus mengulang tahap sebelumnya. Pemilik meminta bisa langsung masuk ke tahap yang diinginkan.
+- **Keputusan:**
+  1. `POST /api/admin/preview/start` menerima `stage` (`START` | `SURVEY` | `SHOP`, default `START`, Zod strict). Pilihan di `/admin/pratinjau` berupa radiogroup tiga kartu + satu tombol "Mulai pratinjau".
+  2. `SURVEY`/`SHOP`: server memanggil `register()` yang sama dengan responden biasa (`isPreview = true`, perangkat acak baru) memakai `PREVIEW_PROFILE` tetap di `shared/src/constants.js`, lalu mengganti cookie `rid` dengan sesi baru.
+  3. `SHOP`: `skipSurveyForPreview()` memakai transisi `completeSurvey` yang sama dengan submit survei (saldo awal dari Pengaturan, event `STAGE_COMPLETE`/`STAGE_ENTER`, `meta.previewSkip`), `attention_passed = null`, tanpa jawaban. Fungsi ini menolak responden yang bukan pratinjau.
+  4. Audit `ADMIN_PREVIEW_START` mencatat `{ stage }`.
+- **Alasan:** Pilihan pemilik: tiga titik mulai, data diri otomatis tetap, survei dari halaman 1. Memakai alur dan halaman asli (FR-A-50) sehingga yang dicek sama dengan yang dialami responden.
+- **Dampak/Alternatif yang ditolak:** Titik mulai Struk (butuh order contoh otomatis), memilih halaman survei tertentu (butuh jawaban contoh), dan memilih profil pendapatan/PayLater sendiri tidak dikerjakan. Data pratinjau tetap dikecualikan dari dashboard, daftar, ekspor, dan duplikat.

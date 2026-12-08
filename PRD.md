@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.15** (revisi dari v1.14)                             |
+| Versi dokumen | **1.16** (revisi dari v1.15)                             |
 | Tanggal       | 8 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.15 → v1.16
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Pratinjau dengan titik mulai** (FR-A-50): admin memilih mulai dari **Data diri**, **Survei**, atau **Belanja**. Untuk Survei/Belanja, responden pratinjau dibuat otomatis dengan data diri tetap ("Pratinjau Admin"); Belanja melewati survei tanpa jawaban (`attention_passed` kosong). `POST /api/admin/preview/start` menerima `{ stage: 'START' \| 'SURVEY' \| 'SHOP' }` (default `START`). |
 
 ## Changelog v1.14 → v1.15
 
@@ -447,7 +453,7 @@ Kolom template impor:
 
 ### 6.7 Pratinjau Responden (v1.5)
 
-- **FR-A-50** Menu admin **Pratinjau** (`/admin/pratinjau`): admin menjalankan **halaman & API responden yang asli** (`/mulai` → `/survei` → `/belanja` → `/selesai`) sebagai responden bertanda `isPreview = true`. Tidak ada salinan UI terpisah.
+- **FR-A-50** Menu admin **Pratinjau** (`/admin/pratinjau`): admin menjalankan **halaman & API responden yang asli** (`/mulai` → `/survei` → `/belanja` → `/selesai`) sebagai responden bertanda `isPreview = true`. Tidak ada salinan UI terpisah. v1.16: admin memilih titik mulai **Data diri** (`/mulai`), **Survei** (`/survei` halaman 1), atau **Belanja** (`/belanja`); dua pilihan terakhir membuat responden pratinjau otomatis dengan data diri tetap (nama "Pratinjau Admin", tanggal lahir 1 Jan 2000, pendapatan dan PayLater opsi pertama), saldo awal dari Pengaturan; Belanja melewati survei tanpa jawaban (hanya untuk responden pratinjau).
 - **FR-A-51** Pratinjau aktif hanya bila cookie `preview_mode` **dan** sesi admin valid. Pratinjau boleh mendaftar walau `surveyOpen = false`, sehingga alur aman adalah: tutup survei → ubah soal/produk/setting → pratinjau → buka survei.
 - **FR-A-52** Responden pratinjau **dikecualikan** dari dashboard, daftar responden, ekspor (semua sheet, termasuk kolom soal), hitungan responden aktif, dan deteksi duplikat (tidak menandai maupun ditandai `dupFlag`). Detail per responden tetap bisa dibuka dari menu Pratinjau.
 - **FR-A-53** Layar responden menampilkan penanda melayang "Pratinjau" di tepi kiri (tidak menggeser tata letak, tidak menutupi kontrol) dengan tombol **Keluar pratinjau** (`POST /api/preview/stop`, menghapus cookie pratinjau dan sesi responden). Di bawah 1024 px penanda berupa strip 14 px; ketuk strip untuk membuka panel berisi tombol Keluar (Escape menutup panel). Di layar lebar tab selalu terbuka.

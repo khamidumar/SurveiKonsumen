@@ -28,6 +28,17 @@ export const PAYLATER_LABEL = {
 };
 export const PAYLATER_VALUES = Object.keys(PAYLATER_LABEL);
 
+/** Titik mulai pratinjau admin (PRD v1.16 FR-A-50). */
+export const PREVIEW_STAGES = ['START', 'SURVEY', 'SHOP'];
+
+/** Data diri tetap untuk responden pratinjau yang dibuat otomatis (tahap SURVEY/SHOP). */
+export const PREVIEW_PROFILE = Object.freeze({
+  nama: 'Pratinjau Admin',
+  tanggalLahir: '2000-01-01',
+  pendapatan: 'LT_1JT',
+  paylater: 'AKTIF_SERING',
+});
+
 export const RESPONDENT_STATUS_VALUES = ['REGISTERED', 'SURVEYING', 'SHOPPING', 'COMPLETED'];
 export const PRODUCT_CRITERIA_VALUES = [
   'DISKON_BESAR',

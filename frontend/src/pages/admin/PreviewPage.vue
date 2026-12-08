@@ -9,6 +9,7 @@ import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respo
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const queryClient = useQueryClient();
 const { data, isPending, error, refetch } = useQuery({
@@ -17,13 +18,20 @@ const { data, isPending, error, refetch } = useQuery({
 });
 const items = computed(() => data.value?.items ?? []);
 
+const STAGES = [
+  { value: 'START', label: 'Data diri', desc: 'Mulai dari awal, seperti responden baru.' },
+  { value: 'SURVEY', label: 'Survei', desc: 'Langsung ke halaman soal pertama.' },
+  { value: 'SHOP', label: 'Belanja', desc: 'Langsung ke katalog. Survei dilewati tanpa jawaban.' },
+];
+const stage = ref('START');
+
 const starting = ref(false);
 const startError = ref('');
 async function onStart() {
   starting.value = true;
   startError.value = '';
   try {
-    const { startPath } = await startPreview();
+    const { startPath } = await startPreview(stage.value);
     // Muat ulang penuh: cache sesi responden lama tidak boleh terbawa.
     window.location.assign(startPath);
   } catch (err) {
@@ -76,9 +84,33 @@ async function onPurge() {
         <strong class="text-foreground">Keluar</strong> di tepi kiri layar responden membawa Anda
         kembali ke sini.
       </p>
+
+      <p id="preview-stage-label" class="mt-5 text-sm font-medium">Mulai dari</p>
+      <RadioGroup
+        v-model="stage"
+        aria-labelledby="preview-stage-label"
+        class="mt-2 grid gap-2 md:grid-cols-3"
+      >
+        <Label
+          v-for="s in STAGES"
+          :key="s.value"
+          :for="`preview-stage-${s.value}`"
+          class="flex min-h-touch cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors hover:bg-muted has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-primary/5"
+        >
+          <RadioGroupItem :id="`preview-stage-${s.value}`" :value="s.value" class="mt-0.5" />
+          <span>
+            <span class="block text-sm font-semibold">{{ s.label }}</span>
+            <span class="mt-0.5 block text-xs text-muted-foreground">{{ s.desc }}</span>
+          </span>
+        </Label>
+      </RadioGroup>
+      <p v-if="stage !== 'START'" class="mt-2 text-xs text-muted-foreground">
+        Data diri diisi otomatis atas nama "Pratinjau Admin".
+      </p>
+
       <p v-if="startError" class="mt-3 text-sm text-destructive" role="alert">{{ startError }}</p>
       <Button class="mt-4 min-h-11" :disabled="starting" @click="onStart">
-        {{ starting ? 'Menyiapkan...' : 'Mulai pratinjau sebagai responden' }}
+        {{ starting ? 'Menyiapkan...' : 'Mulai pratinjau' }}
       </Button>
     </section>
 
@@ -97,7 +129,7 @@ async function onPurge() {
         <Button variant="outline" class="min-h-11" @click="refetch()">Coba lagi</Button>
       </div>
       <p v-else-if="items.length === 0" class="p-6 text-sm text-muted-foreground">
-        Belum ada pratinjau. Tekan "Mulai pratinjau sebagai responden" untuk mencoba alurnya.
+        Belum ada pratinjau. Pilih titik mulai lalu tekan "Mulai pratinjau" untuk mencoba alurnya.
       </p>
       <ul v-else class="divide-y" data-testid="preview-list">
         <li

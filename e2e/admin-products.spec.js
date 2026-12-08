@@ -88,8 +88,11 @@ test.describe('Admin: produk & impor', () => {
 
       await page.getByLabel('Cari').fill(kode);
       await page.getByRole('button', { name: 'Terapkan filter' }).click();
-      await expect(page.getByText('-20%')).toBeVisible();
-      await expect(page.getByText('Rp 120.000')).toBeVisible();
+      // Tunggu hasil filter: hanya baris produk ini (produk seed lain bisa berharga sama).
+      const row = page.getByRole('row').filter({ hasText: kode });
+      await expect(row).toHaveCount(1);
+      await expect(row.getByText('-20%')).toBeVisible();
+      await expect(row.getByText('Rp 120.000')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
 
       await page.getByRole('button', { name: `Edit ${kode}` }).click();
