@@ -4,6 +4,7 @@ import { formatRupiah } from '@survei/shared/money.js';
 import { computed } from 'vue';
 
 import QtyStepper from './QtyStepper.vue';
+import ShippingInfo from './ShippingInfo.vue';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -64,6 +65,7 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
               <p class="text-xs tabular-nums text-muted-foreground">
                 {{ formatRupiah(item.hargaSatuan) }}
               </p>
+              <ShippingInfo :ongkir="item.ongkir" class="mt-0.5" />
               <div class="mt-2 flex items-center gap-2">
                 <QtyStepper
                   :qty="item.qty"
@@ -86,8 +88,18 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
         </ul>
       </div>
       <div class="space-y-2 border-t p-4">
+        <div class="flex justify-between text-sm text-muted-foreground">
+          <span>Harga barang</span>
+          <span class="tabular-nums">{{ formatRupiah(cart.totalBarang) }}</span>
+        </div>
+        <div class="flex justify-between text-sm text-muted-foreground">
+          <span>Ongkir</span>
+          <span class="tabular-nums" data-testid="total-ongkir">
+            {{ cart.totalOngkir === 0 ? 'Gratis' : formatRupiah(cart.totalOngkir) }}
+          </span>
+        </div>
         <div class="flex justify-between text-sm">
-          <span>Total</span>
+          <span class="font-medium">Total bayar</span>
           <span class="font-semibold tabular-nums">{{ formatRupiah(cart.totalBelanja) }}</span>
         </div>
         <div class="flex justify-between text-sm">

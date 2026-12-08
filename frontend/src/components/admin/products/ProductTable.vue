@@ -15,7 +15,7 @@ const terjual = (n) => n.toLocaleString('id-ID');
 
 <template>
   <ScrollRegion label="Tabel produk">
-    <table class="w-full min-w-[900px] text-sm">
+    <table class="w-full min-w-[980px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
           <th class="p-3 font-medium">Kode</th>
@@ -23,6 +23,7 @@ const terjual = (n) => n.toLocaleString('id-ID');
           <th class="p-3 font-medium">Grup</th>
           <th class="p-3 font-medium">Kriteria</th>
           <th class="p-3 font-medium">Harga</th>
+          <th class="p-3 font-medium">Ongkir</th>
           <th class="p-3 font-medium">Rating</th>
           <th class="p-3 font-medium">Status</th>
           <th class="p-3 font-medium">Aksi</th>
@@ -56,6 +57,10 @@ const terjual = (n) => n.toLocaleString('id-ID');
             >
               -{{ p.discountPercent }}%
             </span>
+          </td>
+          <td class="whitespace-nowrap p-3">
+            <span v-if="p.ongkir === 0" class="text-xs font-medium text-success">Gratis</span>
+            <span v-else>{{ formatRupiah(p.ongkir) }}</span>
           </td>
           <td class="p-3">{{ p.rating.toFixed(1) }}</td>
           <td class="p-3">

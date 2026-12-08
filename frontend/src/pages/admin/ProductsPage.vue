@@ -18,6 +18,7 @@ import {
   emptyProductFilters,
   emptyProductForm,
   formFromProduct,
+  productFormError,
   productPayload,
   productQuery,
 } from '@/components/admin/products/product-form.js';
@@ -94,9 +95,10 @@ function closeForm() {
 }
 
 async function save() {
-  saving.value = true;
-  error.value = null;
+  error.value = productFormError(form.value);
   notice.value = null;
+  if (error.value) return;
+  saving.value = true;
   try {
     const payload = productPayload(form.value, { editing: Boolean(editingId.value) });
     if (editingId.value) await updateProduct(editingId.value, payload);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   discountPercent,
+  formatOngkir,
   formatRespondentId,
   formatResumeCode,
   formatTerjual,
@@ -37,5 +38,12 @@ describe('format ID & kode lanjut', () => {
     expect(formatResumeCode('abcd2345')).toBe('ABCD-2345');
     expect(isValidResumeCode('ABCD-2345')).toBe(true);
     expect(isValidResumeCode('ABCD-0O1I')).toBe(false);
+  });
+});
+
+describe('formatOngkir', () => {
+  it('0 = gratis ongkir, lainnya nominal Rupiah', () => {
+    expect(formatOngkir(0)).toBe('Gratis ongkir');
+    expect(formatOngkir(12000)).toBe('Ongkir Rp 12.000');
   });
 });

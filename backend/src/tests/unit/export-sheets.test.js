@@ -5,6 +5,7 @@ import {
   dataRespondenRow,
   detailItemRows,
   jawabanRow,
+  kamusProdukRow,
   kamusSoalRow,
   katalogRows,
   logRow,
@@ -133,6 +134,7 @@ describe('baris ekspor', () => {
       null,
       null,
       null,
+      null,
       3,
     ]);
   });
@@ -152,9 +154,58 @@ describe('baris ekspor', () => {
     ];
     const order = { items: [{ productId: 'a', nama: 'A', qty: 1 }] };
     const rows = katalogRows('R-1', displays, [{ productId: 'b' }], order);
-    expect(rows[0]).toEqual(['R-1', 1, "'=A", '', '', 1000, null, 'Tidak', 'Ya']);
-    expect(rows[1].slice(5)).toEqual([2000, 1500, 'Ya', 'Tidak']);
+    expect(rows[0]).toEqual(['R-1', 1, "'=A", '', '', 1000, null, 0, 'Tidak', 'Ya']);
+    expect(rows[1].slice(5)).toEqual([2000, 1500, 0, 'Ya', 'Tidak']);
     expect(detailItemRows('R-1', null)).toEqual([]);
+  });
+
+  it('Ongkir: kolom Total_Ongkir, Ongkir per item, katalog, dan kamus produk', () => {
+    const at = (sheet, name) => SHEET_HEADERS[sheet].indexOf(name);
+    expect(at('Transaksi_Belanja', 'Total_Ongkir')).toBe(
+      at('Transaksi_Belanja', 'Total_Belanja') + 1,
+    );
+    expect(at('Detail_Item_Belanja', 'Ongkir')).toBe(at('Detail_Item_Belanja', 'Subtotal') + 1);
+    expect(at('Katalog_Ditampilkan', 'Ongkir')).toBe(at('Katalog_Ditampilkan', 'Harga_Diskon') + 1);
+    expect(at('Kamus_Produk', 'Ongkir')).toBe(at('Kamus_Produk', 'Jumlah_Terjual') + 1);
+
+    const order = {
+      saldoAwal: 500000,
+      totalBelanja: 262000,
+      totalOngkir: 12000,
+      sisaSaldo: 238000,
+      jumlahItem: 2,
+      kategoriDominan: 'Fashion',
+      kriteriaDominan: 'HARGA_NORMAL',
+      items: [
+        {
+          productId: 'a',
+          kode: 'P1',
+          grup: 'G',
+          nama: 'Kaos',
+          kategori: 'Fashion',
+          kriteria: 'HARGA_NORMAL',
+          hargaNormal: 125000,
+          hargaFinal: 125000,
+          qty: 2,
+          subtotal: 250000,
+          ongkir: 12000,
+          addSeq: 1,
+        },
+      ],
+    };
+    const trx = transaksiRow('R-1', order, 0);
+    expect(trx).toHaveLength(SHEET_HEADERS.Transaksi_Belanja.length);
+    expect(trx[at('Transaksi_Belanja', 'Total_Ongkir')]).toBe(12000);
+    const [item] = detailItemRows('R-1', order);
+    expect(item).toHaveLength(SHEET_HEADERS.Detail_Item_Belanja.length);
+    expect(item[at('Detail_Item_Belanja', 'Ongkir')]).toBe(12000);
+    const [kat] = katalogRows('R-1', [
+      { productId: 'a', position: 1, snapshot: { kode: 'P1', hargaNormal: 1, ongkir: 8000 } },
+    ]);
+    expect(kat[at('Katalog_Ditampilkan', 'Ongkir')]).toBe(8000);
+    const kamus = kamusProdukRow({ kode: 'P1', rating: '4.5', ongkir: 9000, isActive: true });
+    expect(kamus).toHaveLength(SHEET_HEADERS.Kamus_Produk.length);
+    expect(kamus[at('Kamus_Produk', 'Ongkir')]).toBe(9000);
   });
 
   it('Log: kode produk terisi; meta JSON aman formula', () => {

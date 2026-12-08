@@ -39,6 +39,13 @@ const base = z.strictObject({
     .max(5, 'Rating maksimal 5.')
     .refine((v) => Math.round(v * 10) === v * 10, 'Rating maksimal 1 angka desimal.'),
   jumlahTerjual: z.number().int().min(0, 'Jumlah terjual minimal 0.'),
+  // Ongkir per produk, ditagih sekali per produk di keranjang. 0 = gratis ongkir.
+  ongkir: z
+    .number()
+    .int('Ongkir harus bilangan bulat.')
+    .min(0, 'Ongkir minimal 0.')
+    .max(1_000_000, 'Ongkir maksimal Rp 1.000.000.')
+    .default(0),
   kriteria: z.enum(PRODUCT_CRITERIA_VALUES, { message: 'Tipe kriteria tidak valid.' }),
   // https eksternal, atau path lokal yang dibuat server sendiri (foto upload / placeholder seed).
   fotoUrl: z

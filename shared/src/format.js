@@ -1,3 +1,5 @@
+import { formatRupiah } from './money.js';
+
 /** Jumlah terjual ringkas untuk kartu produk: `850 terjual`, `1,2rb+ terjual`. */
 export function formatTerjual(n) {
   if (n >= 1000) {
@@ -16,6 +18,11 @@ export function discountPercent(hargaNormal, hargaDiskon) {
 /** Harga efektif: `hargaDiskon ?? hargaNormal` (BR-04). */
 export function effectivePrice({ hargaNormal, hargaDiskon }) {
   return hargaDiskon ?? hargaNormal;
+}
+
+/** Keterangan ongkir di kartu produk: 0 = `Gratis ongkir`, selain itu `Ongkir Rp 12.000`. */
+export function formatOngkir(ongkir) {
+  return ongkir === 0 ? 'Gratis ongkir' : `Ongkir ${formatRupiah(ongkir)}`;
 }
 
 /** ID responden untuk ekspor & tampilan: `R-00042`. */

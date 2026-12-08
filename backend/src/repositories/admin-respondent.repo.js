@@ -87,8 +87,8 @@ export async function findRespondentDetail(db, id) {
       [id],
     ),
     db.query(
-      `SELECT id, saldo_awal, total_belanja, sisa_saldo, jumlah_item, kriteria_dominan,
-              kategori_dominan, created_at
+      `SELECT id, saldo_awal, total_belanja, total_ongkir, sisa_saldo, jumlah_item,
+              kriteria_dominan, kategori_dominan, created_at
          FROM orders WHERE respondent_id = $1`,
       [id],
     ),
@@ -102,7 +102,7 @@ export async function findRespondentDetail(db, id) {
   if (orderRow) {
     const { rows: items } = await db.query(
       `SELECT product_id, kode, grup, nama, kategori, kriteria, harga_normal,
-              harga_final, qty, subtotal, add_seq
+              harga_final, qty, subtotal, ongkir, add_seq
          FROM order_items WHERE order_id = $1 ORDER BY add_seq ASC`,
       [orderRow.id],
     );

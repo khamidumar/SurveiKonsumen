@@ -12,12 +12,15 @@ const props = defineProps({
   order: { type: Object, default: null },
 });
 
+const ongkirText = (value) => (value ? formatRupiah(value) : 'Gratis');
+
 const orderRows = computed(() => {
   const o = props.order;
   if (!o) return [];
   return [
     ['Saldo awal', formatRupiah(o.saldoAwal)],
-    ['Total belanja', formatRupiah(o.totalBelanja)],
+    ['Total bayar (barang + ongkir)', formatRupiah(o.totalBelanja)],
+    ['Total ongkir', ongkirText(o.totalOngkir)],
     ['Sisa saldo', formatRupiah(o.sisaSaldo)],
     ['Jumlah item', String(o.jumlahItem)],
     ['Kategori dominan', o.kategoriDominan ?? '-'],
@@ -40,6 +43,7 @@ const orderRows = computed(() => {
                 <th class="p-2 font-medium">Harga</th>
                 <th class="p-2 font-medium">Qty</th>
                 <th class="p-2 font-medium">Subtotal</th>
+                <th class="p-2 font-medium">Ongkir</th>
               </tr>
             </thead>
             <tbody>
@@ -51,11 +55,17 @@ const orderRows = computed(() => {
                 <td class="whitespace-nowrap p-2">{{ formatRupiah(item.hargaSatuan) }}</td>
                 <td class="p-2">{{ item.qty }}</td>
                 <td class="whitespace-nowrap p-2">{{ formatRupiah(item.subtotal) }}</td>
+                <td class="whitespace-nowrap p-2">{{ ongkirText(item.ongkir) }}</td>
               </tr>
             </tbody>
           </table>
         </ScrollRegion>
-        <p class="mt-2 text-sm font-semibold">Total: {{ formatRupiah(cart.total) }}</p>
+        <p class="mt-2 text-sm font-semibold">
+          Total bayar: {{ formatRupiah(cart.total) }}
+          <span class="font-normal text-muted-foreground">
+            (ongkir {{ ongkirText(cart.totalOngkir) }})
+          </span>
+        </p>
       </div>
     </DetailCard>
 
@@ -70,6 +80,7 @@ const orderRows = computed(() => {
                 <th class="p-2 font-medium">Produk</th>
                 <th class="p-2 font-medium">Qty</th>
                 <th class="p-2 font-medium">Subtotal</th>
+                <th class="p-2 font-medium">Ongkir</th>
               </tr>
             </thead>
             <tbody>
@@ -80,6 +91,7 @@ const orderRows = computed(() => {
                 </td>
                 <td class="p-2">{{ item.qty }}</td>
                 <td class="whitespace-nowrap p-2">{{ formatRupiah(item.subtotal) }}</td>
+                <td class="whitespace-nowrap p-2">{{ ongkirText(item.ongkir) }}</td>
               </tr>
             </tbody>
           </table>

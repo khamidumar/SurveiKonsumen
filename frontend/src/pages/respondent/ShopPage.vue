@@ -251,8 +251,11 @@ async function onCheckout() {
           <AlertDialogHeader>
             <AlertDialogTitle>Selesaikan pembelian?</AlertDialogTitle>
             <AlertDialogDescription>
-              Setelah ini keranjang tidak bisa diubah. Total belanja Anda
-              {{ formatRupiah(cart.totalBelanja) }}.
+              Setelah ini keranjang tidak bisa diubah. Total bayar Anda
+              {{ formatRupiah(cart.totalBelanja)
+              }}<template v-if="cart.totalOngkir > 0">
+                (termasuk ongkir {{ formatRupiah(cart.totalOngkir) }})</template
+              >.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

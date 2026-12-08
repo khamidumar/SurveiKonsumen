@@ -1,7 +1,7 @@
 import { withTransaction } from '../db/transaction.js';
 import { getPool } from '../db/pool.js';
 import { apiError } from '../lib/api-error.js';
-import { cartTotals, priceFromSnapshot } from '../lib/cart.js';
+import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.js';
 import { computeDominantCriteria, computeDominantKategori } from '../lib/order-dominance.js';
 import * as shop from '../repositories/shop.repo.js';
 import { recordBehaviorEvent } from './behavior.service.js';
@@ -24,6 +24,7 @@ function toOrderItem(row) {
     hargaFinal,
     qty: row.qty,
     subtotal: hargaFinal * row.qty,
+    ongkir: ongkirFromSnapshot(s),
     addSeq: row.addSeq,
   };
 }
@@ -32,9 +33,11 @@ async function createOrder(client, respondentId, saldoAwal) {
   const rows = await shop.listCart(client, respondentId);
   if (rows.length === 0) throw apiError('EMPTY_CART', 'Keranjang masih kosong.');
   const items = rows.map(toOrderItem);
-  const { total, jumlahItem } = cartTotals(
-    items.map((i) => ({ hargaSatuan: i.hargaFinal, qty: i.qty })),
-  );
+  const {
+    totalBelanja: total,
+    totalOngkir,
+    jumlahItem,
+  } = cartTotals(items.map((i) => ({ hargaSatuan: i.hargaFinal, qty: i.qty, ongkir: i.ongkir })));
 
   if (total > saldoAwal) {
     await recordBehaviorEvent(client, respondentId, {
@@ -48,6 +51,7 @@ async function createOrder(client, respondentId, saldoAwal) {
     respondentId,
     saldoAwal,
     totalBelanja: total,
+    totalOngkir,
     sisaSaldo: saldoAwal - total,
     jumlahItem,
     kriteriaDominan: computeDominantCriteria(items),
@@ -96,6 +100,8 @@ export async function getReceipt(respondent) {
     createdAt: order.createdAt,
     saldoAwal: order.saldoAwal,
     totalBelanja: order.totalBelanja,
+    totalOngkir: order.totalOngkir,
+    totalBarang: order.totalBelanja - order.totalOngkir,
     sisaSaldo: order.sisaSaldo,
     jumlahItem: order.jumlahItem,
     items: order.items.map((it) => ({
@@ -106,6 +112,7 @@ export async function getReceipt(respondent) {
       hargaSatuan: it.hargaFinal,
       qty: it.qty,
       subtotal: it.subtotal,
+      ongkir: it.ongkir,
     })),
   };
 }

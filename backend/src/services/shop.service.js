@@ -3,7 +3,13 @@ import { nextRouteForStatus } from '@survei/shared/constants.js';
 import { withTransaction } from '../db/transaction.js';
 import { getPool } from '../db/pool.js';
 import { apiError } from '../lib/api-error.js';
-import { cartView, priceFromSnapshot, toClientProduct } from '../lib/cart.js';
+import {
+  cartTotals,
+  cartView,
+  ongkirFromSnapshot,
+  priceFromSnapshot,
+  toClientProduct,
+} from '../lib/cart.js';
 import { buildCatalog } from '../lib/catalog/index.js';
 import { getLogger } from '../middleware/logger.js';
 import { getSettings } from '../repositories/setting.repo.js';
@@ -72,18 +78,26 @@ export async function getCart(respondent) {
   return cartView(rows, respondent.saldoAwal ?? 0, settings.maxQtyPerProduct);
 }
 
-/** Total keranjang bila qty produk ini diganti `qty` (harga dari snapshot). */
-async function totalWith(client, respondentId, productId, qty, hargaSatuan) {
+/**
+ * Total bayar (barang + ongkir) bila qty produk ini diganti `qty`. Harga dan ongkir dari
+ * snapshot katalog; ongkir ditagih sekali per produk.
+ */
+async function totalWith(client, respondentId, productId, qty, hargaSatuan, ongkir) {
   const rows = await shop.listCart(client, respondentId);
-  const others = rows
+  const items = rows
     .filter((r) => r.productId !== productId)
-    .reduce((sum, r) => sum + priceFromSnapshot(r.snapshot) * r.qty, 0);
-  return others + hargaSatuan * qty;
+    .map((r) => ({
+      hargaSatuan: priceFromSnapshot(r.snapshot),
+      qty: r.qty,
+      ongkir: ongkirFromSnapshot(r.snapshot),
+    }));
+  items.push({ hargaSatuan, qty, ongkir });
+  return cartTotals(items).totalBelanja;
 }
 
 /** Terapkan perubahan qty; hasil `{ rejected }` bila saldo tidak cukup (event tetap dicatat). */
 async function applyQty(client, ctx) {
-  const { respondentId, productId, qty, saldoAwal, hargaSatuan } = ctx;
+  const { respondentId, productId, qty, saldoAwal, hargaSatuan, ongkir } = ctx;
   const existing = await shop.findCartItem(client, respondentId, productId);
   if (existing && existing.qty === qty) return null;
   if (qty === 0) {
@@ -97,7 +111,7 @@ async function applyQty(client, ctx) {
     return null;
   }
 
-  const newTotal = await totalWith(client, respondentId, productId, qty, hargaSatuan);
+  const newTotal = await totalWith(client, respondentId, productId, qty, hargaSatuan, ongkir);
   if (newTotal > saldoAwal) {
     await recordBehaviorEvent(client, respondentId, {
       type: 'INSUFFICIENT_BALANCE',
@@ -154,6 +168,7 @@ export async function setCartItem(respondent, productId, qty) {
       qty,
       saldoAwal,
       hargaSatuan: priceFromSnapshot(display.snapshot),
+      ongkir: ongkirFromSnapshot(display.snapshot),
     });
     if (rejected) return { rejected };
     const rows = await shop.listCart(client, respondent.id);

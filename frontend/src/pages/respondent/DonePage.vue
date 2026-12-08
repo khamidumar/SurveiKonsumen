@@ -1,4 +1,5 @@
 <script setup>
+import { formatOngkir } from '@survei/shared/format.js';
 import { formatRupiah } from '@survei/shared/money.js';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
@@ -65,6 +66,7 @@ const formattedDate = computed(() => {
             <div class="min-w-0 flex-1">
               <p class="truncate font-medium">{{ it.nama }}</p>
               <p class="text-muted-foreground">{{ it.qty }} x {{ formatRupiah(it.hargaSatuan) }}</p>
+              <p class="text-muted-foreground">{{ formatOngkir(it.ongkir) }}</p>
             </div>
             <p class="font-semibold tabular-nums">{{ formatRupiah(it.subtotal) }}</p>
           </li>
@@ -77,7 +79,17 @@ const formattedDate = computed(() => {
           <dd class="font-medium tabular-nums">{{ formatRupiah(receipt.saldoAwal) }}</dd>
         </div>
         <div class="flex justify-between">
-          <dt class="text-muted-foreground">Total belanja</dt>
+          <dt class="text-muted-foreground">Harga barang</dt>
+          <dd class="font-medium tabular-nums">{{ formatRupiah(receipt.totalBarang) }}</dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-muted-foreground">Ongkir</dt>
+          <dd class="font-medium tabular-nums" data-testid="receipt-ongkir">
+            {{ receipt.totalOngkir === 0 ? 'Gratis' : formatRupiah(receipt.totalOngkir) }}
+          </dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-muted-foreground">Total bayar</dt>
           <dd class="font-medium tabular-nums" data-testid="receipt-total">
             {{ formatRupiah(receipt.totalBelanja) }}
           </dd>

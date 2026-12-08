@@ -100,13 +100,26 @@ test.describe('Admin: produk & impor', () => {
       });
       await expect(page.getByText('Foto produk berhasil diunggah.')).toBeVisible();
       await page.getByLabel('Nama produk').fill('Kaos Uji Diubah');
+      // Ongkir: matikan "Gratis ongkir", nominal wajib diisi > 0.
+      const gratis = page.getByRole('switch', { name: 'Gratis ongkir' });
+      await expect(gratis).toBeChecked();
+      await gratis.click();
+      await page.getByRole('button', { name: 'Simpan', exact: true }).click();
+      await expect(
+        page.getByText('Isi ongkir lebih dari Rp 0, atau aktifkan Gratis ongkir.'),
+      ).toBeVisible();
+      await page.getByLabel('Ongkir (Rp)').fill('12000');
       await page.getByRole('button', { name: 'Simpan', exact: true }).click();
       await expect(page.getByText('Kaos Uji Diubah')).toBeVisible();
-      const foto = await withTestDb(async (db) => {
-        const { rows } = await db.query('SELECT foto_url FROM products WHERE kode = $1', [kode]);
-        return rows[0].foto_url;
+      await expect(page.getByRole('cell', { name: 'Rp 12.000' })).toBeVisible();
+      const saved = await withTestDb(async (db) => {
+        const { rows } = await db.query('SELECT foto_url, ongkir FROM products WHERE kode = $1', [
+          kode,
+        ]);
+        return rows[0];
       });
-      expect(foto).toMatch(/^\/uploads\/[a-f0-9]+\.png$/);
+      expect(saved.foto_url).toMatch(/^\/uploads\/[a-f0-9]+\.png$/);
+      expect(saved.ongkir).toBe(12000);
 
       await page.getByRole('button', { name: `Hapus ${kode}` }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();

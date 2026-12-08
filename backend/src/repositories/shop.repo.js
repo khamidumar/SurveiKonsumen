@@ -5,7 +5,7 @@ import { isUuid } from './question.repo.js';
 export async function listCatalogCandidates(db) {
   const { rows } = await db.query(
     `SELECT id, kode, grup, nama, kategori, harga_normal, harga_diskon, rating,
-            jumlah_terjual, kriteria, foto_url, deskripsi
+            jumlah_terjual, ongkir, kriteria, foto_url, deskripsi
        FROM products WHERE is_active = true AND deleted_at IS NULL`,
   );
   return rows.map((r) => ({ ...camelRow(r), rating: Number(r.rating) }));
@@ -129,8 +129,8 @@ export async function findOrderId(db, respondentId) {
 export async function insertOrder(db, o) {
   const { rows } = await db.query(
     `INSERT INTO orders (respondent_id, saldo_awal, total_belanja, sisa_saldo, jumlah_item,
-       kriteria_dominan, kategori_dominan)
-     VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+       kriteria_dominan, kategori_dominan, total_ongkir)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
     [
       o.respondentId,
       o.saldoAwal,
@@ -139,6 +139,7 @@ export async function insertOrder(db, o) {
       o.jumlahItem,
       o.kriteriaDominan,
       o.kategoriDominan,
+      o.totalOngkir,
     ],
   );
   return rows[0].id;
@@ -155,6 +156,7 @@ const ORDER_ITEM_COLUMNS = [
   ['harga_final', 'hargaFinal', 'int'],
   ['qty', 'qty', 'int'],
   ['subtotal', 'subtotal', 'int'],
+  ['ongkir', 'ongkir', 'int'],
   ['add_seq', 'addSeq', 'int'],
 ];
 
@@ -184,14 +186,14 @@ export async function completeShopping(db, respondentId) {
 
 export async function findReceipt(db, respondentId) {
   const { rows } = await db.query(
-    `SELECT id, created_at, saldo_awal, total_belanja, sisa_saldo, jumlah_item
+    `SELECT id, created_at, saldo_awal, total_belanja, total_ongkir, sisa_saldo, jumlah_item
        FROM orders WHERE respondent_id = $1`,
     [respondentId],
   );
   if (!rows[0]) return null;
   const order = camelRow(rows[0]);
   const { rows: items } = await db.query(
-    `SELECT product_id, kode, nama, kategori, harga_final, qty, subtotal
+    `SELECT product_id, kode, nama, kategori, harga_final, qty, subtotal, ongkir
        FROM order_items WHERE order_id = $1 ORDER BY add_seq ASC`,
     [order.id],
   );

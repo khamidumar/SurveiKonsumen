@@ -1,3 +1,5 @@
+import { cartTotals } from '@survei/shared/cart-totals.js';
+
 /**
  * Pembaruan keranjang optimistis di klien. Hanya untuk tampilan sementara: server tetap
  * sumber kebenaran dan membalas dengan keranjang final (atau error → rollback).
@@ -23,17 +25,21 @@ export function withQty(cart, product, qty) {
         hargaSatuan: product.hargaEfektif,
         qty,
         subtotal: qty * product.hargaEfektif,
+        ongkir: product.ongkir ?? 0,
         addSeq,
       },
     ];
   }
-  const totalBelanja = items.reduce((s, i) => s + i.subtotal, 0);
+  // Rumus sama dengan server (ongkir sekali per produk), agar angka tidak "melompat".
+  const { totalBarang, totalOngkir, totalBelanja, jumlahItem } = cartTotals(items);
   return {
     ...cart,
     items,
+    totalBarang,
+    totalOngkir,
     totalBelanja,
     sisaSaldo: cart.saldoAwal - totalBelanja,
-    jumlahItem: items.reduce((s, i) => s + i.qty, 0),
+    jumlahItem,
   };
 }
 

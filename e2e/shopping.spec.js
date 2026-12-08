@@ -209,4 +209,63 @@ test.describe('Simulasi belanja E2E', () => {
       await context.close();
     });
   }
+
+  test.describe('ongkir per produk', () => {
+    const KODE = 'P1A';
+    test.beforeAll(() =>
+      withTestDb((db) => db.query('UPDATE products SET ongkir = 15000 WHERE kode = $1', [KODE])),
+    );
+    test.afterAll(() =>
+      withTestDb((db) => db.query('UPDATE products SET ongkir = 0 WHERE kode = $1', [KODE])),
+    );
+
+    for (const vp of VIEWPORTS) {
+      test(`kartu, keranjang, dan struk menampilkan ongkir @ ${vp.name}`, async ({ browser }) => {
+        const r = await registerViaApi(browser, {
+          nama: `Uji Ongkir ${vp.width === 360 ? 'Ponsel' : 'Desktop'}`,
+        });
+        created.push(r.id);
+        await setRespondentStatus(r.id, 'SHOPPING');
+
+        const context = await browser.newContext({ baseURL: E2E_BASE_URL });
+        await context.addCookies(r.cookies);
+        const page = await context.newPage();
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto('/belanja');
+
+        const card = page.locator(`article[data-product-kode="${KODE}"]`);
+        await expect(card.getByText('Ongkir Rp 15.000')).toBeVisible();
+        const free = page
+          .locator('article[data-product-kode]')
+          .filter({ hasText: 'Gratis ongkir' });
+        expect(await free.count()).toBeGreaterThan(0);
+
+        await card.getByRole('button', { name: /^\+ Keranjang/ }).click();
+        const cart = await serverCart(page, 1);
+        expect(cart.totalOngkir).toBe(15000);
+        expect(cart.totalBelanja).toBe(cart.totalBarang + 15000);
+        await expectWallet(page, cart);
+
+        await page.getByRole('button', { name: /^Keranjang, 1 barang/ }).click();
+        const sheet = page.getByRole('dialog', { name: 'Keranjang' });
+        await expect(sheet.getByTestId('total-ongkir')).toHaveText('Rp 15.000');
+        await expect(sheet.getByText('Ongkir Rp 15.000')).toBeVisible();
+        await assertNoHorizontalScroll(page, vp.width);
+        await expectNoContrastViolations(page);
+
+        await sheet.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }).click();
+        const confirm = page.getByRole('alertdialog');
+        await expect(confirm.getByText(/termasuk ongkir Rp 15\.000/)).toBeVisible();
+        await confirm.getByRole('button', { name: 'Ya, selesaikan' }).click();
+
+        await page.waitForURL('**/selesai', { timeout: 15_000 });
+        await expect(page.getByTestId('receipt-ongkir')).toHaveText('Rp 15.000');
+        expect(rupiah(await page.getByTestId('receipt-total').textContent())).toBe(
+          cart.totalBelanja,
+        );
+        await expectNoContrastViolations(page);
+        await context.close();
+      });
+    }
+  });
 });

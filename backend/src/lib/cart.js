@@ -1,4 +1,7 @@
+import { cartTotals } from '@survei/shared/cart-totals.js';
 import { effectivePrice } from '@survei/shared/format.js';
+
+export { cartTotals };
 
 /**
  * Harga satuan dari snapshot katalog (sumber kebenaran harga): `hargaDiskon ?? hargaNormal`.
@@ -13,11 +16,15 @@ export function priceFromSnapshot(snapshot) {
   return effectivePrice({ hargaNormal, hargaDiskon });
 }
 
-export function cartTotals(items) {
-  return {
-    total: items.reduce((sum, it) => sum + it.hargaSatuan * it.qty, 0),
-    jumlahItem: items.reduce((sum, it) => sum + it.qty, 0),
-  };
+/**
+ * Ongkir produk dari snapshot (ditagih sekali per produk). Snapshot sebelum v1.14 tidak
+ * punya field ini dan memang tanpa ongkir, jadi dibaca 0. Nilai rusak dilempar sebagai error.
+ */
+export function ongkirFromSnapshot(snapshot) {
+  const ongkir = snapshot?.ongkir;
+  if (ongkir === undefined || ongkir === null) return 0;
+  if (!Number.isInteger(ongkir) || ongkir < 0) throw new Error('Snapshot ongkir tidak valid.');
+  return ongkir;
 }
 
 /** Baris keranjang (qty + snapshot) → item tampilan. */
@@ -32,6 +39,7 @@ export function toCartItem(row) {
     hargaSatuan,
     qty: row.qty,
     subtotal: hargaSatuan * row.qty,
+    ongkir: ongkirFromSnapshot(s),
     addSeq: row.addSeq,
   };
 }
@@ -39,12 +47,14 @@ export function toCartItem(row) {
 /** Ringkasan keranjang untuk klien. */
 export function cartView(rows, saldoAwal, maxQtyPerProduct) {
   const items = rows.map(toCartItem);
-  const { total, jumlahItem } = cartTotals(items);
+  const { totalBarang, totalOngkir, totalBelanja, jumlahItem } = cartTotals(items);
   return {
     items,
     saldoAwal,
-    totalBelanja: total,
-    sisaSaldo: saldoAwal - total,
+    totalBarang,
+    totalOngkir,
+    totalBelanja,
+    sisaSaldo: saldoAwal - totalBelanja,
     jumlahItem,
     maxQtyPerProduct,
   };
@@ -66,6 +76,7 @@ export function toClientProduct(productId, position, s) {
     hargaEfektif: effectivePrice({ hargaNormal: s.hargaNormal, hargaDiskon }),
     rating: Number(s.rating ?? 0),
     jumlahTerjual: Number.isInteger(s.jumlahTerjual) ? s.jumlahTerjual : 0,
+    ongkir: ongkirFromSnapshot(s),
     fotoUrl: typeof s.fotoUrl === 'string' ? s.fotoUrl : null,
     deskripsi: typeof s.deskripsi === 'string' && s.deskripsi.trim() ? s.deskripsi : null,
   };

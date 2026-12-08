@@ -2,6 +2,7 @@
 import { formatTerjual } from '@survei/shared/format.js';
 
 import ProductPrice from './ProductPrice.vue';
+import ShippingInfo from './ShippingInfo.vue';
 import StarRating from './StarRating.vue';
 import { Button } from '@/components/ui/button';
 
@@ -49,6 +50,7 @@ const emit = defineEmits(['open', 'add']);
       </button>
       <div class="mt-auto space-y-1">
         <ProductPrice :product="product" />
+        <ShippingInfo :ongkir="product.ongkir" />
         <StarRating :rating="product.rating" />
         <p class="text-xs text-muted-foreground">{{ formatTerjual(product.jumlahTerjual) }}</p>
       </div>

@@ -72,14 +72,14 @@ export async function loadBatchDetails(db, respondentIds) {
       [respondentIds],
     ],
     [
-      `SELECT id, respondent_id, saldo_awal, total_belanja, sisa_saldo, jumlah_item,
+      `SELECT id, respondent_id, saldo_awal, total_belanja, total_ongkir, sisa_saldo, jumlah_item,
               kriteria_dominan, kategori_dominan
          FROM orders WHERE respondent_id = ANY($1::uuid[])`,
       [respondentIds],
     ],
     [
       `SELECT o.respondent_id, i.product_id, i.kode, i.grup, i.nama, i.kategori,
-              i.kriteria, i.harga_normal, i.harga_final, i.qty, i.subtotal, i.add_seq
+              i.kriteria, i.harga_normal, i.harga_final, i.qty, i.subtotal, i.ongkir, i.add_seq
          FROM order_items i JOIN orders o ON o.id = i.order_id
         WHERE o.respondent_id = ANY($1::uuid[]) ORDER BY i.add_seq ASC`,
       [respondentIds],
@@ -144,7 +144,7 @@ export async function listQuestionDictionary(db) {
 export async function listProductDictionary(db) {
   const { rows } = await db.query(
     `SELECT kode, grup, nama, kategori, kriteria, harga_normal, harga_diskon, rating,
-            jumlah_terjual, is_active
+            jumlah_terjual, ongkir, is_active
        FROM products ORDER BY kode ASC`,
   );
   return rows.map(camelRow);

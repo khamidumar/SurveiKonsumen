@@ -24,6 +24,18 @@ const cart = {
 const productB = { id: 'b', nama: 'B', kode: 'B', fotoUrl: null, hargaEfektif: 3000 };
 
 describe('withQty', () => {
+  it('ongkir produk ikut dihitung sekali per produk, sama dengan server', () => {
+    const next = withQty(cart, { ...productB, ongkir: 5000 }, 3);
+    expect(next.items[1].ongkir).toBe(5000);
+    expect(next).toMatchObject({
+      totalBarang: 11000,
+      totalOngkir: 5000,
+      totalBelanja: 16000,
+      sisaSaldo: -6000,
+    });
+    expect(withQty(next, { id: 'b' }, 1).totalOngkir).toBe(5000);
+  });
+
   it('menambah item baru dengan addSeq berikutnya dan menghitung ulang total', () => {
     const next = withQty(cart, productB, 2);
     expect(next.items[1]).toMatchObject({ productId: 'b', qty: 2, subtotal: 6000, addSeq: 2 });

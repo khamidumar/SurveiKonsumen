@@ -68,6 +68,26 @@ describe('Impor produk', () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(res.body);
     expect(wb.worksheets.map((w) => w.name)).toEqual(['Produk', 'Petunjuk']);
+    expect(wb.getWorksheet('Produk').getRow(1).values).toContain('ongkir');
+  });
+
+  it('kolom ongkir: diisi, dikosongkan (= 0), atau tidak ada sama sekali (= 0)', async () => {
+    await importRows([
+      productRow('IMPONG1', { ongkir: 12000 }),
+      productRow('IMPONG2', { ongkir: '' }),
+    ]);
+    expect((await findProductByKode('IMPONG1')).ongkir).toBe(12000);
+    expect((await findProductByKode('IMPONG2')).ongkir).toBe(0);
+
+    const legacy = productRow('IMPONG3');
+    const headers = Object.keys(legacy).filter((h) => h !== 'ongkir');
+    const prev = await preview(await productXlsx([legacy], headers));
+    expect(prev.body.summary.errorCount).toBe(0);
+    await commit(prev.body.importToken);
+    expect((await findProductByKode('IMPONG3')).ongkir).toBe(0);
+
+    const bad = await preview(await productXlsx([productRow('IMPONG4', { ongkir: -5 })]));
+    expect(bad.body.summary.errorCount).toBe(1);
   });
 
   it('30 baris dengan 3 error: nomor baris benar, tidak menyimpan sebelum commit', async () => {

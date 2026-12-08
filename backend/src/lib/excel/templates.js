@@ -36,6 +36,7 @@ export function productTemplateBuffer() {
       harga_diskon: 120000,
       rating: 4.5,
       jumlah_terjual: 250,
+      ongkir: 12000,
       tipe_kriteria: 'DISKON_BESAR',
       foto_url: '',
       deskripsi: 'Contoh deskripsi produk',
@@ -55,6 +56,11 @@ export function productTemplateBuffer() {
       ],
       ['rating', 'Ya', 'Angka 0.0 - 5.0 (maks 1 desimal).'],
       ['jumlah_terjual', 'Ya', 'Bilangan bulat >= 0.'],
+      [
+        'ongkir',
+        'Tidak',
+        'Ongkos kirim Rupiah, bilangan bulat >= 0. Isi 0 atau kosongkan untuk gratis ongkir. Ditagih sekali per produk di keranjang.',
+      ],
       ['tipe_kriteria', 'Ya', `Salah satu: ${PRODUCT_CRITERIA_VALUES.join(', ')}`],
       [
         'foto_url',

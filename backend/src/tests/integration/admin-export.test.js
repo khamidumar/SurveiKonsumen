@@ -117,27 +117,28 @@ describe('GET /api/admin/export (xlsx)', () => {
 
     const [, trx] = sheetRows(wb, 'Transaksi_Belanja');
     const harga = s.products[0].hargaEfektif;
-    expect(trx.slice(0, 6)).toEqual([
+    expect(trx.slice(0, 7)).toEqual([
       idR,
       s.saldoAwal,
       harga * 2,
+      0, // Total_Ongkir: produk uji gratis ongkir
       0,
       2,
       `${s.products[0].nama} x 2`,
     ]);
-    expect(trx[8]).toBe(1); // satu notifikasi saldo kurang
+    expect(trx[9]).toBe(1); // satu notifikasi saldo kurang
 
     const [detailHead, item] = sheetRows(wb, 'Detail_Item_Belanja');
-    expect(detailHead).toHaveLength(11);
+    expect(detailHead).toHaveLength(12);
     expect(item[1]).toBe(s.products[0].kode);
     expect(item[7]).toBe(harga); // harga beku, bukan 999999
 
     const katalog = sheetRows(wb, 'Katalog_Ditampilkan').slice(1);
     expect(katalog).toHaveLength(14);
     const first = katalog.find((r) => r[2] === s.products[0].kode);
-    expect([first[7], first[8]]).toEqual(['Ya', 'Ya']);
+    expect([first[8], first[9]]).toEqual(['Ya', 'Ya']);
     const other = katalog.find((r) => r[2] === s.products[2].kode);
-    expect([other[7], other[8]]).toEqual(['Tidak', 'Tidak']);
+    expect([other[8], other[9]]).toEqual(['Tidak', 'Tidak']);
 
     const log = sheetRows(wb, 'Log_Perilaku').slice(1);
     const view = log.find((r) => r[2] === 'PRODUCT_VIEW_OPEN');

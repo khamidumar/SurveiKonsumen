@@ -28,7 +28,7 @@ const total = useCountUp(toRef(() => props.cart.totalBelanja));
         </dd>
       </div>
       <div class="rounded-xl border bg-card p-3">
-        <dt class="text-xs text-muted-foreground">Total belanja</dt>
+        <dt class="text-xs text-muted-foreground">Total bayar</dt>
         <dd class="text-sm font-semibold tabular-nums sm:text-base" data-testid="total-belanja">
           {{ formatRupiah(total) }}
         </dd>

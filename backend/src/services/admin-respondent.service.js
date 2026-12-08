@@ -5,7 +5,7 @@ import { endOfWibDay, minutesBetween, startOfWibDay } from '@survei/shared/time.
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
 import { apiError } from '../lib/api-error.js';
-import { priceFromSnapshot } from '../lib/cart.js';
+import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.js';
 import * as repo from '../repositories/admin-respondent.repo.js';
 import { verifyAdminPassword } from './admin-auth.service.js';
 import { createAuditLog } from './audit.service.js';
@@ -41,6 +41,15 @@ export async function listRespondents(filter) {
 }
 
 /** Harga dari snapshot; snapshot rusak → null (detail admin tetap tampil). */
+/** Ongkir untuk tampilan admin: snapshot rusak ditampilkan 0 alih-alih menggagalkan halaman. */
+function safeOngkir(snapshot) {
+  try {
+    return ongkirFromSnapshot(snapshot);
+  } catch {
+    return 0;
+  }
+}
+
 function safePrice(snapshot) {
   try {
     return priceFromSnapshot(snapshot);
@@ -68,6 +77,7 @@ function catalogView(displays, events, order) {
       hargaDiskon: Number.isInteger(s.hargaDiskon) ? s.hargaDiskon : null,
       rating: typeof s.rating === 'number' ? s.rating : null,
       jumlahTerjual: Number.isInteger(s.jumlahTerjual) ? s.jumlahTerjual : null,
+      ongkir: safeOngkir(s),
       dilihatDetail: viewed.has(d.productId),
       dibeli: bought.has(d.productId),
     };
@@ -85,15 +95,13 @@ function cartView(cart, snapshots) {
       hargaSatuan,
       qty: c.qty,
       subtotal: hargaSatuan * c.qty,
+      ongkir: s ? safeOngkir(s) : 0,
       addSeq: c.addSeq,
       firstAddedAt: c.firstAddedAt,
     };
   });
-  return {
-    items,
-    total: items.reduce((sum, i) => sum + i.subtotal, 0),
-    jumlahItem: items.reduce((sum, i) => sum + i.qty, 0),
-  };
+  const { totalBarang, totalOngkir, totalBelanja, jumlahItem } = cartTotals(items);
+  return { items, totalBarang, totalOngkir, total: totalBelanja, jumlahItem };
 }
 
 export async function getRespondentDetail(id) {

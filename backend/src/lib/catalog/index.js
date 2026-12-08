@@ -11,6 +11,7 @@ export function toSnapshot(p) {
     hargaDiskon: p.hargaDiskon,
     rating: p.rating,
     jumlahTerjual: p.jumlahTerjual,
+    ongkir: p.ongkir,
     kriteria: p.kriteria,
     fotoUrl: p.fotoUrl,
     deskripsi: p.deskripsi,

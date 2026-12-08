@@ -2,7 +2,7 @@ import { camelRow, likePattern } from '../db/rows.js';
 import { isUuid } from './question.repo.js';
 
 export const PRODUCT_COLUMNS = `id, kode, grup, nama, kategori, harga_normal, harga_diskon,
-  rating, jumlah_terjual, kriteria, foto_url, deskripsi, is_active, deleted_at, created_at, updated_at`;
+  rating, jumlah_terjual, ongkir, kriteria, foto_url, deskripsi, is_active, deleted_at, created_at, updated_at`;
 
 export function mapProduct(row) {
   return camelRow(row);
@@ -12,8 +12,8 @@ export function mapProduct(row) {
 export async function insertSeedProduct(db, p) {
   await db.query(
     `INSERT INTO products (kode, grup, nama, kategori, harga_normal, harga_diskon,
-       rating, jumlah_terjual, kriteria, foto_url, deskripsi)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       rating, jumlah_terjual, kriteria, foto_url, deskripsi, ongkir)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
      ON CONFLICT (kode) DO NOTHING`,
     [
       p.kode,
@@ -27,6 +27,7 @@ export async function insertSeedProduct(db, p) {
       p.kriteria,
       p.fotoUrl ?? null,
       p.deskripsi,
+      p.ongkir ?? 0,
     ],
   );
 }
@@ -106,6 +107,7 @@ export const PRODUCT_WRITE_FIELDS = [
   ['harga_diskon', 'hargaDiskon'],
   ['rating', 'rating'],
   ['jumlah_terjual', 'jumlahTerjual'],
+  ['ongkir', 'ongkir'],
   ['kriteria', 'kriteria'],
   ['foto_url', 'fotoUrl'],
   ['deskripsi', 'deskripsi'],

@@ -32,6 +32,7 @@ export const SHEET_HEADERS = {
     'ID_Responden',
     'Saldo_Awal',
     'Total_Belanja',
+    'Total_Ongkir',
     'Sisa_Saldo',
     'Jumlah_Item_Dibeli',
     'Daftar_Produk_Dibeli',
@@ -50,6 +51,7 @@ export const SHEET_HEADERS = {
     'Harga_Final',
     'Qty',
     'Subtotal',
+    'Ongkir',
     'Urutan_Ditambah_Ke_Keranjang',
   ],
   Log_Perilaku: ['ID_Responden', 'Waktu', 'Tipe_Event', 'Kode_Produk', 'Qty', 'Durasi_Ms', 'Meta'],
@@ -61,6 +63,7 @@ export const SHEET_HEADERS = {
     'Kriteria',
     'Harga_Normal',
     'Harga_Diskon',
+    'Ongkir',
     'Dilihat_Detail',
     'Dibeli',
   ],
@@ -95,6 +98,7 @@ export const SHEET_HEADERS = {
     'Harga_Diskon',
     'Rating',
     'Jumlah_Terjual',
+    'Ongkir',
     'Aktif',
   ],
 };
@@ -121,6 +125,9 @@ export function yesNo(value) {
 
 const timeCell = (value) => (value ? formatWibDateTime(value) : null);
 const intOrNull = (value) => (Number.isInteger(value) ? value : null);
+// Snapshot sebelum v1.14 tidak punya ongkir dan memang tanpa ongkir: tulis 0.
+const snapshotOngkir = (s) =>
+  s.ongkir === undefined || s.ongkir === null ? 0 : intOrNull(s.ongkir);
 
 export function dataRespondenRow(r) {
   return [
@@ -157,11 +164,14 @@ export function jawabanRow(idResponden, columns, answers = []) {
 }
 
 export function transaksiRow(idResponden, order, insufficientCount) {
-  if (!order) return [idResponden, null, null, null, null, null, null, null, insufficientCount];
+  if (!order) {
+    return [idResponden, null, null, null, null, null, null, null, null, insufficientCount];
+  }
   return [
     idResponden,
     numberCell(order.saldoAwal),
     numberCell(order.totalBelanja),
+    numberCell(order.totalOngkir),
     numberCell(order.sisaSaldo),
     numberCell(order.jumlahItem),
     textCell(order.items.map((i) => `${i.nama} x ${i.qty}`).join('; ')),
@@ -184,6 +194,7 @@ export function detailItemRows(idResponden, order) {
     numberCell(i.hargaFinal),
     numberCell(i.qty),
     numberCell(i.subtotal),
+    numberCell(i.ongkir),
     numberCell(i.addSeq),
   ]);
 }
@@ -202,6 +213,7 @@ export function katalogRows(idResponden, displays = [], viewed = [], order = nul
       textCell(s.kriteria ?? ''),
       intOrNull(s.hargaNormal),
       intOrNull(s.hargaDiskon),
+      snapshotOngkir(s),
       yesNo(viewedIds.has(d.productId)),
       yesNo(boughtIds.has(d.productId)),
     ];
@@ -252,6 +264,7 @@ export function kamusProdukRow(p) {
     numberCell(p.hargaDiskon),
     numberCell(p.rating === null ? null : Number(p.rating)),
     numberCell(p.jumlahTerjual),
+    numberCell(p.ongkir),
     yesNo(p.isActive),
   ];
 }

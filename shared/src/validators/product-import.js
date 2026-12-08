@@ -11,6 +11,7 @@ export const PRODUCT_IMPORT_HEADERS = [
   'harga_diskon',
   'rating',
   'jumlah_terjual',
+  'ongkir',
   'tipe_kriteria',
   'foto_url',
   'deskripsi',
@@ -107,6 +108,12 @@ export function validateProductImportRow(row) {
   if (jumlahTerjual === null || jumlahTerjual < 0)
     messages.push('jumlah_terjual harus bilangan bulat >= 0.');
 
+  // Opsional: kosong = 0 (gratis ongkir); ditagih sekali per produk di keranjang.
+  const ongkirRaw = (row.ongkir ?? '').trim();
+  const ongkir = ongkirRaw ? parseIntStrict(ongkirRaw) : 0;
+  if (ongkir === null || ongkir < 0 || ongkir > 1_000_000)
+    messages.push('ongkir harus bilangan bulat 0-1000000 (0 = gratis ongkir).');
+
   const kriteria = normalizeKriteria(row.tipe_kriteria ?? '');
   if (!kriteria) messages.push('tipe_kriteria tidak valid.');
 
@@ -130,6 +137,7 @@ export function validateProductImportRow(row) {
     hargaNormal === null ||
     rating === null ||
     jumlahTerjual === null ||
+    ongkir === null ||
     !kriteria ||
     aktif === null
   ) {
@@ -147,6 +155,7 @@ export function validateProductImportRow(row) {
       hargaDiskon,
       rating,
       jumlahTerjual,
+      ongkir,
       kriteria,
       fotoUrl,
       deskripsi,

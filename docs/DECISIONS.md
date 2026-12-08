@@ -551,3 +551,14 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Alasan:** Admin adalah alat kerja peneliti untuk sesi panjang membaca tabel; latar kertas + tinta tenang dan selaras dengan tampilan responden yang dipratinjau. Dial antislop: ENERGY 1 / RHYTHM 2 / MOTION 1.
 - **Dampak/Alternatif yang ditolak:** RetroWave diredam (tetap navy + pink) ditolak pemilik. Toggle berupa menu/select ditolak (pemilik minta tombol saja). `localStorage` untuk tema ditolak demi konsistensi dengan cookie sidebar. Skala admin desktop 75% tetap.
 
+## 2026-12-08 — Ongkir per produk (PRD v1.14)
+
+- **Konteks:** Simulasi belanja belum punya ongkir, sehingga semua produk diam-diam gratis ongkir tanpa keterangan. Pemilik meminta ongkir per produk yang diatur admin, masuk template impor, dan ikut dihitung ke saldo; produk lama awalnya Rp0.
+- **Keputusan:**
+  1. Kolom `products.ongkir` (integer ≥ 0, default 0), `order_items.ongkir`, `orders.total_ongkir` lewat migrasi `006_product_shipping.sql`. `ongkir = 0` berarti gratis ongkir; tidak ada kolom boolean terpisah (sakelar di form admin hanya mengisi 0).
+  2. Ongkir ditagih **sekali per baris produk** berapa pun qty. Aturan hitung ada di satu fungsi `shared/src/cart-totals.js` yang dipakai server (validasi BR-03 di transaksi + `lockRespondent`) dan klien (tampilan optimistis).
+  3. `total_belanja` tetap berarti total bayar (barang + ongkir) agar CHECK `sisa_saldo = saldo_awal - total_belanja` tidak berubah; `total_ongkir` menyimpan bagian ongkir.
+  4. Ongkir ikut dibekukan di `product_displays.snapshot`. Snapshot lama tanpa field `ongkir` dibaca 0 (memang itu yang dilihat responden); nilai tidak valid melempar error.
+  5. Impor: kolom `ongkir` opsional, kosong = 0. Ekspor menambah `Total_Ongkir`, `Ongkir` di Detail_Item, Katalog_Ditampilkan, dan Kamus_Produk.
+- **Alasan:** Sesuai jawaban pemilik ("ikut dihitung", "admin per produk, awal Rp0"). Sekali per produk meniru belanja dari toko berbeda dan menjaga ongkir tidak membengkak saat qty naik.
+- **Dampak/Alternatif yang ditolak:** Ongkir per unit (membuat qty besar tak wajar); ongkir per order/flat (tidak bisa dibedakan per produk); kolom `gratis_ongkir` boolean (redundan dengan 0). Indeks kolom ekspor bergeser; skrip analisis yang membaca posisi kolom perlu menyesuaikan.

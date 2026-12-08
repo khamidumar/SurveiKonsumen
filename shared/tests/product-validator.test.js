@@ -44,3 +44,22 @@ describe('productCreateSchema', () => {
     expect(rating.error.issues[0].path).toEqual(['rating']);
   });
 });
+
+describe('productCreateSchema: ongkir', () => {
+  const parse = (ongkir) => productCreateSchema.safeParse({ ...base, ongkir });
+
+  it('tanpa ongkir = 0 (gratis ongkir)', () => {
+    expect(productCreateSchema.parse(base).ongkir).toBe(0);
+  });
+
+  it('ongkir bilangan bulat >= 0 diterima', () => {
+    expect(parse(0).success).toBe(true);
+    expect(parse(15000).data.ongkir).toBe(15000);
+  });
+
+  it('ongkir negatif, desimal, atau terlalu besar ditolak', () => {
+    expect(parse(-1).success).toBe(false);
+    expect(parse(1500.5).success).toBe(false);
+    expect(parse(1_000_001).success).toBe(false);
+  });
+});

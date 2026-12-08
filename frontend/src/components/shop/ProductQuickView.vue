@@ -2,6 +2,7 @@
 import { formatTerjual } from '@survei/shared/format.js';
 
 import ProductPrice from './ProductPrice.vue';
+import ShippingInfo from './ShippingInfo.vue';
 import QtyStepper from './QtyStepper.vue';
 import StarRating from './StarRating.vue';
 import { Button } from '@/components/ui/button';
@@ -52,6 +53,7 @@ function onOpenChange(open) {
         </div>
         <div class="space-y-3">
           <ProductPrice :product="product" large />
+          <ShippingInfo :ongkir="product.ongkir" large />
           <StarRating :rating="product.rating" />
           <p class="text-sm text-muted-foreground">{{ formatTerjual(product.jumlahTerjual) }}</p>
           <p v-if="product.deskripsi" class="whitespace-pre-line text-sm">

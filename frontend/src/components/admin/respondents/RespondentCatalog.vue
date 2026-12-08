@@ -21,6 +21,7 @@ const rupiah = (value) => (value === null ? '-' : formatRupiah(value));
             <th class="p-2 font-medium">Produk</th>
             <th class="p-2 font-medium">Kriteria</th>
             <th class="p-2 font-medium">Harga</th>
+            <th class="p-2 font-medium">Ongkir</th>
             <th class="p-2 font-medium">Dilihat</th>
             <th class="p-2 font-medium">Dibeli</th>
           </tr>
@@ -42,6 +43,9 @@ const rupiah = (value) => (value === null ? '-' : formatRupiah(value));
                 </span>
               </template>
               <template v-else>{{ rupiah(item.hargaNormal) }}</template>
+            </td>
+            <td class="whitespace-nowrap p-2">
+              {{ item.ongkir ? rupiah(item.ongkir) : 'Gratis' }}
             </td>
             <td class="p-2">{{ yesNo(item.dilihatDetail) }}</td>
             <td class="p-2">{{ yesNo(item.dibeli) }}</td>

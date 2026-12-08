@@ -104,6 +104,24 @@ describe('Admin produk CRUD', () => {
     ).toHaveLength(1);
   });
 
+  it('ongkir: default 0 (gratis ongkir), bisa diubah, nilai tidak sah ditolak', async () => {
+    const c = await send('post', '/api/admin/products', { ...BODY, kode: 'TPONG1' });
+    expect(c.status).toBe(201);
+    expect(c.body.product.ongkir).toBe(0);
+    const id = c.body.product.id;
+
+    const up = await send('put', `/api/admin/products/${id}`, { ...BODY, ongkir: 15000 });
+    expect(up.status).toBe(200);
+    expect(up.body.product.ongkir).toBe(15000);
+    expect((await findProductByKode('TPONG1')).ongkir).toBe(15000);
+
+    for (const ongkir of [-1, 1500.5, '15000']) {
+      const bad = await send('put', `/api/admin/products/${id}`, { ...BODY, ongkir });
+      expect(bad.status).toBe(400);
+    }
+    await q("DELETE FROM products WHERE kode = 'TPONG1'");
+  });
+
   it('filter kriteria/aktif dan paginasi; genderTag lama diabaikan', async () => {
     await insertProduct('TPF1', { kriteria: 'HARGA_MURAH' });
     await insertProduct('TPF2', { kriteria: 'HARGA_MURAH' });

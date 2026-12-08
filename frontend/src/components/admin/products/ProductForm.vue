@@ -1,5 +1,7 @@
 <script setup>
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 import { KRITERIA } from './product-form.js';
 
@@ -56,6 +58,29 @@ function onFile(event) {
         <span class="font-medium">Jumlah terjual</span>
         <input v-model="form.jumlahTerjual" type="number" min="0" :class="INPUT" />
       </label>
+      <fieldset class="space-y-2 text-sm sm:col-span-2">
+        <legend class="font-medium">Ongkir</legend>
+        <div class="flex min-h-11 items-center gap-3">
+          <Switch id="gratis-ongkir" v-model="form.gratisOngkir" />
+          <Label for="gratis-ongkir" class="font-normal">Gratis ongkir</Label>
+        </div>
+        <label v-if="!form.gratisOngkir" class="block max-w-xs space-y-1">
+          <span class="font-medium">Ongkir (Rp)</span>
+          <input
+            v-model="form.ongkir"
+            type="number"
+            min="1"
+            step="1"
+            inputmode="numeric"
+            :class="INPUT"
+            placeholder="mis. 12000"
+          />
+        </label>
+        <p class="text-xs text-muted-foreground">
+          Ditagih sekali per produk di keranjang, berapa pun jumlah yang dibeli. Ikut mengurangi
+          saldo responden. Perubahan hanya berlaku untuk responden yang katalognya belum dibuat.
+        </p>
+      </fieldset>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Tipe kriteria</span>
         <select v-model="form.kriteria" :class="INPUT">
