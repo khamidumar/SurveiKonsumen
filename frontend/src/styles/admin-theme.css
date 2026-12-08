@@ -54,6 +54,10 @@
   --sidebar-mark: 167 46% 57%;
 
   --radius: 0.5rem;
+
+  /* Grafik dashboard (dicek scripts/validate_palette.js skill dataviz vs kartu #FFFFFF). */
+  --chart-registered: #c0873a;
+  --chart-completed: #00846c;
 }
 
 .theme-admin[data-theme='dark'] {
@@ -98,6 +102,10 @@
   --sidebar-muted: 39 9% 63%;
   --sidebar-active: 40 8% 15%;
   --sidebar-mark: 167 43% 52%;
+
+  /* Grafik dashboard (divalidasi vs kartu gelap #1E1C19). */
+  --chart-registered: #b98b48;
+  --chart-completed: #3fa892;
 }
 
 /*

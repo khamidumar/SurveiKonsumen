@@ -3,11 +3,18 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.14** (revisi dari v1.13)                             |
+| Versi dokumen | **1.15** (revisi dari v1.14)                             |
 | Tanggal       | 8 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.14 → v1.15
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Dashboard admin diperluas** (§6.2): grafik responden per hari (14/30 hari, waktu Jakarta), corong tahap pengisian, daftar "Perlu ditinjau" (terlalu cepat < 50% median, gagal cek perhatian, perangkat ganda), dan ringkasan hasil belanja. Dashboard analitik keluar dari backlog (§20 #7). |
+| 2   | **API:** `GET /api/admin/stats?days=14\|30` menambah `daily`, `funnel`, `quality`; endpoint baru `GET /api/admin/stats/shopping`. Responden pratinjau tetap dikecualikan (FR-A-52).                                                                                                            |
 
 ## Changelog v1.13 → v1.14
 
@@ -334,7 +341,14 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 ### 6.2 Dashboard ringkas
 
-Kartu statistik: total responden, per status, selesai, rata-rata durasi, jumlah `dupFlag`, jumlah gagal attention check, status survei (buka/tutup). Grafik sederhana opsional (responden per hari).
+Kartu statistik: total responden, per status, selesai, rata-rata durasi, jumlah `dupFlag`, jumlah gagal attention check, status survei (buka/tutup).
+
+v1.15, panel tambahan (semua tanpa responden pratinjau, tanpa nama/tanggal lahir):
+
+- **Responden per hari:** kolom = mendaftar (`started_at`), garis = selesai (`finished_at`), per tanggal Asia/Jakarta, pilihan 14 atau 30 hari; hari tanpa data = 0. Tabel angka tersedia untuk pembaca layar.
+- **Tahap pengisian:** daftar → selesai survei (`survey_done_at` atau status `SHOPPING`/`COMPLETED`) → mengisi keranjang (punya item keranjang atau order) → checkout; persen dari semua yang mendaftar dan jumlah yang berhenti per tahap.
+- **Perlu ditinjau:** maks 10 responden terbaru dengan alasan: terlalu cepat (durasi selesai < 50% median durasi responden selesai), gagal cek perhatian, atau `dupFlag`; tautan ke detail. Penanda saja, tidak menghapus/mengubah data.
+- **Hasil belanja** (hanya responden yang checkout): jumlah checkout; rata-rata total bayar, sisa saldo, ongkir; jumlah responden yang pernah kena saldo kurang; qty & pembeli per kriteria dan per kategori; 5 produk paling banyak dibeli; peluang dibeli produk gratis ongkir vs berongkir (dibeli ÷ kali tampil di katalog); rata-rata total bayar per pendapatan dan per PayLater.
 
 ### 6.3 Pengaturan (`Setting`, satu baris)
 
@@ -526,7 +540,8 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `POST auth/login`, `POST auth/logout`, `POST auth/change-password`            | Autentikasi                                                                                    |
 | `GET/PUT settings`                                                            | Baca/ubah pengaturan (+ audit)                                                                 |
-| `GET stats`                                                                   | Statistik dashboard                                                                            |
+| `GET stats?days=14\|30`                                                       | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
+| `GET stats/shopping`                                                          | Ringkasan hasil belanja untuk dashboard (v1.15)                                                |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`    | CRUD soal + versi + reorder                                                                    |
 | `POST/DELETE questions/:id/image`                                             | Unggah/lepas gambar soal (v1.10, versi baru bila soal berjawaban)                              |
 | `POST questions/images/preview`, `POST questions/images/commit`               | Unggah gambar soal massal (v1.10), pola sama dengan foto produk massal                         |
@@ -910,7 +925,7 @@ _Prompt awal yang disarankan untuk agen:_
 4. Mode gelap, multi-bahasa.
 5. Beberapa admin dengan peran berbeda, beberapa survei/periode paralel, A/B test katalog.
 6. Penyimpanan gambar S3/Cloud, unduh gambar otomatis dari `foto_url`.
-7. Dashboard analitik (grafik pembelian per kriteria/pendapatan/PayLater) di dalam aplikasi.
+7. ~~Dashboard analitik di dalam aplikasi~~ (dikerjakan v1.15, §6.2). Lanjutan yang masih ditunda: filter per tanggal/segmen dan uji statistik di dalam aplikasi.
 8. Unggah foto produk massal via **ZIP** (ditunda; butuh pengamanan zip-bomb/path traversal, batas ukuran terkompresi/terekstrak, dan validasi isi sebelum ekstrak).
 9. Penyaringan atau alur khusus untuk responden tanpa pengalaman live shopping (catatan metodologis instrumen v1.9; menunggu keputusan pemilik).
 

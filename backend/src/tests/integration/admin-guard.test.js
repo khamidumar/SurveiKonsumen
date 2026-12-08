@@ -13,6 +13,7 @@ export const ADMIN_ROUTES = [
   ['get', '/api/admin/settings'],
   ['put', '/api/admin/settings'],
   ['get', '/api/admin/stats'],
+  ['get', '/api/admin/stats/shopping'],
   ['get', '/api/admin/questions'],
   ['post', '/api/admin/questions'],
   ['post', '/api/admin/questions/reorder'],

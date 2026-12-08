@@ -562,3 +562,17 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   5. Impor: kolom `ongkir` opsional, kosong = 0. Ekspor menambah `Total_Ongkir`, `Ongkir` di Detail_Item, Katalog_Ditampilkan, dan Kamus_Produk.
 - **Alasan:** Sesuai jawaban pemilik ("ikut dihitung", "admin per produk, awal Rp0"). Sekali per produk meniru belanja dari toko berbeda dan menjaga ongkir tidak membengkak saat qty naik.
 - **Dampak/Alternatif yang ditolak:** Ongkir per unit (membuat qty besar tak wajar); ongkir per order/flat (tidak bisa dibedakan per produk); kolom `gratis_ongkir` boolean (redundan dengan 0). Indeks kolom ekspor bergeser; skrip analisis yang membaca posisi kolom perlu menyesuaikan.
+
+## 2026-12-08 — Dashboard analitik admin (PRD v1.15)
+
+- **Konteks:** Pemilik meminta saran tampilan tambahan untuk dashboard admin dan memilih keempat usulan: responden per hari, corong tahap, kualitas data, ringkasan belanja (sebelumnya backlog PRD §20 #7). Grafik dibuat sendiri dengan SVG/CSS.
+- **Keputusan:**
+  1. SQL baru di `backend/src/repositories/dashboard.repo.js`; `GET /api/admin/stats` menerima `days=14|30` (Zod strict, default 14) dan menambah `daily`, `funnel`, `quality`; ringkasan belanja di endpoint terpisah `GET /api/admin/stats/shopping` agar kartu utama tidak menunggu kueri belanja.
+  2. Hari dihitung per tanggal Asia/Jakarta (`generate_series`), hari kosong = 0.
+  3. "Mengisi keranjang" = punya baris `cart_items` atau sudah punya order (keranjang dikosongkan saat checkout).
+  4. "Terlalu cepat" = durasi selesai < 50% median durasi responden selesai (`SPEEDER_RATIO` di `shared/src/constants.js`). Hanya penanda di dashboard, tidak mengubah data atau ekspor.
+  5. Peluang dibeli gratis ongkir vs berongkir = jumlah (responden, produk) yang dibeli ÷ jumlah kali produk tampil, memakai ongkir di snapshot katalog (snapshot lama tanpa ongkir = 0).
+  6. Grafik harian: kolom (daftar) + garis bertitik (selesai) pada satu sumbu, tooltip mengikuti pointer, tabel `sr-only`. Lebar SVG mengikuti kontainer (ResizeObserver) agar teks sumbu tetap 11 px di HP. Warna grafik `--chart-registered`/`--chart-completed` di `admin-theme.css`, terang `#C0873A`/`#00846C` dan gelap `#B98B48`/`#3FA892`, lolos `validate_palette.js` (skill dataviz) terhadap kartu masing-masing tema.
+  7. Label kriteria untuk tampilan di `PRODUCT_CRITERIA_LABEL` (kode tetap dipakai di DB dan ekspor).
+- **Alasan:** Tanpa dependensi grafik baru (bundle admin tetap ringan, tema terang/gelap cukup lewat variabel CSS); semua angka dari data yang sudah ada, tanpa migrasi.
+- **Dampak/Alternatif yang ditolak:** Chart.js/ECharts (dependensi 60–300 KB, perlu penyesuaian tema); warna aksen `--primary` untuk grafik (gagal ambang kroma validator di tema terang); abu-abu untuk seri "Daftar" (gagal kroma, terbaca seperti nonaktif). Rata-rata per pendapatan/PayLater hanya deskriptif; uji statistik tetap di luar aplikasi lewat ekspor.

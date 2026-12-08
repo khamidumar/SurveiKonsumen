@@ -12,5 +12,10 @@ export async function updateSettings(req, res) {
 
 export async function getStats(req, res) {
   res.set('Cache-Control', 'no-store');
-  res.json(await statsService.getDashboardStats());
+  res.json(await statsService.getDashboardStats(req.valid.query));
+}
+
+export async function getShoppingStats(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(await statsService.getShoppingStats());
 }

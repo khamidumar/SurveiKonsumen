@@ -1,22 +1,29 @@
 <script setup>
-import { useQuery } from '@tanstack/vue-query';
-import { computed } from 'vue';
+import { keepPreviousData, useQuery } from '@tanstack/vue-query';
+import { computed, ref } from 'vue';
 
 import { getStats } from '@/api/admin/settings.js';
+import DailyChart from '@/components/admin/dashboard/DailyChart.vue';
 import ExportPanel from '@/components/admin/dashboard/ExportPanel.vue';
+import FunnelPanel from '@/components/admin/dashboard/FunnelPanel.vue';
+import QualityPanel from '@/components/admin/dashboard/QualityPanel.vue';
+import ShoppingPanel from '@/components/admin/dashboard/ShoppingPanel.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
 import ErrorState from '@/components/common/ErrorState.vue';
 import LoadingState from '@/components/common/LoadingState.vue';
 import { cn } from '@/lib/utils.js';
 
+const days = ref(14);
 const {
   data: stats,
   isPending,
+  isPlaceholderData,
   error,
   refetch,
 } = useQuery({
-  queryKey: ['admin-stats'],
-  queryFn: getStats,
+  queryKey: computed(() => ['admin-stats', days.value]),
+  queryFn: () => getStats({ days: days.value }),
+  placeholderData: keepPreviousData,
 });
 
 const total = computed(() => stats.value?.respondents.total ?? 0);
@@ -96,6 +103,15 @@ const facts = computed(() => [
         </span>
       </div>
     </section>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <DailyChart v-model:days="days" :daily="stats.daily" :loading="isPlaceholderData" />
+      <FunnelPanel :funnel="stats.funnel" />
+    </div>
+
+    <QualityPanel :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
+
+    <ShoppingPanel />
 
     <ExportPanel />
   </div>

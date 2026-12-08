@@ -39,6 +39,22 @@ export const PRODUCT_CRITERIA_VALUES = [
   'LAINNYA',
 ];
 
+/** Label kriteria produk untuk tampilan admin (kode tetap disimpan & diekspor). */
+export const PRODUCT_CRITERIA_LABEL = {
+  DISKON_BESAR: 'Diskon besar',
+  HARGA_MURAH: 'Harga murah',
+  HARGA_NORMAL: 'Harga normal',
+  RATING_TINGGI_HARGA_NORMAL: 'Rating tinggi, harga normal',
+  TERLARIS: 'Terlaris',
+  PREMIUM_MAHAL: 'Premium/mahal',
+  LAINNYA: 'Lainnya',
+};
+
+/** Dashboard admin: rentang grafik harian dan ambang "terlalu cepat" (× median durasi). */
+export const DASHBOARD_DAY_OPTIONS = [14, 30];
+export const SPEEDER_RATIO = 0.5;
+export const QUALITY_LIST_LIMIT = 10;
+
 /** Event yang hanya boleh dicatat oleh server (aksi bisnis). */
 export const SERVER_EVENT_TYPES = [
   'STAGE_ENTER',

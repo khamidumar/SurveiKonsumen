@@ -30,6 +30,7 @@ async function onPurge() {
       `Data uji coba dihapus. Responden: ${deleted.respondents}, ` +
       `jawaban: ${deleted.answers}, event: ${deleted.behaviorEvents}.`;
     queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-stats-shopping'] });
     queryClient.invalidateQueries({ queryKey: ['admin-respondents'] });
   } catch (err) {
     error.value = err.message ?? 'Gagal menghapus data uji coba.';
