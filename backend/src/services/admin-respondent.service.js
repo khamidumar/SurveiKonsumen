@@ -1,0 +1,149 @@
+import { formatRespondentId } from '@survei/shared/format.js';
+import { endOfWibDay, minutesBetween, startOfWibDay } from '@survei/shared/time.js';
+
+import { getPool } from '../db/pool.js';
+import { withTransaction } from '../db/transaction.js';
+import { apiError } from '../lib/api-error.js';
+import { priceFromSnapshot } from '../lib/cart.js';
+import * as repo from '../repositories/admin-respondent.repo.js';
+import { verifyAdminPassword } from './admin-auth.service.js';
+import { createAuditLog } from './audit.service.js';
+
+/** Daftar responden asli (tanpa pratinjau) dengan filter, sortir, dan pagination server. */
+export async function listRespondents(filter) {
+  const { total, items } = await repo.listRespondents(getPool(), {
+    ...filter,
+    startedFrom: filter.dateFrom ? startOfWibDay(filter.dateFrom) : undefined,
+    startedTo: filter.dateTo ? endOfWibDay(filter.dateTo) : undefined,
+  });
+  return {
+    items: items.map((r) => ({
+      id: r.id,
+      idResponden: formatRespondentId(r.seq),
+      nama: r.nama,
+      usia: r.usia,
+      gender: r.gender,
+      status: r.status,
+      startedAt: r.startedAt,
+      surveyDoneAt: r.surveyDoneAt,
+      finishedAt: r.finishedAt,
+      durasiMenit: minutesBetween(r.startedAt, r.finishedAt),
+      dupFlag: r.dupFlag,
+      attentionPassed: r.attentionPassed,
+    })),
+    pagination: {
+      page: filter.page,
+      pageSize: filter.pageSize,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / filter.pageSize)),
+    },
+  };
+}
+
+/** Harga dari snapshot; snapshot rusak → null (detail admin tetap tampil). */
+function safePrice(snapshot) {
+  try {
+    return priceFromSnapshot(snapshot);
+  } catch {
+    return null;
+  }
+}
+
+function catalogView(displays, events, order) {
+  const viewed = new Set(
+    events.filter((e) => e.type === 'PRODUCT_VIEW_OPEN' && e.productId).map((e) => e.productId),
+  );
+  const bought = new Set((order?.items ?? []).map((i) => i.productId));
+  return displays.map((d) => {
+    const s = d.snapshot ?? {};
+    return {
+      productId: d.productId,
+      position: d.position,
+      isDominant: d.isDominant,
+      kode: String(s.kode ?? ''),
+      grup: String(s.grup ?? ''),
+      nama: String(s.nama ?? ''),
+      kategori: String(s.kategori ?? ''),
+      genderTag: String(s.genderTag ?? ''),
+      kriteria: String(s.kriteria ?? ''),
+      hargaNormal: Number.isInteger(s.hargaNormal) ? s.hargaNormal : null,
+      hargaDiskon: Number.isInteger(s.hargaDiskon) ? s.hargaDiskon : null,
+      rating: typeof s.rating === 'number' ? s.rating : null,
+      jumlahTerjual: Number.isInteger(s.jumlahTerjual) ? s.jumlahTerjual : null,
+      dilihatDetail: viewed.has(d.productId),
+      dibeli: bought.has(d.productId),
+    };
+  });
+}
+
+function cartView(cart, snapshots) {
+  const items = cart.map((c) => {
+    const s = snapshots.get(c.productId);
+    const hargaSatuan = (s && safePrice(s)) ?? 0;
+    return {
+      productId: c.productId,
+      kode: String(s?.kode ?? ''),
+      nama: String(s?.nama ?? ''),
+      hargaSatuan,
+      qty: c.qty,
+      subtotal: hargaSatuan * c.qty,
+      addSeq: c.addSeq,
+      firstAddedAt: c.firstAddedAt,
+    };
+  });
+  return {
+    items,
+    total: items.reduce((sum, i) => sum + i.subtotal, 0),
+    jumlahItem: items.reduce((sum, i) => sum + i.qty, 0),
+  };
+}
+
+export async function getRespondentDetail(id) {
+  const detail = await repo.findRespondentDetail(getPool(), id);
+  if (!detail) throw apiError('NOT_FOUND', 'Responden tidak ditemukan.');
+  const { respondent: r, answers, displays, cart, order, events } = detail;
+  const snapshots = new Map(displays.map((d) => [d.productId, d.snapshot ?? {}]));
+  return {
+    respondent: {
+      ...r,
+      idResponden: formatRespondentId(r.seq),
+      durations: {
+        totalMinutes: minutesBetween(r.startedAt, r.finishedAt),
+        surveyMinutes: minutesBetween(r.surveyStartedAt, r.surveyDoneAt),
+        shoppingMinutes: minutesBetween(r.shoppingStartAt, r.finishedAt),
+      },
+    },
+    answers: answers.map((a) => ({
+      questionId: a.questionId,
+      code: a.code,
+      version: a.version,
+      order: a.sortOrder,
+      questionTextSnap: a.questionTextSnap,
+      value: a.value,
+      answeredAt: a.answeredAt,
+    })),
+    catalog: catalogView(displays, events, order),
+    cart: cartView(cart, snapshots),
+    order,
+    events: events.map((e) => ({
+      ...e,
+      id: String(e.id),
+      productKode: e.productId ? String(snapshots.get(e.productId)?.kode ?? '') : null,
+    })),
+  };
+}
+
+/**
+ * Zona bahaya: hapus semua responden + turunannya. Soal, produk, pengaturan, admin, dan
+ * audit log tidak disentuh. Password admin wajib benar.
+ */
+export async function purgeAllRespondents(admin, password) {
+  if (!(await verifyAdminPassword(admin, password))) {
+    throw apiError('UNAUTHORIZED', 'Password admin salah.');
+  }
+  const deleted = await withTransaction((client) =>
+    repo.purgeRespondents(client, { onlyPreview: false }),
+  );
+  await createAuditLog(admin.email, 'ADMIN_PURGE_RESPONDENTS', { confirmation: 'HAPUS', deleted });
+  return { ok: true, deleted };
+}

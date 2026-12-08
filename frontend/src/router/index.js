@@ -20,8 +20,8 @@ const adminChildren = [
     path: 'produk/foto-massal',
     component: () => import('../pages/admin/ProductPhotoBulkPage.vue'),
   },
-  { path: 'responden', component: Placeholder, props: { title: 'Data Responden' } },
-  { path: 'responden/:id', component: Placeholder, props: { title: 'Detail Responden' } },
+  { path: 'responden', component: () => import('../pages/admin/RespondentsPage.vue') },
+  { path: 'responden/:id', component: () => import('../pages/admin/RespondentDetailPage.vue') },
   { path: 'pratinjau', component: Placeholder, props: { title: 'Pratinjau Responden' } },
 ].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
 

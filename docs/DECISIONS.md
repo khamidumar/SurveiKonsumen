@@ -397,3 +397,25 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   6. Saat halaman disembunyikan, finalizer (`PRODUCT_VIEW_CLOSE`) dijalankan lalu antrean langsung dikirim lewat `sendBeacon`. Versi lama memakai flush yang sedang berjalan bila ada, sehingga event dari finalizer bisa tertinggal di antrean.
   7. Event klien hanya ada di halaman belanja; daftar tipe klien PRD tidak punya event untuk halaman survei.
 - **Tes:** `events-api` (integrasi: 401/403/INVALID_BODY, urutan + tipe server dibuang, validasi batch/meta/durasi, katalog, status diabaikan, rate limit, kegagalan SAVEPOINT tidak menggagalkan aksi), `lib/events/client.test.js` (unit: threshold, interval, beacon + finalizer, chunk 50, retry 3×, nonaktif), `e2e/behavior-log.spec.js` (urutan event sampai checkout, beacon saat tab disembunyikan, UI tetap jalan saat `/api/events` diblokir; 360 & 1280 px).
+
+## 2026-12-07 — R9: data responden, ekspor 8 sheet, seed demo, hapus data uji coba
+
+- **Konteks:** R9 memindahkan daftar/detail responden, ekspor XLSX/CSV, `db:seed:demo`, dan zona bahaya. Di ekspor lama ada tiga cacat: kolom `Dibeli` di `Katalog_Ditampilkan` kosong untuk produk yang tidak dibeli, kolom `Kode_Produk` di `Log_Perilaku` selalu kosong, dan nama demo tidak benar-benar diawali karakter berbahaya.
+- **Keputusan:**
+  1. `Dibeli`, `Dilihat_Detail`, dan `Dominan` selalu berisi `Ya`/`Tidak` (PRD §11). `Kode_Produk` di log diambil dari snapshot katalog, atau dari tabel produk bila snapshot tidak ada.
+  2. Ekspor dibaca dalam satu transaksi `REPEATABLE READ READ ONLY` (`withReadSnapshot`), jadi kedelapan sheet konsisten walau ada responden yang checkout di tengah ekspor. Data dialirkan per batch (200 responden / 1.000 event) langsung ke respons.
+  3. Kursor keyset event memakai `server_ts::text`, bukan `Date` JS. `Date` hanya presisi milidetik, sedangkan PostgreSQL mikrodetik, sehingga kursor `Date` bisa berputar tanpa henti. Ada tes regresi 2.500 event.
+  4. CSV: UTF-8 dengan BOM (agar Excel membaca huruf Indonesia dengan benar), kutip RFC 4180, baris CRLF. Satu sheet per unduhan (`format=csv&sheet=…`). Escaper formula injection sama dengan XLSX.
+  5. Di XLSX, karakter CR di awal teks terbaca kembali sebagai LF (normalisasi XML). Awalan `'` tetap ada, jadi sel tetap aman. Tes menerima keduanya.
+  6. Data demo ditandai dengan kode lanjut berawalan `DEMO` dan akhiran nama `[DEMO]`. Skrip wajib `--yes` dan hanya jalan di `survei_v2`/`survei_v2_test`. Seed demo hanya menghapus responden berkode `DEMO%` lalu membuat ulang 12 responden (idempoten).
+  7. Hapus data uji coba mengunci tabel `respondents` (`EXCLUSIVE`) selama hitung + hapus, agar jumlah di audit log sama dengan yang terhapus. Password salah → 401 `Password admin salah.` (sama dengan aplikasi lama).
+  8. Responden pratinjau (`is_preview`) tidak muncul di daftar dan ekspor, tetapi detailnya tetap bisa dibuka lewat URL (diberi lencana "Pratinjau").
+  9. Cakupan ekspor bawaan di dashboard adalah "Semua responden" (`scope=all`, sama dengan tombol lama). "Hanya yang selesai" bisa dipilih.
+  10. Filter tanggal "Mulai dari/Sampai" dihitung per hari WIB (00:00–23:59:59.999 WIB).
+- **Tes:** `admin-export`, `admin-respondents`, `seed-demo` (integrasi), `export-sheets`, `time` (unit), `respondent-format.test.js` (unit frontend), `e2e/admin-respondents.spec.js` (daftar → filter → detail @360 & @1280, kosong/404, unduh XLSX + verifikasi 8 sheet, CSV, zona bahaya, kontras axe).
+
+## 2026-12-07 — Hover tombol utama tidak lagi transparan
+
+- **Konteks:** E2E R9 menemukan kontras hover tombol `default` gagal AA: `hover:bg-primary/90` di atas latar putih menjadi `#3a73ed`, sehingga teks putih hanya 4,32:1. Kegagalan hanya muncul bila kursor masih di atas tombol "+ Keranjang" saat axe berjalan, jadi tes R7 kebetulan lolos.
+- **Keputusan:** varian `default` memakai `hover:brightness-90`. Hanya kelas yang diubah. Kontrasnya ±5,2:1 di tema terang dan ±5,3:1 di tema admin (teks gelap di atas pink).
+- **Alternatif yang ditolak:** token warna `--primary-hover` baru di dua tema (lebih banyak perubahan untuk hasil yang sama).

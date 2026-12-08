@@ -1,0 +1,190 @@
+import { describe, expect, it } from 'vitest';
+
+import { EXPORT_SHEET_NAMES } from '@survei/shared/constants.js';
+
+import {
+  completedShopper,
+  readWorkbook,
+  sheetRows,
+  useAdminDataFixtures,
+} from '../helpers/admin-data.js';
+import { api, resetLimits } from '../helpers/app.js';
+import { q } from '../helpers/db.js';
+import { shopper } from '../helpers/shop.js';
+
+const ctx = useAdminDataFixtures();
+
+const exportReq = (query) =>
+  api().get(`/api/admin/export?${query}`).set('Cookie', ctx.admin.cookie).responseType('blob');
+
+describe('GET /api/admin/export (xlsx)', () => {
+  it('8 sheet sesuai PRD §11, header beku + autofilter, nilai dari snapshot, aman formula', async () => {
+    const s = await completedShopper();
+    // Data setelah checkout tidak boleh mengubah ekspor: harga produk berubah.
+    await q(
+      "UPDATE products SET harga_normal = 999999, harga_diskon = NULL WHERE kode LIKE 'SHP%'",
+    );
+    await shopper({ status: 'SURVEYING' }); // tidak ikut scope completed
+    const preview = await shopper();
+    await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
+
+    const res = await exportReq('scope=completed');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('spreadsheetml');
+    expect(res.headers['content-disposition']).toMatch(
+      /attachment; filename="survei-konsumen_\d{8}-\d{4}\.xlsx"/,
+    );
+    const wb = await readWorkbook(res.body);
+    expect(wb.worksheets.map((w) => w.name)).toEqual(EXPORT_SHEET_NAMES);
+    for (const sheet of wb.worksheets) {
+      expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+      expect(sheet.autoFilter).toBeTruthy();
+    }
+
+    const { rows: seqRows } = await q('SELECT seq FROM respondents WHERE id = $1', [s.id]);
+    const idR = `R-${String(seqRows[0].seq).padStart(5, '0')}`;
+
+    const data = sheetRows(wb, 'Data_Responden');
+    expect(data[0]).toEqual([
+      'ID_Responden',
+      'Nama',
+      'Tanggal_Lahir',
+      'Usia',
+      'Gender',
+      'Status',
+      'Waktu_Mulai',
+      'Waktu_Selesai_Survei',
+      'Waktu_Selesai',
+      'Durasi_Menit',
+      'Durasi_Survei_Menit',
+      'Durasi_Belanja_Menit',
+      'Lulus_Attention_Check',
+      'Flag_Duplikat',
+    ]);
+    expect(data).toHaveLength(2); // header + 1 responden COMPLETED
+    expect(data[1].slice(0, 6)).toEqual([
+      idR,
+      "'=SUM(A1)",
+      '2000-01-01',
+      26,
+      'LAKI_LAKI',
+      'COMPLETED',
+    ]);
+    expect(data[1][8]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    expect(data[1][13]).toBe('Tidak');
+
+    const jawaban = sheetRows(wb, 'Jawaban_Likert');
+    expect(jawaban[0]).toEqual(['ID_Responden', ...s.questions.map((x) => `Soal_${x.code}`)]);
+    expect(jawaban[1]).toEqual([idR, 1, 2]);
+
+    const [, trx] = sheetRows(wb, 'Transaksi_Belanja');
+    const harga = s.products[0].hargaEfektif;
+    expect(trx.slice(0, 6)).toEqual([
+      idR,
+      s.saldoAwal,
+      harga * 2,
+      0,
+      2,
+      `${s.products[0].nama} x 2`,
+    ]);
+    expect(trx[8]).toBe(1); // satu notifikasi saldo kurang
+
+    const [detailHead, item] = sheetRows(wb, 'Detail_Item_Belanja');
+    expect(detailHead).toHaveLength(13);
+    expect(item[1]).toBe(s.products[0].kode);
+    expect(item[8]).toBe(harga); // harga beku, bukan 999999
+    expect(item[12]).toMatch(/^(Ya|Tidak)$/);
+
+    const katalog = sheetRows(wb, 'Katalog_Ditampilkan').slice(1);
+    expect(katalog).toHaveLength(10);
+    const first = katalog.find((r) => r[2] === s.products[0].kode);
+    expect([first[9], first[10]]).toEqual(['Ya', 'Ya']);
+    const other = katalog.find((r) => r[2] === s.products[2].kode);
+    expect([other[9], other[10]]).toEqual(['Tidak', 'Tidak']);
+
+    const log = sheetRows(wb, 'Log_Perilaku').slice(1);
+    const view = log.find((r) => r[2] === 'PRODUCT_VIEW_OPEN');
+    expect(view[3]).toBe(s.products[0].kode);
+    expect(log.map((r) => r[2])).toEqual(
+      expect.arrayContaining(['CART_ADD', 'INSUFFICIENT_BALANCE', 'CHECKOUT_SUCCESS']),
+    );
+    expect(log.every((r) => r[0] === idR)).toBe(true);
+
+    expect(sheetRows(wb, 'Kamus_Soal')[0]).toHaveLength(13);
+    const produk = sheetRows(wb, 'Kamus_Produk');
+    expect(produk.find((r) => r[0] === s.products[0].kode)[6]).toBe(999999);
+
+    const { rows: audit } = await q(
+      "SELECT detail FROM audit_logs WHERE action = 'ADMIN_EXPORT' ORDER BY id DESC LIMIT 1",
+    );
+    expect(audit[0].detail).toEqual({ scope: 'completed', format: 'xlsx', sheet: null });
+  });
+
+  it('scope=all memuat semua status kecuali pratinjau', async () => {
+    await shopper({ status: 'SURVEYING' });
+    await shopper({ status: 'REGISTERED' });
+    const preview = await shopper();
+    await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
+    const wb = await readWorkbook((await exportReq('scope=all')).body);
+    expect(
+      sheetRows(wb, 'Data_Responden')
+        .slice(1)
+        .map((r) => r[5])
+        .sort(),
+    ).toEqual(['REGISTERED', 'SURVEYING']);
+  });
+
+  it('400 untuk parameter tidak valid; 429 setelah 5 ekspor per menit', async () => {
+    for (const query of [
+      'scope=x',
+      '',
+      'scope=all&format=csv',
+      'scope=all&sheet=Kamus_Soal',
+      'scope=all&format=csv&sheet=Salah',
+    ]) {
+      const res = await api().get(`/api/admin/export?${query}`).set('Cookie', ctx.admin.cookie);
+      expect(res.status, query).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
+    resetLimits();
+    for (let i = 0; i < 5; i += 1)
+      expect((await exportReq('scope=all&format=csv&sheet=Kamus_Soal')).status).toBe(200);
+    const limited = await api().get('/api/admin/export?scope=all').set('Cookie', ctx.admin.cookie);
+    expect(limited.status).toBe(429);
+    expect(limited.body.error.message).toBe(
+      'Batas eksport (5/menit) tercapai. Coba lagi sebentar lagi.',
+    );
+  });
+});
+
+describe('GET /api/admin/export (csv)', () => {
+  it('Log_Perilaku lengkap melewati beberapa batch (cursor presisi mikrodetik)', async () => {
+    const s = await shopper();
+    await q(
+      `INSERT INTO behavior_events (respondent_id, type, client_ts, server_ts)
+       SELECT $1, 'CATEGORY_FILTER', now(), now() + (g * interval '1 microsecond')
+         FROM generate_series(1, 2500) AS g`,
+      [s.id],
+    );
+    const res = await exportReq('scope=all&format=csv&sheet=Log_Perilaku');
+    expect(res.status).toBe(200);
+    const lines = res.body.toString('utf8').trim().split('\r\n');
+    expect(lines).toHaveLength(2501);
+  });
+
+  it('satu sheet, BOM UTF-8, kutip RFC 4180, aman formula', async () => {
+    await completedShopper({ nama: '+Budi, "Santoso"' });
+    const res = await exportReq('scope=completed&format=csv&sheet=Data_Responden');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(res.headers['content-disposition']).toMatch(/_Data_Responden\.csv"$/);
+    const text = res.body.toString('utf8');
+    expect(text.charCodeAt(0)).toBe(0xfeff);
+    const lines = text.slice(1).split('\r\n');
+    expect(lines[0]).toBe(
+      'ID_Responden,Nama,Tanggal_Lahir,Usia,Gender,Status,Waktu_Mulai,Waktu_Selesai_Survei,Waktu_Selesai,Durasi_Menit,Durasi_Survei_Menit,Durasi_Belanja_Menit,Lulus_Attention_Check,Flag_Duplikat',
+    );
+    expect(lines[1]).toContain(`,"'+Budi, ""Santoso""",2000-01-01,26,LAKI_LAKI,COMPLETED,`);
+    expect(lines).toHaveLength(3); // header, 1 baris, baris kosong setelah CRLF terakhir
+  });
+});

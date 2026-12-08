@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
 
 import { getStats } from '@/api/admin/settings.js';
+import ExportPanel from '@/components/admin/dashboard/ExportPanel.vue';
 import StatCard from '@/components/admin/StatCard.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import LoadingState from '@/components/common/LoadingState.vue';
-import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils.js';
 
 const {
@@ -53,10 +53,9 @@ const durasi = computed(() =>
           Survei {{ stats.surveyOpen ? 'Buka' : 'Tutup' }}
         </span>
       </div>
-      <a href="/api/admin/export?scope=all" :class="buttonVariants({ variant: 'neon' })">
-        Ekspor Excel
-      </a>
     </div>
+
+    <ExportPanel />
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard label="Total responden" :value="stats.respondents.total" />

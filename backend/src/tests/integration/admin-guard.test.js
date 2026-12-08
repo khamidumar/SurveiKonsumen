@@ -33,6 +33,10 @@ export const ADMIN_ROUTES = [
   ['post', '/api/admin/products/photos/preview'],
   ['post', '/api/admin/products/photos/commit'],
   ['get', '/api/admin/products/photos/file'],
+  ['get', '/api/admin/respondents'],
+  ['get', '/api/admin/respondents/:id'],
+  ['get', '/api/admin/export?scope=all'],
+  ['post', '/api/admin/danger/purge-respondents'],
 ];
 
 const DUMMY_ID = '00000000-0000-4000-8000-000000000000';

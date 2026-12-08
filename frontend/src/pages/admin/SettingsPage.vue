@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ref, watch } from 'vue';
 
 import { getSettings, updateSettings } from '@/api/admin/settings.js';
+import DangerZone from '@/components/admin/settings/DangerZone.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
 import LoadingState from '@/components/common/LoadingState.vue';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,6 @@ async function onSave() {
       </div>
     </div>
 
-    <slot name="danger-zone" />
+    <DangerZone />
   </div>
 </template>

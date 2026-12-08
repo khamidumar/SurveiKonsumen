@@ -35,3 +35,26 @@ export async function withTransaction(
   }
   throw lastError;
 }
+
+/**
+ * Jalankan `fn(client)` dalam transaksi baca `REPEATABLE READ READ ONLY`: semua query
+ * melihat snapshot data yang sama (dipakai ekspor yang membaca banyak batch).
+ */
+export async function withReadSnapshot(fn, { pool = getPool() } = {}) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // koneksi rusak; tetap dilepas di finally
+    }
+    throw error;
+  } finally {
+    client.release();
+  }
+}

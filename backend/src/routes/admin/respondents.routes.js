@@ -1,0 +1,38 @@
+import { Router } from 'express';
+
+import { exportQuerySchema } from '@survei/shared/validators/admin-export.js';
+import { purgeRespondentsSchema } from '@survei/shared/validators/admin-purge.js';
+import { respondentFilterSchema } from '@survei/shared/validators/respondent-filter.js';
+
+import * as ctrl from '../../controllers/admin/respondents.controller.js';
+import { requireSameOrigin } from '../../middleware/origin-check.js';
+import { rateLimit } from '../../middleware/rate-limit.js';
+import { rejectInvalidJson } from '../../middleware/reject-invalid-json.js';
+import { validate } from '../../middleware/validate.js';
+
+export const adminRespondentsRouter = Router();
+
+adminRespondentsRouter.get(
+  '/respondents',
+  validate({ query: respondentFilterSchema }, 'Filter responden tidak valid.'),
+  ctrl.list,
+);
+adminRespondentsRouter.get('/respondents/:id', ctrl.detail);
+
+adminRespondentsRouter.get(
+  '/export',
+  rateLimit('adminExport', {
+    keyFn: (req) => `admin-export:${req.admin.userId}`,
+    message: 'Batas eksport (5/menit) tercapai. Coba lagi sebentar lagi.',
+  }),
+  validate({ query: exportQuerySchema }, 'Parameter export tidak valid.'),
+  ctrl.exportData,
+);
+
+adminRespondentsRouter.post(
+  '/danger/purge-respondents',
+  requireSameOrigin(),
+  rejectInvalidJson,
+  validate({ body: purgeRespondentsSchema }, 'Konfirmasi penghapusan tidak valid.'),
+  ctrl.purge,
+);

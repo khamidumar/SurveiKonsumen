@@ -5,6 +5,7 @@ import { adminAuthRouter, adminLoginRouter } from './auth.routes.js';
 import { adminImportsRouter } from './imports.routes.js';
 import { adminProductsRouter } from './products.routes.js';
 import { adminQuestionsRouter } from './questions.routes.js';
+import { adminRespondentsRouter } from './respondents.routes.js';
 import { adminSettingsRouter } from './settings.routes.js';
 
 /**
@@ -21,5 +22,6 @@ export function createAdminRouter() {
   admin.use(adminImportsRouter);
   admin.use(adminQuestionsRouter);
   admin.use(adminProductsRouter);
+  admin.use(adminRespondentsRouter);
   return admin;
 }
