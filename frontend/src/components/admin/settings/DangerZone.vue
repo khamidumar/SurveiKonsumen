@@ -41,7 +41,7 @@ async function onPurge() {
 
 <template>
   <section
-    class="rounded-2xl border border-destructive/30 bg-card p-6 shadow-sm"
+    class="rounded-xl border border-destructive/30 bg-card p-6"
     aria-labelledby="danger-zone-title"
   >
     <h2 id="danger-zone-title" class="text-lg font-semibold text-destructive">Zona bahaya</h2>

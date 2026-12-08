@@ -95,7 +95,7 @@ async function runCommit() {
       </RouterLink>
     </div>
 
-    <div class="rounded-2xl border bg-card p-5 shadow-sm">
+    <div class="rounded-xl border bg-card p-5">
       <form class="space-y-4" @submit.prevent="runPreview">
         <label class="block space-y-1 text-sm">
           <span class="font-medium">{{ text.fileLabel }}</span>
@@ -120,7 +120,7 @@ async function runCommit() {
 
     <ImportMessages :error="error" :notice="notice" />
 
-    <div v-if="result?.summary" class="space-y-6 rounded-2xl border bg-card p-5 shadow-sm">
+    <div v-if="result?.summary" class="space-y-6 rounded-xl border bg-card p-5">
       <h2 class="text-lg font-semibold">Ringkasan Pratinjau</h2>
       <div class="grid gap-3 text-sm sm:grid-cols-5">
         <div v-for="s in stats" :key="s.label" class="rounded-xl border p-3">

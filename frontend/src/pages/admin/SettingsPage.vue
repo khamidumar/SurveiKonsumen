@@ -92,7 +92,7 @@ async function onSave() {
       Pengaturan berhasil disimpan dan tercatat di audit log.
     </p>
 
-    <div class="rounded-2xl border bg-card p-6 shadow-sm">
+    <div class="rounded-xl border bg-card p-6">
       <div class="grid gap-6 sm:grid-cols-2">
         <div v-for="f in NUMBER_FIELDS" :key="f.key" class="space-y-2">
           <Label :for="f.key">{{ f.label }}</Label>

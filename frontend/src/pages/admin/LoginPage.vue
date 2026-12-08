@@ -33,49 +33,52 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div
-    class="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden bg-background px-4"
-  >
-    <div class="w-full max-w-sm space-y-6 rounded-2xl border bg-card p-6 shadow-sm">
-      <div class="space-y-2 text-center">
-        <h1 class="text-2xl font-bold tracking-tight">Login Admin</h1>
-        <p class="text-sm text-muted-foreground">Masuk untuk mengelola survei dan data responden</p>
-      </div>
-
-      <div
-        v-if="error"
-        class="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-        role="alert"
-      >
-        {{ error }}
-      </div>
-
-      <form class="space-y-4" @submit.prevent="onSubmit">
-        <div class="space-y-2">
-          <Label for="email">Email</Label>
-          <Input
-            id="email"
-            v-model="email"
-            type="email"
-            required
-            autocomplete="username"
-            placeholder="admin@survei.test"
-          />
+  <div class="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden px-4 py-10">
+    <div class="w-full max-w-sm">
+      <p class="mb-6 text-base font-bold tracking-tight">Survei Konsumen</p>
+      <div class="space-y-6 rounded-xl border bg-card p-6">
+        <div class="space-y-1.5">
+          <h1>Login Admin</h1>
+          <p class="text-sm text-muted-foreground">
+            Masuk untuk mengelola soal, produk, dan data responden.
+          </p>
         </div>
-        <div class="space-y-2">
-          <Label for="password">Password</Label>
-          <Input
-            id="password"
-            v-model="password"
-            type="password"
-            required
-            autocomplete="current-password"
-          />
+
+        <div
+          v-if="error"
+          class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {{ error }}
         </div>
-        <Button type="submit" variant="neon" class="w-full" :disabled="loading">
-          {{ loading ? 'Memeriksa...' : 'Masuk' }}
-        </Button>
-      </form>
+
+        <form class="space-y-4" @submit.prevent="onSubmit">
+          <div class="space-y-2">
+            <Label for="email">Email</Label>
+            <Input
+              id="email"
+              v-model="email"
+              type="email"
+              required
+              autocomplete="username"
+              placeholder="email@contoh.com"
+            />
+          </div>
+          <div class="space-y-2">
+            <Label for="password">Password</Label>
+            <Input
+              id="password"
+              v-model="password"
+              type="password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+          <Button type="submit" class="w-full" :disabled="loading">
+            {{ loading ? 'Memeriksa...' : 'Masuk' }}
+          </Button>
+        </form>
+      </div>
     </div>
   </div>
 </template>

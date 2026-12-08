@@ -105,7 +105,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
     await expect(bottom).toBeVisible();
     for (const label of MENU) {
-      const role = ['Soal', 'Produk', 'Akun'].includes(label) ? 'button' : 'link';
+      const role = ['Soal', 'Produk'].includes(label) ? 'button' : 'link';
       const item = bottom.getByRole(role, { name: label, exact: true });
       await expect(item).toBeVisible();
       await expect(item.locator('svg')).toHaveCount(1);
@@ -145,20 +145,26 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     expect(scrollWidth).toBeLessThanOrEqual(362);
   });
 
-  test('HP 360: Keluar dari popup Akun', async ({ page }) => {
+  test('HP 360: Akun langsung membuka halaman, Keluar ada di header', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/admin');
     const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
-    await bottom.getByRole('button', { name: 'Akun', exact: true }).click();
-    await expect(bottom.getByRole('link', { name: 'Ganti Password' })).toBeInViewport();
-    await bottom.getByRole('button', { name: 'Keluar' }).click();
+    await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/akun$/);
+    await expect(bottom.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
+    const logout = page.locator('header').getByRole('button', { name: 'Keluar' });
+    await expect(logout).toBeInViewport();
+    await logout.click();
     await expect(page).toHaveURL(/\/admin\/login/);
   });
 
   test('tombol Keluar mengakhiri sesi', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/admin');
-    await page.getByRole('button', { name: 'Keluar' }).click();
+    await expect(
+      page.locator('#admin-sidebar').getByRole('button', { name: 'Keluar' }),
+    ).toHaveCount(0);
+    await page.locator('header').getByRole('button', { name: 'Keluar' }).click();
     await expect(page).toHaveURL(/\/admin\/login/);
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login/);

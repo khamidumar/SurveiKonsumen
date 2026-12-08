@@ -63,7 +63,7 @@ async function onPurge() {
       </p>
     </div>
 
-    <section class="rounded-2xl border bg-card p-6 shadow-sm" aria-labelledby="preview-start">
+    <section class="rounded-xl border bg-card p-6" aria-labelledby="preview-start">
       <h2 id="preview-start" class="text-lg font-semibold">Mulai pratinjau</h2>
       <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
         <li>Tutup survei di Pengaturan bila sedang ada perubahan.</li>
@@ -82,7 +82,7 @@ async function onPurge() {
       </Button>
     </section>
 
-    <section class="rounded-2xl border bg-card shadow-sm" aria-labelledby="preview-list">
+    <section class="rounded-xl border bg-card" aria-labelledby="preview-list">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b p-4">
         <h2 id="preview-list" class="text-lg font-semibold">Riwayat pratinjau</h2>
         <span class="text-xs text-muted-foreground">100 terbaru</span>
@@ -132,7 +132,7 @@ async function onPurge() {
     </section>
 
     <section
-      class="rounded-2xl border border-destructive/30 bg-card p-6 shadow-sm"
+      class="rounded-xl border border-destructive/30 bg-card p-6"
       aria-labelledby="preview-purge"
     >
       <h2 id="preview-purge" class="text-lg font-semibold text-destructive">

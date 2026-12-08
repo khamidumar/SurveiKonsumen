@@ -1,12 +1,16 @@
 import { Eye, KeyRound, LayoutDashboard, ListChecks, Package, Settings, Users } from '@lucide/vue';
 
-/** Data menu dipakai bersama oleh sidebar desktop dan menu bawah HP. */
+/**
+ * Data menu dipakai bersama oleh sidebar desktop dan menu bawah HP. `group` hanya
+ * ditampilkan di sidebar lebar sebagai label pemisah (item pertama tiap grup).
+ */
 export const ADMIN_NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
   {
     href: '/admin/soal',
     label: 'Soal',
     icon: ListChecks,
+    group: 'Kelola',
     children: [
       { href: '/admin/soal', label: 'Daftar Soal' },
       { href: '/admin/soal/impor', label: 'Impor Soal' },
@@ -25,14 +29,8 @@ export const ADMIN_NAV_ITEMS = [
   },
   { href: '/admin/responden', label: 'Responden', icon: Users },
   { href: '/admin/pratinjau', label: 'Pratinjau', icon: Eye },
-  { href: '/admin/pengaturan', label: 'Pengaturan', icon: Settings },
-  {
-    href: '/admin/akun',
-    label: 'Akun',
-    icon: KeyRound,
-    children: [{ href: '/admin/akun', label: 'Ganti Password' }],
-    withLogout: true,
-  },
+  { href: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, group: 'Sistem' },
+  { href: '/admin/akun', label: 'Akun', icon: KeyRound },
 ];
 
 /** Menu induk aktif bila path sama atau berada di bawahnya (Dashboard hanya persis). */

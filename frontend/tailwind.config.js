@@ -13,18 +13,6 @@ export default {
     extend: {
       fontFamily: {
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-      },
-      backgroundImage: {
-        // Gradien tombol utama admin RetroWave. Ujung pink digelapkan (#D6005C)
-        // agar teks putih lolos kontras AA (#FF006E hanya ~3,8:1).
-        neon: 'linear-gradient(135deg, #D6005C, #8338EC)',
-      },
-      boxShadow: {
-        'glow-pink-sm': '0 0 8px rgb(255 0 110 / 0.4)',
-        'glow-pink-md': '0 0 20px rgb(255 0 110 / 0.5)',
-        'glow-purple-sm': '0 0 8px rgb(131 56 236 / 0.4)',
-        'glow-blue-sm': '0 0 8px rgb(58 134 255 / 0.4)',
       },
       colors: {
         border: 'hsl(var(--border))',
@@ -48,6 +36,14 @@ export default {
         success: { DEFAULT: 'hsl(var(--success))', foreground: 'hsl(var(--success-foreground))' },
         warning: { DEFAULT: 'hsl(var(--warning))', foreground: 'hsl(var(--warning-foreground))' },
         info: { DEFAULT: 'hsl(var(--info))', foreground: 'hsl(var(--info-foreground))' },
+        // Sidebar admin (tinta gelap di kedua tema); token hanya didefinisikan di admin-theme.css.
+        sidebar: {
+          DEFAULT: 'hsl(var(--sidebar))',
+          foreground: 'hsl(var(--sidebar-foreground))',
+          muted: 'hsl(var(--sidebar-muted))',
+          active: 'hsl(var(--sidebar-active))',
+          mark: 'hsl(var(--sidebar-mark))',
+        },
       },
       borderRadius: {
         xl: 'calc(var(--radius) + 4px)',

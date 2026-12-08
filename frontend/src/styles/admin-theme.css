@@ -1,0 +1,134 @@
+/*
+ * Tema admin: terang (default) dan gelap, KHUSUS halaman admin. File ini hanya di-import
+ * oleh AdminLayout (chunk admin), sehingga halaman responden tidak ikut memuatnya.
+ *
+ * Arah: "kertas dan tinta". Latar kertas hangat, teks tinta, sidebar tinta gelap, dan satu
+ * aksen hijau-teal tua untuk aksi utama serta penanda menu aktif. Panel datar (tanpa
+ * bayangan); bayangan hanya untuk lapisan yang benar-benar melayang (popup, dialog).
+ * Semua pasangan warna dicek dengan rumus WCAG: teks >= 5:1, batas input >= 3:1.
+ * (docs/DECISIONS.md 2026-12-08, "Tema admin kertas & tinta")
+ */
+.theme-admin {
+  color-scheme: light;
+
+  --font-sans: 'Plus Jakarta Sans';
+
+  --background: 48 22% 95%; /* #F6F5F1 kertas */
+  --foreground: 36 9% 10%; /* #1D1B18 tinta */
+
+  --card: 0 0% 100%;
+  --card-foreground: 36 9% 10%;
+
+  --primary: 170 77% 24%; /* #0E6B5C */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 45 19% 92%;
+  --secondary-foreground: 36 9% 10%;
+
+  --muted: 45 19% 92%;
+  --muted-foreground: 40 7% 34%; /* #5C5850 */
+
+  --accent: 47 19% 91%;
+  --accent-foreground: 36 9% 10%;
+
+  --destructive: 3 71% 41%; /* #B3261E */
+  --destructive-foreground: 0 0% 100%;
+
+  --success: 147 63% 25%;
+  --success-foreground: 0 0% 100%;
+
+  --warning: 36 100% 27%;
+  --warning-foreground: 0 0% 100%;
+
+  --info: 212 71% 39%;
+  --info-foreground: 0 0% 100%;
+
+  --border: 44 16% 86%;
+  --input: 40 6% 52%;
+  --ring: 170 77% 24%;
+
+  --sidebar: 36 9% 11%;
+  --sidebar-foreground: 43 21% 94%;
+  --sidebar-muted: 40 9% 68%;
+  --sidebar-active: 38 8% 20%;
+  --sidebar-mark: 167 46% 57%;
+
+  --radius: 0.5rem;
+}
+
+.theme-admin[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: 40 7% 8%; /* #161513 */
+  --foreground: 45 17% 91%;
+
+  --card: 36 9% 11%;
+  --card-foreground: 45 17% 91%;
+
+  --primary: 167 43% 52%; /* #4FB8A2 */
+  --primary-foreground: 167 41% 9%;
+
+  --secondary: 40 8% 15%;
+  --secondary-foreground: 45 17% 91%;
+
+  --muted: 40 8% 15%;
+  --muted-foreground: 39 9% 63%;
+
+  --accent: 34 8% 17%;
+  --accent-foreground: 45 17% 91%;
+
+  --destructive: 6 80% 71%;
+  --destructive-foreground: 40 7% 8%;
+
+  --success: 146 50% 57%;
+  --success-foreground: 40 7% 8%;
+
+  --warning: 39 76% 61%;
+  --warning-foreground: 40 7% 8%;
+
+  --info: 212 77% 72%;
+  --info-foreground: 40 7% 8%;
+
+  --border: 38 8% 19%;
+  --input: 40 7% 40%;
+  --ring: 167 43% 52%;
+
+  --sidebar: 30 7% 6%;
+  --sidebar-foreground: 45 17% 91%;
+  --sidebar-muted: 39 9% 63%;
+  --sidebar-active: 40 8% 15%;
+  --sidebar-mark: 167 43% 52%;
+}
+
+/*
+ * Admin desktop dipadatkan ke 75% (root 12 px, setara zoom browser 75%) agar tabel dan
+ * panel muat tanpa zoom manual. Semua ukuran Tailwind berbasis rem, jadi cukup diatur
+ * dari <html>. :has() membuatnya aktif hanya selama layout admin terpasang; responden
+ * tetap 16 px. Di HP (< 768 px) tetap 16 px agar area sentuh >= 44 px.
+ * (docs/DECISIONS.md 2026-12-08)
+ */
+@media (min-width: 768px) {
+  html:has(.theme-admin) {
+    font-size: 12px;
+  }
+}
+
+/* Angka di admin sejajar per kolom (tabel, ringkasan, harga). */
+.theme-admin {
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-admin h1 {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+/* Preflight Tailwind hanya memberi pointer pada button; kontrol lain disamakan (R-39). */
+.theme-admin :is(select, summary, label[for], input[type='checkbox'], input[type='radio']) {
+  cursor: pointer;
+}
+.theme-admin :is(select, input, button):disabled {
+  cursor: not-allowed;
+}

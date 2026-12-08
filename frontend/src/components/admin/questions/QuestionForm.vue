@@ -34,7 +34,7 @@ function onAttentionChange(event) {
 </script>
 
 <template>
-  <div class="rounded-2xl border bg-card p-5 shadow-sm">
+  <div class="rounded-xl border bg-card p-5">
     <h2 class="text-lg font-semibold">{{ editing ? 'Edit soal' : 'Tambah soal' }}</h2>
     <p v-if="editing && hasAnswers" class="mt-1 text-xs text-warning">
       Soal ini sudah memiliki jawaban. Jika teks, jenis, atau opsi soal diubah, sistem membuat versi

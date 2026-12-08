@@ -1,31 +1,37 @@
 <script setup>
-// Font & tema RetroWave hanya dimuat di chunk admin (tidak bocor ke halaman responden).
-import '@fontsource/poppins/400.css';
-import '@fontsource/poppins/500.css';
-import '@fontsource/poppins/600.css';
-import '@fontsource/poppins/700.css';
-import '@fontsource/bebas-neue/400.css';
-import '@/styles/admin-retrowave.css';
+// Tema admin hanya dimuat di chunk admin (tidak bocor ke halaman responden).
+// Font Plus Jakarta Sans sudah dimuat global di main.js.
+import '@/styles/admin-theme.css';
 
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 
 import AdminBottomNav from '@/components/admin/AdminBottomNav.vue';
+import AdminHeader from '@/components/admin/AdminHeader.vue';
 import AdminSidebar from '@/components/admin/AdminSidebar.vue';
+import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 const route = useRoute();
+const ui = useAdminUiStore();
 const isLogin = computed(() => route.path === '/admin/login');
+
+// Warna bilah browser HP mengikuti latar tema admin.
+const THEME_COLOR = { light: '#F6F5F1', dark: '#161513' };
 
 let prevTitle = '';
 let themeMeta = null;
 let prevThemeColor = null;
 onMounted(() => {
   prevTitle = document.title;
-  document.title = 'Admin — Survei Konsumen';
+  document.title = 'Admin · Survei Konsumen';
   themeMeta = document.querySelector('meta[name="theme-color"]');
   prevThemeColor = themeMeta?.getAttribute('content');
-  themeMeta?.setAttribute('content', '#0A0A2E');
+  themeMeta?.setAttribute('content', THEME_COLOR[ui.theme]);
 });
+watch(
+  () => ui.theme,
+  (theme) => themeMeta?.setAttribute('content', THEME_COLOR[theme]),
+);
 onBeforeUnmount(() => {
   document.title = prevTitle;
   if (themeMeta && prevThemeColor) themeMeta.setAttribute('content', prevThemeColor);
@@ -33,14 +39,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="theme-retrowave flex min-h-dvh bg-background font-sans text-foreground">
+  <div
+    class="theme-admin flex min-h-dvh bg-background font-sans text-foreground"
+    :data-theme="ui.theme"
+  >
     <AdminSidebar v-if="!isLogin" />
     <main class="min-w-0 flex-1">
       <RouterView v-if="isLogin" />
-      <!-- pb-28 di HP: ruang untuk menu bawah melayang. -->
-      <div v-else class="mx-auto max-w-6xl px-4 pb-28 pt-8 md:pb-8">
-        <RouterView />
-      </div>
+      <template v-else>
+        <AdminHeader />
+        <!-- pb-28 di HP: ruang untuk menu bawah melayang. -->
+        <div class="mx-auto max-w-6xl px-4 pb-28 pt-6 md:px-6 md:pb-10 md:pt-8">
+          <RouterView />
+        </div>
+      </template>
     </main>
     <AdminBottomNav v-if="!isLogin" />
   </div>

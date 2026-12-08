@@ -1,21 +1,44 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
-// Preferensi tampilan sidebar admin ("collapsed" | "expanded"). Bukan data sensitif.
+// Preferensi tampilan admin. Bukan data sensitif; disimpan di cookie ber-path /admin.
 export const SIDEBAR_COOKIE = 'admin_sidebar';
+export const THEME_COOKIE = 'admin_theme';
+export const ADMIN_THEMES = ['light', 'dark'];
+
+const COOKIE_TAIL = 'path=/admin; max-age=31536000; samesite=lax';
+
+function readCookie(name) {
+  const prefix = `${name}=`;
+  const found = document.cookie.split('; ').find((c) => c.startsWith(prefix));
+  return found ? found.slice(prefix.length) : null;
+}
 
 function readCollapsed() {
-  return document.cookie.split('; ').some((c) => c === `${SIDEBAR_COOKIE}=collapsed`);
+  return readCookie(SIDEBAR_COOKIE) === 'collapsed';
+}
+
+/** Nilai cookie hanya dipakai bila persis salah satu tema; selain itu ikut pengaturan OS. */
+function readTheme() {
+  const saved = readCookie(THEME_COOKIE);
+  if (ADMIN_THEMES.includes(saved)) return saved;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 export const useAdminUiStore = defineStore('admin-ui', () => {
-  // Dibaca sinkron saat store dibuat sehingga lebar sidebar benar sejak render pertama.
+  // Dibaca sinkron saat store dibuat sehingga lebar sidebar dan tema benar sejak render pertama.
   const sidebarCollapsed = ref(readCollapsed());
+  const theme = ref(readTheme());
 
   function toggleSidebar() {
     sidebarCollapsed.value = !sidebarCollapsed.value;
-    document.cookie = `${SIDEBAR_COOKIE}=${sidebarCollapsed.value ? 'collapsed' : 'expanded'}; path=/admin; max-age=31536000; samesite=lax`;
+    document.cookie = `${SIDEBAR_COOKIE}=${sidebarCollapsed.value ? 'collapsed' : 'expanded'}; ${COOKIE_TAIL}`;
   }
 
-  return { sidebarCollapsed, toggleSidebar };
+  function toggleTheme() {
+    theme.value = theme.value === 'dark' ? 'light' : 'dark';
+    document.cookie = `${THEME_COOKIE}=${theme.value}; ${COOKIE_TAIL}`;
+  }
+
+  return { sidebarCollapsed, toggleSidebar, theme, toggleTheme };
 });

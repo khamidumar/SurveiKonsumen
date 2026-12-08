@@ -143,7 +143,7 @@ survei-konsumen/
       ├─ stores/  registration-draft.js  survey.js  cart.js  admin-ui.js  toast.js
       ├─ composables/  useBehaviorLog  useBeforeUnload  useReducedMotion  useCountUp  useAutosave
       ├─ lib/events/   antrean + batching + sendBeacon
-      ├─ styles/  base.css (tema responden)  admin-retrowave.css (tema admin)
+      ├─ styles/  base.css (tema responden)  admin-theme.css (tema admin terang/gelap)
       ├─ components/
       │  ├─ ui/          hasil `shadcn-vue add` (JS): button, input, label, card, badge, select, switch,
       │  │               dialog, sheet (keranjang HP), alert-dialog, table, tabs, sonner, skeleton
@@ -151,7 +151,7 @@ survei-konsumen/
       │  ├─ respondent/  ResumeCodeBadge, PreviewPill
       │  ├─ survey/      LikertCard, LikertPills, ProgressBar, SaveIndicator
       │  ├─ shop/        WalletHeader, ProductCard, QuickViewModal, CartPanel, CheckoutDialog, CategoryChips, Receipt
-      │  └─ admin/       AdminSidebar, AdminBottomNav, nav-items.js, StatCard
+      │  └─ admin/       AdminSidebar, AdminHeader, AdminBottomNav, nav-items.js
       ├─ layouts/  PublicLayout.vue  RespondentLayout.vue  AdminLayout.vue
       └─ pages/
          ├─ public/      LandingPage, StartPage, ResumePage, ClosedPage

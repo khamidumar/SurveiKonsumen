@@ -3,11 +3,18 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.12** (revisi dari v1.11)                             |
+| Versi dokumen | **1.13** (revisi dari v1.12)                             |
 | Tanggal       | 8 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.12 → v1.13
+
+| #   | Perubahan                                                                                                                                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Tema admin RetroWave diganti** tema "kertas & tinta" (§12.1): terang (default) dan gelap, diganti lewat tombol di header admin dan tersimpan di cookie `admin_theme`. Font admin = Plus Jakarta Sans (Bebas Neue + Poppins dihapus). |
+| 2   | **Header admin** baru berisi tombol tema dan tombol **Keluar** (sebelumnya di sidebar dan popup Akun di HP). Menu Akun di HP kini tautan langsung.                                                                              |
 
 ## Changelog v1.11 → v1.12
 
@@ -186,7 +193,7 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 | Migrasi       | File `.sql` bernomor di `backend/db/migrations/` + runner `backend/db/migrate.js` (tabel `schema_migrations`, tiap file dalam transaksi)                                                             |
 | Frontend      | **Vue 3** (`<script setup>`) + **Vite**, **Vue Router 4**, **Pinia**, **@tanstack/vue-query**                                                                                                        |
 | UI            | **Tailwind CSS 3.4**, **shadcn-vue** (Reka UI, mode JavaScript), **@lucide/vue** (pengganti `lucide-vue-next` yang deprecated), toast **vue-sonner**; animasi CSS (hormati `prefers-reduced-motion`) |
-| Font          | **@fontsource**: Plus Jakarta Sans (responden); Bebas Neue + Poppins (khusus chunk admin)                                                                                                            |
+| Font          | **@fontsource**: Plus Jakarta Sans (responden dan admin)                                                                                                                                             |
 | Validasi      | **Zod** di `shared/` (dipakai backend & frontend)                                                                                                                                                    |
 | Auth admin    | Email + password, hash **bcryptjs (cost 12)**, sesi **JWT (jose) di HttpOnly cookie**                                                                                                                |
 | Excel         | **exceljs** (ekspor multi-sheet streaming + impor). Jangan pakai `xlsx`/SheetJS untuk file tak tepercaya                                                                                             |
@@ -569,7 +576,7 @@ File: `survei-konsumen_YYYYMMDD-HHmm.xlsx`. Waktu dalam WIB, format `YYYY-MM-DD 
 - **Mobile-first** (target utama layar 360–430 px), lalu tablet/desktop. Semua area sentuh ≥ 44 px.
 - Bahasa santai-sopan, singkat. Tidak ada jargon.
 - Desain modern: kartu `rounded-2xl`, bayangan lembut, ruang putih lega, satu warna aksen utama + warna semantik (sukses/peringatan/bahaya). **Halaman responden: mode terang saja** (mode gelap responden = backlog).
-- **Halaman admin (`/admin/**`) memakai tema gelap RetroWave** (v1.4): latar navy, aksen neon pink/ungu/biru, font Bebas Neue (judul) + Poppins (isi), dimuat hanya di layout admin. Warna disesuaikan agar lolos WCAG 2.1 AA (dicek otomatis oleh `e2e/theme.spec.ts`). Tema admin tidak boleh bocor ke halaman responden agar tampilan tidak membiaskan perilaku belanja.
+- **Halaman admin (`/admin/**`) memakai tema "kertas & tinta"** (v1.13, menggantikan RetroWave v1.4): mode **terang (default) dan gelap**, diganti lewat tombol di header admin, tersimpan di cookie `admin_theme` (tanpa cookie: ikut pengaturan OS). Latar kertas hangat, sidebar tinta gelap, satu aksen hijau-teal tua, font Plus Jakarta Sans, panel datar tanpa glow/gradien. Header admin memuat tombol tema dan tombol **Keluar**. Kedua mode lolos WCAG 2.1 AA (dicek otomatis oleh `e2e/theme.spec.js` @360/@1280). Tema admin tidak boleh bocor ke halaman responden agar tampilan tidak membiaskan perilaku belanja.
 - Animasi halus (150–300 ms), dihormati `prefers-reduced-motion`.
 - Aksesibilitas WCAG 2.1 AA: kontras, fokus terlihat, label form, `aria-live` untuk toast & saldo, urutan tab logis. Dipindai otomatis dengan axe-core di e2e (360 & 1280 px) (v1.11).
 

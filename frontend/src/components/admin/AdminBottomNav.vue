@@ -1,22 +1,20 @@
 <script setup>
-import { LogOut } from '@lucide/vue';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
-import { useAdminLogout } from '@/composables/useAdminLogout.js';
 import { cn } from '@/lib/utils.js';
 
 import { ADMIN_NAV_ITEMS, isNavActive } from './nav-items.js';
 
 /**
  * Menu bawah melayang khusus HP (< 768 px). Menu dengan sub-halaman membuka popup
- * di atas ikonnya; menu lain langsung pindah halaman.
+ * di atas ikonnya; menu lain langsung pindah halaman. Tombol Keluar ada di AdminHeader.
+ * Bayangan dipakai karena menu ini melayang di atas konten yang bergulir.
  */
 const ITEM_CLASS =
-  'flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[10px] font-medium leading-tight transition-colors';
+  'flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[10px] font-medium leading-tight transition-colors';
 
 const route = useRoute();
-const logout = useAdminLogout();
 const openHref = ref(null);
 const navRef = ref(null);
 
@@ -28,8 +26,8 @@ function popupPosition(index) {
 
 function stateClass(href) {
   return isNavActive(route.path, href)
-    ? 'bg-primary/15 text-primary'
-    : 'text-muted-foreground hover:text-foreground';
+    ? 'bg-primary/10 font-semibold text-primary'
+    : 'text-muted-foreground hover:text-foreground active:bg-accent';
 }
 
 function close() {
@@ -58,18 +56,13 @@ onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', onPointer);
   window.removeEventListener('keydown', onKey);
 });
-
-async function onLogout() {
-  close();
-  await logout();
-}
 </script>
 
 <template>
   <nav
     ref="navRef"
     aria-label="Menu admin (bawah)"
-    class="fixed inset-x-3 bottom-3 z-40 rounded-2xl border bg-card/95 p-1.5 shadow-glow-purple-sm backdrop-blur md:hidden"
+    class="fixed inset-x-3 bottom-3 z-40 rounded-xl border bg-card p-1.5 shadow-lg shadow-black/10 md:hidden"
     style="margin-bottom: env(safe-area-inset-bottom)"
   >
     <ul class="grid grid-cols-7 gap-0.5">
@@ -93,7 +86,7 @@ async function onLogout() {
               cn(
                 ITEM_CLASS,
                 stateClass(item.href),
-                openHref === item.href && 'text-foreground shadow-glow-pink-sm',
+                openHref === item.href && 'bg-accent text-foreground',
               )
             "
             @click="openHref = openHref === item.href ? null : item.href"
@@ -106,13 +99,13 @@ async function onLogout() {
             :id="`admin-popup-${item.label.toLowerCase()}`"
             :class="
               cn(
-                'absolute bottom-full mb-3 w-48 rounded-xl border bg-card p-1.5 shadow-glow-purple-sm',
+                'absolute bottom-full mb-3 w-48 rounded-lg border bg-card p-1.5 shadow-lg shadow-black/10',
                 popupPosition(index),
               )
             "
           >
             <p
-              class="px-3 pb-1 pt-1.5 font-display text-lg tracking-wider text-muted-foreground"
+              class="px-3 pb-1 pt-1.5 text-xs font-medium text-muted-foreground"
               aria-hidden="true"
             >
               {{ item.label }}
@@ -124,26 +117,16 @@ async function onLogout() {
                   :aria-current="route.path === sub.href ? 'page' : undefined"
                   :class="
                     cn(
-                      'flex min-h-touch items-center rounded-lg px-3 text-sm font-medium',
+                      'flex min-h-touch items-center rounded-md px-3 text-sm font-medium',
                       route.path === sub.href
-                        ? 'bg-primary/15 text-primary'
-                        : 'text-foreground hover:bg-accent',
+                        ? 'bg-primary/10 font-semibold text-primary'
+                        : 'text-foreground hover:bg-accent active:bg-accent',
                     )
                   "
                   @click="close"
                 >
                   {{ sub.label }}
                 </RouterLink>
-              </li>
-              <li v-if="item.withLogout">
-                <button
-                  type="button"
-                  class="flex min-h-touch w-full items-center gap-2 rounded-lg px-3 text-sm font-medium text-destructive hover:bg-destructive/15"
-                  @click="onLogout"
-                >
-                  <LogOut class="size-4" aria-hidden="true" />
-                  Keluar
-                </button>
               </li>
             </ul>
           </div>

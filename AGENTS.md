@@ -1,7 +1,7 @@
 # AGENTS.md — Panduan Kerja AI Agent
 
 Dokumen ini dibaca otomatis oleh AI coding agent (OpenCode, Codex, dan sejenisnya) di setiap sesi.
-Sumber kebenaran produk adalah **`PRD.md` (v1.12)**. Dokumen ini hanya mengatur **cara bekerja**.
+Sumber kebenaran produk adalah **`PRD.md` (v1.13)**. Dokumen ini hanya mengatur **cara bekerja**.
 
 > **Prioritas aturan:** instruksi eksplisit dari pemilik repo di sesi berjalan > `AGENTS.md` > `PRD.md` > kebiasaan umum.
 > Jika `AGENTS.md` dan `PRD.md` bertentangan soal perilaku produk, **`PRD.md` menang**. Soal cara kerja, **`AGENTS.md` menang**.
@@ -153,7 +153,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 - Gunakan komponen shadcn-vue (`frontend/src/components/ui/`) dan token tema; jangan menulis warna/ukuran acak di banyak tempat. Ubah hanya kelas/varian komponen, bukan struktur Reka UI (atribut aksesibilitas).
 - Tangani tiga keadaan di setiap layar data: **loading, kosong, error**.
 - **Setiap tugas UI wajib diverifikasi pada 360 px dan 1280 px (tes e2e viewport); tugas tidak boleh dicentang sebelum lulus.**
-- **Setiap tugas UI/UX wajib memuat skill `antislop` (`.claude/skills/`) beserta `antislop-ui`, `antislop-layoutmobile`, dan `antislop-human` sebelum menulis atau mengubah komponen; `antislop-copywriting` untuk teks antarmuka.** Arah desain sudah ditetapkan: token tema yang ada (admin RetroWave, responden terang). Skill ini filter, bukan pengganti aturan di dokumen ini; bila bertentangan, `AGENTS.md` menang.
+- **Setiap tugas UI/UX wajib memuat skill `antislop` (`.claude/skills/`) beserta `antislop-ui`, `antislop-layoutmobile`, dan `antislop-human` sebelum menulis atau mengubah komponen; `antislop-copywriting` untuk teks antarmuka.** Arah desain sudah ditetapkan: token tema yang ada (admin "kertas & tinta" terang/gelap di `admin-theme.css`, responden terang). Skill ini filter, bukan pengganti aturan di dokumen ini; bila bertentangan, `AGENTS.md` menang.
 
 ---
 

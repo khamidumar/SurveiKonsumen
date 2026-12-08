@@ -229,7 +229,7 @@ function onDrop(targetId) {
       @image-changed="onImageChanged"
     />
 
-    <div class="rounded-2xl border bg-card shadow-sm">
+    <div class="rounded-xl border bg-card">
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground">Memuat soal...</p>
       <p v-else-if="questions.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada soal.

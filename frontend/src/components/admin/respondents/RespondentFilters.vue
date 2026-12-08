@@ -10,7 +10,7 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
 </script>
 
 <template>
-  <form class="rounded-2xl border bg-card p-4 shadow-sm" @submit.prevent="emit('apply')">
+  <form class="rounded-xl border bg-card p-4" @submit.prevent="emit('apply')">
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
       <label class="space-y-1 text-sm sm:col-span-2">
         <span class="font-medium">Cari nama</span>

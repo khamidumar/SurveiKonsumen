@@ -39,7 +39,7 @@ async function onSubmit() {
 
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
 
-    <form class="space-y-4 rounded-2xl border bg-card p-6 shadow-sm" @submit.prevent="onSubmit">
+    <form class="space-y-4 rounded-xl border bg-card p-6" @submit.prevent="onSubmit">
       <div class="space-y-2">
         <Label for="currentPassword">Password lama</Label>
         <Input

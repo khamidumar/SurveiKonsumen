@@ -224,7 +224,7 @@ async function remove(p) {
       @upload="upload"
     />
 
-    <div class="rounded-2xl border bg-card shadow-sm">
+    <div class="rounded-xl border bg-card">
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground">Memuat produk...</p>
       <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada produk.

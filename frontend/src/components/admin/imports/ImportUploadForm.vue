@@ -10,7 +10,7 @@ const emit = defineEmits(['preview']);
 </script>
 
 <template>
-  <div class="rounded-2xl border bg-card p-5 shadow-sm">
+  <div class="rounded-xl border bg-card p-5">
     <form class="space-y-4" @submit.prevent="emit('preview')">
       <label class="block space-y-1 text-sm">
         <span class="font-medium">{{ label }}</span>

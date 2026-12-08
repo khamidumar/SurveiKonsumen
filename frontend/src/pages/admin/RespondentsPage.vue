@@ -56,7 +56,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
       {{ error.message ?? 'Gagal memuat responden.' }}
     </div>
 
-    <div class="rounded-2xl border bg-card shadow-sm">
+    <div class="rounded-xl border bg-card">
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground" role="status">
         Memuat responden...
       </p>

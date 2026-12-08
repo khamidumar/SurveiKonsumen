@@ -533,6 +533,21 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 ## 2026-12-08 — Admin desktop dipadatkan ke skala 75%
 
 - **Konteks:** Pemilik repo meminta tampilan admin sepadat zoom browser 75% (mock `mock/admin-dashboard-75.html`).
-- **Keputusan:** `html:has(.theme-retrowave) { font-size: 12px }` pada lebar >= 768 px di `admin-retrowave.css`. Token `min-h-touch`/`min-w-touch` diubah dari `44px` ke `2.75rem` agar ikut skala.
+- **Keputusan:** `html:has(.theme-retrowave) { font-size: 12px }` pada lebar >= 768 px di `admin-retrowave.css` (sejak v1.13: `.theme-admin` di `admin-theme.css`). Token `min-h-touch`/`min-w-touch` diubah dari `44px` ke `2.75rem` agar ikut skala.
 - **Alasan:** Seluruh ukuran Tailwind berbasis rem, jadi satu aturan root memadatkan semua halaman admin (termasuk dialog yang di-teleport ke body). `:has()` membatasi efeknya hanya selama layout admin terpasang; halaman responden tetap 16 px dan `2.75rem` tetap 44 px di sana.
 - **Dampak/Alternatif yang ditolak:** Target klik admin desktop menjadi 33 px (desktop memakai mouse; HP tetap 16 px root sehingga >= 44 px). Judul admin menjadi 27 px di desktop. `zoom: 0.75` ditolak karena mengacaukan koordinat posisi popover Reka UI. Utilitas arbitrer berbasis px (mis. `text-[11px]`, `min-w-[900px]`) tidak ikut mengecil.
+
+## 2026-12-08 — Tema admin "kertas & tinta" (terang + gelap), header admin (PRD v1.13)
+
+- **Konteks:** Pemilik meminta tampilan admin terasa modern dan tidak terlihat AI-generated, dengan UX dipertahankan, lalu meminta tombol tema gelap/terang dan tombol Keluar di header. Tema RetroWave (gradien pink-ungu, glow, judul Bebas Neue kapital) ditandai skill antislop sebagai pola slop (R-01, R-06, R-13); pemilik memilih membuangnya (opsi "Terang, tenang").
+- **Keputusan:**
+  1. `styles/admin-retrowave.css` diganti `styles/admin-theme.css` dengan kelas `.theme-admin` dan `data-theme="light|dark"`. Palet: kertas `#F6F5F1`, tinta `#1D1B18`, aksen `#0E6B5C` (gelap: `#161513` / `#4FB8A2`), token `--sidebar-*` untuk sidebar tinta di kedua mode. Semua pasangan dihitung dengan rumus WCAG: teks >= 5:1, batas input >= 3:1.
+  2. Font admin = Plus Jakarta Sans (sudah dimuat global, typeface buatan Indonesia); `@fontsource/poppins` dan `@fontsource/bebas-neue` dihapus. Angka admin memakai `tabular-nums`.
+  3. Varian tombol `neon`, `bg-neon`, dan `shadow-glow-*` dihapus. Panel admin datar (`rounded-xl`, tanpa bayangan); bayangan hanya untuk menu bawah HP dan popup yang melayang.
+  4. `AdminHeader.vue` (sticky, semua ukuran layar): tombol tema (teks = tema tujuan, nama aksesibel "Ganti ke tema gelap/terang") dan tombol Keluar. Keluar dihapus dari sidebar dan popup Akun; Akun di menu bawah HP menjadi tautan langsung.
+  5. Tema disimpan di cookie `admin_theme` (pola sama dengan `admin_sidebar`; nilai di luar `light|dark` diabaikan). Tanpa cookie, ikut `prefers-color-scheme`.
+  6. Sidebar: label grup "Kelola"/"Sistem" (urutan menu tetap), penanda aktif = latar + tebal + garis aksen kiri yang tetap terlihat saat sidebar diciutkan.
+  7. Dashboard: satu fokus (responden selesai dari total + bilah progres), fakta pendukung, status per kategori berlabel Indonesia, lalu panel ekspor. Label "Rata-rata durasi (dtk)" diperbaiki (nilainya menit). `StatCard.vue` dihapus.
+- **Alasan:** Admin adalah alat kerja peneliti untuk sesi panjang membaca tabel; latar kertas + tinta tenang dan selaras dengan tampilan responden yang dipratinjau. Dial antislop: ENERGY 1 / RHYTHM 2 / MOTION 1.
+- **Dampak/Alternatif yang ditolak:** RetroWave diredam (tetap navy + pink) ditolak pemilik. Toggle berupa menu/select ditolak (pemilik minta tombol saja). `localStorage` untuk tema ditolak demi konsistensi dengan cookie sidebar. Skala admin desktop 75% tetap.
+

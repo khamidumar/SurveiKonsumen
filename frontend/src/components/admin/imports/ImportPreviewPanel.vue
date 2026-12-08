@@ -16,7 +16,7 @@ const TONE = { success: 'text-success', destructive: 'text-destructive' };
 </script>
 
 <template>
-  <div class="space-y-6 rounded-2xl border bg-card p-5 shadow-sm">
+  <div class="space-y-6 rounded-xl border bg-card p-5">
     <h2 class="text-lg font-semibold">Ringkasan Pratinjau</h2>
     <div class="grid gap-3 text-sm" :class="gridClass">
       <div v-for="s in stats" :key="s.label" class="rounded-xl border p-3">
