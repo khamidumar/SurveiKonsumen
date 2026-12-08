@@ -18,3 +18,12 @@ export function rateLimit(name, { keyFn, message } = {}) {
     );
   };
 }
+
+export const RESPONDENT_WRITE_MESSAGE =
+  'Terlalu banyak perubahan dalam satu menit. Tunggu sebentar, lalu coba lagi.';
+
+/** Dipasang setelah `requireRespondent`: kunci = sesi responden, bukan IP (aman untuk NAT kantor). */
+export const respondentWriteLimit = rateLimit('respondentWrite', {
+  keyFn: (req) => `rid:${req.respondent.id}`,
+  message: RESPONDENT_WRITE_MESSAGE,
+});

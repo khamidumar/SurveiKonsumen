@@ -1,7 +1,6 @@
 import { PRODUCT_CRITERIA_VALUES } from '@survei/shared/constants.js';
 
 export const KRITERIA = PRODUCT_CRITERIA_VALUES;
-export const GENDER_TAGS = ['PRIA', 'WANITA', 'UNISEX'];
 
 export function emptyProductForm() {
   return {
@@ -9,7 +8,6 @@ export function emptyProductForm() {
     grup: '',
     nama: '',
     kategori: '',
-    genderTag: 'UNISEX',
     hargaNormal: '',
     hargaDiskon: '',
     rating: '4.5',
@@ -27,7 +25,6 @@ export function formFromProduct(p) {
     grup: p.grup,
     nama: p.nama,
     kategori: p.kategori,
-    genderTag: p.genderTag,
     hargaNormal: String(p.hargaNormal),
     hargaDiskon: p.hargaDiskon?.toString() ?? '',
     rating: String(p.rating),
@@ -48,7 +45,6 @@ export function productPayload(form, { editing }) {
     grup: text(form.grup),
     nama: text(form.nama),
     kategori: text(form.kategori),
-    genderTag: form.genderTag,
     hargaNormal: Number(form.hargaNormal),
     hargaDiskon: text(form.hargaDiskon) ? Number(form.hargaDiskon) : null,
     rating: Number(form.rating),
@@ -61,7 +57,7 @@ export function productPayload(form, { editing }) {
 }
 
 export function emptyProductFilters() {
-  return { q: '', kategori: '', grup: '', genderTag: '', kriteria: '', isActive: '' };
+  return { q: '', kategori: '', grup: '', kriteria: '', isActive: '' };
 }
 
 /** Filter form → query API (nilai kosong diabaikan oleh `qs`). */

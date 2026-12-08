@@ -1,3 +1,4 @@
+import { CHOICE_LETTERS } from '@survei/shared/constants.js';
 import { formatRespondentId } from '@survei/shared/format.js';
 import { endOfWibDay, minutesBetween, startOfWibDay } from '@survei/shared/time.js';
 
@@ -22,7 +23,6 @@ export async function listRespondents(filter) {
       idResponden: formatRespondentId(r.seq),
       nama: r.nama,
       usia: r.usia,
-      gender: r.gender,
       status: r.status,
       startedAt: r.startedAt,
       surveyDoneAt: r.surveyDoneAt,
@@ -59,12 +59,10 @@ function catalogView(displays, events, order) {
     return {
       productId: d.productId,
       position: d.position,
-      isDominant: d.isDominant,
       kode: String(s.kode ?? ''),
       grup: String(s.grup ?? ''),
       nama: String(s.nama ?? ''),
       kategori: String(s.kategori ?? ''),
-      genderTag: String(s.genderTag ?? ''),
       kriteria: String(s.kriteria ?? ''),
       hargaNormal: Number.isInteger(s.hargaNormal) ? s.hargaNormal : null,
       hargaDiskon: Number.isInteger(s.hargaDiskon) ? s.hargaDiskon : null,
@@ -118,8 +116,12 @@ export async function getRespondentDetail(id) {
       code: a.code,
       version: a.version,
       order: a.sortOrder,
+      type: a.type,
       questionTextSnap: a.questionTextSnap,
       value: a.value,
+      choiceLetter: a.type === 'CHOICE' ? (CHOICE_LETTERS[a.value - 1] ?? null) : null,
+      choiceText: a.type === 'CHOICE' ? (a.options?.[a.value - 1] ?? null) : null,
+      otherText: a.otherText,
       answeredAt: a.answeredAt,
     })),
     catalog: catalogView(displays, events, order),

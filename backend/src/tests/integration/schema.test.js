@@ -18,8 +18,8 @@ beforeAll(async () => {
   ({
     rows: [{ id: productId }],
   } = await q(
-    `INSERT INTO products (kode, grup, nama, kategori, gender_tag, harga_normal, rating, jumlah_terjual, kriteria)
-     VALUES ('ZS-P1', 'G-ZS', 'Produk Skema', 'Uji', 'PRIA', 10000, 4.5, 10, 'HARGA_NORMAL') RETURNING id`,
+    `INSERT INTO products (kode, grup, nama, kategori, harga_normal, rating, jumlah_terjual, kriteria)
+     VALUES ('ZS-P1', 'G-ZS', 'Produk Skema', 'Uji', 10000, 4.5, 10, 'HARGA_NORMAL') RETURNING id`,
   ));
 });
 
@@ -43,14 +43,14 @@ describe('constraint unik skema', () => {
 
   it('menolak produk yang sama tampil dua kali untuk satu responden', async () => {
     await q(
-      `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-       VALUES ($1, $2, 1, true, '{}'::jsonb)`,
+      `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+       VALUES ($1, $2, 1, '{}'::jsonb)`,
       [respondentId, productId],
     );
     await expect(
       q(
-        `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-         VALUES ($1, $2, 2, true, '{}'::jsonb)`,
+        `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+         VALUES ($1, $2, 2, '{}'::jsonb)`,
         [respondentId, productId],
       ),
     ).rejects.toMatchObject({ code: '23505' });
@@ -59,8 +59,8 @@ describe('constraint unik skema', () => {
   it('menolak posisi tampil ganda untuk satu responden', async () => {
     await expect(
       q(
-        `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-         VALUES ($1, gen_random_uuid(), 1, true, '{}'::jsonb)`,
+        `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+         VALUES ($1, gen_random_uuid(), 1, '{}'::jsonb)`,
         [respondentId],
       ),
     ).rejects.toMatchObject({ code: '23505' });
@@ -107,6 +107,32 @@ describe('constraint unik skema', () => {
     ).rejects.toMatchObject({ code: '23514' });
     await q('DELETE FROM respondents WHERE id = $1', [other.id]);
   });
+
+  it('CHECK constraint pendapatan & paylater: hanya kode dikenal atau NULL (data lama)', async () => {
+    const other = await insertRespondent();
+    await q('UPDATE respondents SET pendapatan = $2, paylater = $3 WHERE id = $1', [
+      other.id,
+      '7_10JT',
+      'PERNAH_BERHENTI',
+    ]);
+    await q('UPDATE respondents SET pendapatan = NULL, paylater = NULL WHERE id = $1', [other.id]);
+    await expect(
+      q("UPDATE respondents SET pendapatan = '2JT' WHERE id = $1", [other.id]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await expect(
+      q("UPDATE respondents SET paylater = 'YA' WHERE id = $1", [other.id]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await q('DELETE FROM respondents WHERE id = $1', [other.id]);
+  });
+
+  it('kolom gender sudah dihapus dari skema (migrasi 002)', async () => {
+    const { rows } = await q(
+      `SELECT table_name, column_name FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND column_name IN ('gender', 'gender_tag', 'is_dominant', 'dominant_ratio', 'catalog_size')`,
+    );
+    expect(rows).toEqual([]);
+  });
 });
 
 describe('cascade saat responden dihapus', () => {
@@ -117,8 +143,8 @@ describe('cascade saat responden dihapus', () => {
       [r.id, questionId],
     );
     await q(
-      `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-       VALUES ($1, $2, 1, true, '{}'::jsonb)`,
+      `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+       VALUES ($1, $2, 1, '{}'::jsonb)`,
       [r.id, productId],
     );
     await q(
@@ -133,9 +159,9 @@ describe('cascade saat responden dihapus', () => {
       [r.id],
     );
     await q(
-      `INSERT INTO order_items (order_id, product_id, kode, grup, nama, kategori, gender_tag, kriteria,
+      `INSERT INTO order_items (order_id, product_id, kode, grup, nama, kategori, kriteria,
          harga_normal, harga_final, qty, subtotal, add_seq)
-       VALUES ($1, $2, 'K', 'G', 'N', 'C', 'PRIA', 'LAINNYA', 10, 10, 1, 10, 1)`,
+       VALUES ($1, $2, 'K', 'G', 'N', 'C', 'LAINNYA', 10, 10, 1, 10, 1)`,
       [order.id, productId],
     );
     await q(

@@ -51,23 +51,20 @@ export const csvLine = (values) => `${values.map(csvCell).join(',')}\r\n`;
 
 /**
  * CSV satu sheet ke `res` (UTF-8 dengan BOM agar Excel membaca huruf non-ASCII dengan benar).
- * Baris sheet lain diabaikan; `flush()` menunggu `drain` bila buffer penuh.
+ * Baris sheet lain diabaikan; `flush()` menunggu `drain` bila buffer masih penuh.
+ * Status dibaca langsung dari `res.writableNeedDrain`, bukan flag yang dicatat saat menulis:
+ * `drain` bisa terjadi selagi service menunggu query DB, dan menunggunya lagi = menggantung.
  */
 export function createCsvSink(res, sheetName) {
-  let full = false;
-  const write = (text) => {
-    if (!res.write(text)) full = true;
-  };
   return {
     addSheet(name, headers) {
-      if (name === sheetName) write(`${UTF8_BOM}${csvLine(headers)}`);
+      if (name === sheetName) res.write(`${UTF8_BOM}${csvLine(headers)}`);
     },
     addRow(name, values) {
-      if (name === sheetName) write(csvLine(values));
+      if (name === sheetName) res.write(csvLine(values));
     },
     async flush() {
-      if (full) {
-        full = false;
+      if (res.writableNeedDrain && !res.destroyed) {
         await Promise.race([once(res, 'drain'), once(res, 'close')]);
       }
       // Klien memutus unduhan: hentikan ekspor (transaksi baca di-ROLLBACK).

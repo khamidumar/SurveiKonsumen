@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireAdmin } from '../../middleware/require-admin.js';
 import { adminAuthRouter, adminLoginRouter } from './auth.routes.js';
 import { adminImportsRouter } from './imports.routes.js';
+import { adminPreviewRouter } from './preview.routes.js';
 import { adminProductsRouter } from './products.routes.js';
 import { adminQuestionsRouter } from './questions.routes.js';
 import { adminRespondentsRouter } from './respondents.routes.js';
@@ -23,5 +24,6 @@ export function createAdminRouter() {
   admin.use(adminQuestionsRouter);
   admin.use(adminProductsRouter);
   admin.use(adminRespondentsRouter);
+  admin.use(adminPreviewRouter);
   return admin;
 }

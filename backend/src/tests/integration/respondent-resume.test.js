@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { hashSessionToken } from '../../lib/respondent-session.js';
 import { api, ORIGIN, resetLimits } from '../helpers/app.js';
 import { clearRespondents, q } from '../helpers/db.js';
-import { registerRespondent, resume } from '../helpers/respondent.js';
+import { deviceId, registerRespondent, resume } from '../helpers/respondent.js';
 
 const INVALID_MESSAGE = 'Kode lanjut tidak valid. Periksa kembali kode Anda.';
 
@@ -60,15 +60,17 @@ describe('POST /api/respondents/resume', () => {
     expect((await resume(body.resumeCode)).status).toBe(200);
   });
 
-  it('rate limit resume setelah 5 percobaan per menit per IP', async () => {
+  it('rate limit resume: 5 percobaan per menit per perangkat, perangkat lain di IP sama tetap boleh', async () => {
     const ip = '203.0.113.200';
-    for (let i = 0; i < 5; i += 1) await resume('ZZZZ-9999', { ip });
-    const res = await resume('ZZZZ-9999', { ip });
+    const device = deviceId(500);
+    for (let i = 0; i < 5; i += 1) await resume('ZZZZ-9999', { ip, device });
+    const res = await resume('ZZZZ-9999', { ip, device });
     expect(res.status).toBe(429);
     expect(res.body.error).toMatchObject({
       code: 'RATE_LIMITED',
       message: 'Terlalu banyak percobaan. Coba lagi sebentar lagi.',
     });
+    expect((await resume('ZZZZ-9999', { ip, device: deviceId(501) })).status).toBe(404);
   });
 
   it('nextRoute sesuai status (SHOPPING -> /belanja, COMPLETED -> /selesai)', async () => {

@@ -1,10 +1,13 @@
 <script setup>
 import { Check, Copy, Loader2 } from '@lucide/vue';
-import { useQueryClient } from '@tanstack/vue-query';
+import { INCOME_RANGE_LABEL, PAYLATER_LABEL, PAYLATER_QUESTION } from '@survei/shared/constants.js';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { registerRespondent } from '@/api/respondent.js';
+import { getPublicStatus, registerRespondent } from '@/api/respondent.js';
+import PreviewPill from '@/components/respondent/PreviewPill.vue';
+import RegistrationSelect from '@/components/respondent/RegistrationSelect.vue';
 import { Button } from '@/components/ui/button';
 import { useClipboardCopy } from '@/composables/useClipboardCopy.js';
 import {
@@ -12,17 +15,22 @@ import {
   EMPTY_DRAFT,
   isRegistrationComplete,
   readDraft,
+  REGISTRATION_FIELDS,
   validateRegistration,
   writeDraft,
 } from '@/lib/registration-draft.js';
 import { cn } from '@/lib/utils.js';
 
-const FIELD_ORDER = ['nama', 'tanggalLahir', 'gender'];
+const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+const INCOME_OPTIONS = toOptions(INCOME_RANGE_LABEL);
+const PAYLATER_OPTIONS = toOptions(PAYLATER_LABEL);
 const INPUT_CLASS =
   'flex min-h-11 w-full rounded-xl border bg-background px-3 py-2 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const router = useRouter();
 const queryClient = useQueryClient();
+// Guard /mulai sudah memuat status; di sini hanya membaca cache untuk penanda pratinjau.
+const { data: publicStatus } = useQuery({ queryKey: ['public-status'], queryFn: getPublicStatus });
 const values = reactive({ ...EMPTY_DRAFT });
 const errors = reactive({});
 const submitError = ref(null);
@@ -31,10 +39,11 @@ const resumeCode = ref(null);
 const { copied, copy } = useClipboardCopy();
 const today = new Date().toISOString().slice(0, 10);
 
-const fieldRefs = { nama: ref(null), tanggalLahir: ref(null), gender: ref(null) };
+const fieldRefs = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, ref(null)]));
 const namaRef = fieldRefs.nama;
 const tanggalRef = fieldRefs.tanggalLahir;
-const genderMaleRef = fieldRefs.gender;
+const pendapatanRef = fieldRefs.pendapatan;
+const paylaterRef = fieldRefs.paylater;
 
 onMounted(() => {
   const draft = readDraft();
@@ -49,22 +58,12 @@ function setField(field, value) {
   delete errors[field];
 }
 
-function genderClass(value) {
-  return cn(
-    'flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-base shadow-sm transition-colors',
-    values.gender === value
-      ? 'border-primary bg-primary/5 ring-2 ring-ring'
-      : 'border-input bg-background',
-    errors.gender && 'border-destructive',
-  );
-}
-
 async function onSubmit() {
   submitError.value = null;
   const next = validateRegistration(values);
-  for (const key of FIELD_ORDER) delete errors[key];
+  for (const key of REGISTRATION_FIELDS) delete errors[key];
   Object.assign(errors, next);
-  const first = FIELD_ORDER.find((key) => next[key]);
+  const first = REGISTRATION_FIELDS.find((key) => next[key]);
   if (first) {
     fieldRefs[first].value?.focus();
     return;
@@ -75,7 +74,8 @@ async function onSubmit() {
     const data = await registerRespondent({
       nama: values.nama.trim(),
       tanggalLahir: values.tanggalLahir,
-      gender: values.gender,
+      pendapatan: values.pendapatan,
+      paylater: values.paylater,
     });
     clearDraft();
     queryClient.removeQueries({ queryKey: ['me'] });
@@ -196,37 +196,27 @@ async function onSubmit() {
         </p>
       </div>
 
-      <fieldset class="space-y-3">
-        <legend class="text-sm font-medium">
-          Jenis kelamin <span class="text-destructive">*</span>
-        </legend>
-        <div class="grid grid-cols-2 gap-3">
-          <label :class="genderClass('LAKI_LAKI')">
-            <input
-              ref="genderMaleRef"
-              type="radio"
-              name="gender"
-              value="LAKI_LAKI"
-              :checked="values.gender === 'LAKI_LAKI'"
-              class="size-4 accent-primary"
-              @change="setField('gender', 'LAKI_LAKI')"
-            />
-            <span>Laki-laki</span>
-          </label>
-          <label :class="genderClass('PEREMPUAN')">
-            <input
-              type="radio"
-              name="gender"
-              value="PEREMPUAN"
-              :checked="values.gender === 'PEREMPUAN'"
-              class="size-4 accent-primary"
-              @change="setField('gender', 'PEREMPUAN')"
-            />
-            <span>Perempuan</span>
-          </label>
-        </div>
-        <p v-if="errors.gender" class="text-sm text-destructive">{{ errors.gender }}</p>
-      </fieldset>
+      <RegistrationSelect
+        id="pendapatan"
+        ref="pendapatanRef"
+        label="Pendapatan / uang saku per bulan"
+        placeholder="Pilih rentang"
+        :model-value="values.pendapatan"
+        :options="INCOME_OPTIONS"
+        :error="errors.pendapatan"
+        @update:model-value="setField('pendapatan', $event)"
+      />
+
+      <RegistrationSelect
+        id="paylater"
+        ref="paylaterRef"
+        :label="PAYLATER_QUESTION"
+        placeholder="Pilih jawaban"
+        :model-value="values.paylater"
+        :options="PAYLATER_OPTIONS"
+        :error="errors.paylater"
+        @update:model-value="setField('paylater', $event)"
+      />
 
       <Button type="submit" size="lg" class="min-h-11 w-full" :disabled="loading || !isComplete">
         <template v-if="loading">
@@ -240,5 +230,6 @@ async function onSubmit() {
         Dengan menekan lanjut, Anda setuju data ini digunakan untuk keperluan penelitian.
       </p>
     </form>
+    <PreviewPill v-if="publicStatus?.preview" />
   </main>
 </template>

@@ -29,7 +29,6 @@ export async function insertRespondent(extra = {}) {
     nama: 'Responden Uji',
     tanggal_lahir: '2000-01-01',
     usia: 26,
-    gender: 'LAKI_LAKI',
     status: 'SURVEYING',
     seed: 12345,
     ...extra,

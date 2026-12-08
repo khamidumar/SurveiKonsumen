@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed } from 'vue';
 
 import { getMe } from '@/api/respondent.js';
+import PreviewPill from '@/components/respondent/PreviewPill.vue';
 import ResumeCodeBadge from '@/components/respondent/ResumeCodeBadge.vue';
 
 // Guard router sudah memuat ['me']; komponen hanya membaca cache.
@@ -25,5 +26,6 @@ const firstName = computed(() => me.value?.respondent.nama.split(' ')[0] ?? '');
       </div>
     </header>
     <RouterView />
+    <PreviewPill v-if="me?.isPreview" />
   </div>
 </template>

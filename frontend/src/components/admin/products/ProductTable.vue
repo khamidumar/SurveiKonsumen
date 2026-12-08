@@ -3,6 +3,7 @@ import { Pencil, Trash2 } from '@lucide/vue';
 import { formatRupiah } from '@survei/shared/money.js';
 
 import { Button } from '@/components/ui/button';
+import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 defineProps({
   products: { type: Array, required: true },
@@ -13,14 +14,13 @@ const terjual = (n) => n.toLocaleString('id-ID');
 </script>
 
 <template>
-  <div class="overflow-x-auto">
+  <ScrollRegion label="Tabel produk">
     <table class="w-full min-w-[900px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
           <th class="p-3 font-medium">Kode</th>
           <th class="p-3 font-medium">Produk</th>
           <th class="p-3 font-medium">Grup</th>
-          <th class="p-3 font-medium">Gender</th>
           <th class="p-3 font-medium">Kriteria</th>
           <th class="p-3 font-medium">Harga</th>
           <th class="p-3 font-medium">Rating</th>
@@ -38,7 +38,6 @@ const terjual = (n) => n.toLocaleString('id-ID');
             </div>
           </td>
           <td class="p-3">{{ p.grup }}</td>
-          <td class="p-3">{{ p.genderTag }}</td>
           <td class="p-3 text-xs">{{ p.kriteria }}</td>
           <td class="p-3">
             <div v-if="p.hargaDiskon">
@@ -92,5 +91,5 @@ const terjual = (n) => n.toLocaleString('id-ID');
         </tr>
       </tbody>
     </table>
-  </div>
+  </ScrollRegion>
 </template>

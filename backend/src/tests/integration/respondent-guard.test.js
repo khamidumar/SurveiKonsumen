@@ -43,7 +43,7 @@ describe('GET /api/me', () => {
   });
 
   it('sesi valid -> profil, status, nextRoute, progres; no-store', async () => {
-    const { cookie } = await registerRespondent({ nama: 'Guard Me', gender: 'PEREMPUAN' });
+    const { cookie } = await registerRespondent({ nama: 'Guard Me' });
     const res = await api().get('/api/me').set('Cookie', cookie);
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');

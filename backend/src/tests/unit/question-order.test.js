@@ -5,6 +5,7 @@ import {
   evaluateAttention,
   initialQuestionOrder,
   resolveQuestionSet,
+  groupBySection,
 } from '../../lib/question-order.js';
 
 const qs = (codes, attention = []) =>
@@ -71,7 +72,45 @@ describe('evaluateAttention', () => {
   ];
   it('null bila tidak ada attention check; true/false sesuai jawaban', () => {
     expect(evaluateAttention([list[1]], new Map())).toBeNull();
-    expect(evaluateAttention(list, new Map([['a', 4]]))).toBe(true);
-    expect(evaluateAttention(list, new Map([['a', 3]]))).toBe(false);
+    expect(evaluateAttention(list, new Map([['a', { value: 4, otherText: null }]]))).toBe(true);
+    expect(evaluateAttention(list, new Map([['a', { value: 3, otherText: null }]]))).toBe(false);
+  });
+});
+
+describe('initialQuestionOrder per bagian', () => {
+  const mk = (section, n, attentionAt = -1) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `${section}-${i}`,
+      section,
+      isAttentionCheck: i === attentionAt,
+    }));
+  const list = [...mk('A', 6), ...mk('B', 5, 0), ...mk('C', 7)];
+
+  it('groupBySection mengelompokkan soal berurutan', () => {
+    expect(groupBySection(list).map((g) => [g.section, g.items.length])).toEqual([
+      ['A', 6],
+      ['B', 5],
+      ['C', 7],
+    ]);
+  });
+
+  it('acak di dalam bagian, urutan bagian tetap, deterministik', () => {
+    for (const seed of [1, 42, 99999]) {
+      const ids = initialQuestionOrder(list, { randomize: true, seed });
+      expect(initialQuestionOrder(list, { randomize: true, seed })).toEqual(ids);
+      expect(ids.map((id) => id[0])).toEqual(list.map((q) => q.section));
+      expect([...ids].sort()).toEqual(list.map((q) => q.id).sort());
+      const sectionB = ids.slice(6, 11);
+      expect(sectionB[0]).not.toBe('B-0');
+      expect(sectionB[4]).not.toBe('B-0');
+    }
+  });
+
+  it('satu bagian saja sama dengan perilaku lama', () => {
+    const one = mk('X', 8);
+    const plain = one.map((q) => ({ ...q, section: null }));
+    expect(initialQuestionOrder(one, { randomize: true, seed: 7 })).toEqual(
+      initialQuestionOrder(plain, { randomize: true, seed: 7 }),
+    );
   });
 });

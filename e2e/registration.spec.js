@@ -5,6 +5,8 @@ import { withTestDb } from './helpers/db.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
+  INCOME_LABEL,
+  PAYLATER_LABEL_TEXT,
   registerViaApi,
   setRespondentStatus,
   setSurveyOpen,
@@ -36,17 +38,32 @@ test.describe('Registrasi & sesi responden', () => {
       const submit = page.getByRole('button', { name: /Lanjut ke survei/ });
       await expect(submit).toBeDisabled();
 
-      // Draft tersimpan dan kembali setelah refresh.
-      await page
-        .getByLabel('Nama lengkap')
-        .fill(`Uji Daftar ${vp.width === 360 ? 'Ponsel' : 'Desktop'}`);
-      await page.getByLabel('Perempuan').check();
+      // Tidak ada lagi pilihan gender; dua dropdown dimulai dari placeholder kosong.
+      await expect(page.getByLabel('Laki-laki')).toHaveCount(0);
+      const income = page.getByLabel(INCOME_LABEL);
+      const paylater = page.getByLabel(PAYLATER_LABEL_TEXT);
+      await expect(income).toHaveValue('');
+      await expect(paylater).toHaveValue('');
+      await expect(paylater.locator('option:not([disabled])')).toHaveCount(6);
+
+      // Draft (nama + kedua dropdown) tersimpan dan kembali setelah refresh.
+      const nama = `Uji Daftar ${vp.width === 360 ? 'Ponsel' : 'Desktop'}`;
+      await page.getByLabel('Nama lengkap').fill(nama);
+      await income.selectOption({ label: '< Rp1 juta' });
+      await paylater.selectOption({ label: 'Belum mengetahui atau memahami layanan PayLater.' });
+      await assertNoHorizontalScroll(page, vp.width);
       await page.reload();
-      await expect(page.getByLabel('Nama lengkap')).toHaveValue(
-        `Uji Daftar ${vp.width === 360 ? 'Ponsel' : 'Desktop'}`,
-      );
-      await expect(page.getByLabel('Perempuan')).toBeChecked();
-      await expect(submit).toBeDisabled();
+      await expect(page.getByLabel('Nama lengkap')).toHaveValue(nama);
+      await expect(income).toHaveValue('LT_1JT');
+      await expect(paylater).toHaveValue('TIDAK_TAHU');
+      await expect(submit).toBeDisabled(); // tanggal lahir masih kosong
+
+      // Dropdown dapat dipakai dengan keyboard dan targetnya cukup besar untuk jari.
+      const box = await paylater.boundingBox();
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await income.focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(income).toHaveValue('1_3JT');
 
       // Tanggal di masa depan: tidak dikirim, field ditandai merah dan difokus.
       await page.getByLabel('Tanggal lahir').evaluate((el) => {
@@ -65,9 +82,17 @@ test.describe('Registrasi & sesi responden', () => {
       await expect(tanggal).toHaveAttribute('aria-invalid', 'false');
       await submit.click();
       await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
+      const stored = await withTestDb(async (db) => {
+        const { rows } = await db.query(
+          'SELECT pendapatan, paylater FROM respondents WHERE nama = $1',
+          [nama],
+        );
+        return rows[0];
+      });
+      expect(stored).toEqual({ pendapatan: '1_3JT', paylater: 'TIDAK_TAHU' });
       const code = (await page.locator('p.font-mono').textContent()).trim();
       expect(code).toMatch(CODE);
-      expect(await page.evaluate(() => localStorage.getItem('survei.registrationDraft.v1'))).toBe(
+      expect(await page.evaluate(() => localStorage.getItem('survei.registrationDraft.v2'))).toBe(
         null,
       );
 

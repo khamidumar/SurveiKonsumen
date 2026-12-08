@@ -13,7 +13,7 @@ export function uniqueIp() {
 export async function registerViaApi(browser, person) {
   const context = await browser.newContext({ baseURL: E2E_BASE_URL });
   const res = await context.request.post('/api/respondents', {
-    data: { tanggalLahir: '1996-06-06', gender: 'LAKI_LAKI', ...person },
+    data: { tanggalLahir: '1996-06-06', pendapatan: '3_5JT', paylater: 'SESEKALI', ...person },
     headers: { origin: E2E_BASE_URL, 'x-forwarded-for': uniqueIp() },
   });
   expect(res.ok(), `registrasi gagal: ${res.status()}`).toBeTruthy();
@@ -48,4 +48,23 @@ export async function assertNoHorizontalScroll(page, viewportWidth) {
   expect(scrollWidth, `scrollWidth=${scrollWidth} > viewport=${viewportWidth}`).toBeLessThanOrEqual(
     viewportWidth,
   );
+}
+
+export const INCOME_LABEL = 'Pendapatan / uang saku per bulan';
+export const PAYLATER_LABEL_TEXT = /Apakah Anda pernah menggunakan layanan PayLater/;
+
+/** Isi form data diri v2 lewat UI (dropdown native: pilih berdasarkan teks opsi). */
+export async function fillRegistration(
+  page,
+  {
+    nama,
+    tanggalLahir = '1997-03-15',
+    pendapatan = 'Rp3 juta - Rp4,9 juta',
+    paylater = 'Ya, tetapi hanya sesekali menggunakannya.',
+  },
+) {
+  await page.getByLabel('Nama lengkap').fill(nama);
+  await page.getByLabel('Tanggal lahir').fill(tanggalLahir);
+  await page.getByLabel(INCOME_LABEL).selectOption({ label: pendapatan });
+  await page.getByLabel(PAYLATER_LABEL_TEXT).selectOption({ label: paylater });
 }

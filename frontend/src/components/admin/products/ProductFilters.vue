@@ -1,7 +1,7 @@
 <script setup>
 import { Button } from '@/components/ui/button';
 
-import { GENDER_TAGS, KRITERIA } from './product-form.js';
+import { KRITERIA } from './product-form.js';
 
 const filters = defineModel({ type: Object, required: true });
 defineProps({
@@ -33,13 +33,6 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
         <datalist id="grup-list">
           <option v-for="g in grupOptions" :key="g" :value="g" />
         </datalist>
-      </label>
-      <label class="space-y-1 text-sm">
-        <span class="font-medium">Gender tag</span>
-        <select v-model="filters.genderTag" :class="INPUT">
-          <option value="">Semua</option>
-          <option v-for="g in GENDER_TAGS" :key="g" :value="g">{{ g }}</option>
-        </select>
       </label>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Kriteria</span>

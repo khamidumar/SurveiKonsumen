@@ -13,7 +13,7 @@ import {
 
 const SHEETS = [
   'Data_Responden',
-  'Jawaban_Likert',
+  'Jawaban_Survei',
   'Transaksi_Belanja',
   'Detail_Item_Belanja',
   'Log_Perilaku',
@@ -37,8 +37,12 @@ const countRespondents = () =>
 test.describe('Admin: data responden, ekspor, zona bahaya', () => {
   test.beforeAll(async ({ browser }) => {
     await withTestDb((db) => db.query('UPDATE settings SET survey_open = true WHERE id = 1'));
-    const a = await registerViaApi(browser, { nama: 'Ayu Adminuji', gender: 'PEREMPUAN' });
-    const b = await registerViaApi(browser, { nama: 'Bima Adminuji', gender: 'LAKI_LAKI' });
+    const a = await registerViaApi(browser, { nama: 'Ayu Adminuji', pendapatan: 'LT_1JT' });
+    const b = await registerViaApi(browser, {
+      nama: 'Bima Adminuji',
+      pendapatan: '7_10JT',
+      paylater: 'BELUM_TERTARIK',
+    });
     created.push(a.id, b.id);
     await setRespondentStatus(b.id, 'SHOPPING');
   });
@@ -71,6 +75,10 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       for (const title of ['Profil', 'Waktu', 'Durasi', 'Transaksi']) {
         await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
       }
+      await expect(page.getByText('Rp7 juta - Rp9,9 juta')).toBeVisible();
+      await expect(
+        page.getByText('Belum pernah, tetapi tertarik untuk menggunakannya.'),
+      ).toBeVisible();
       await expect(page.getByText('Belum checkout.')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);

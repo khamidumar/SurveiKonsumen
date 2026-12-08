@@ -419,3 +419,120 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Konteks:** E2E R9 menemukan kontras hover tombol `default` gagal AA: `hover:bg-primary/90` di atas latar putih menjadi `#3a73ed`, sehingga teks putih hanya 4,32:1. Kegagalan hanya muncul bila kursor masih di atas tombol "+ Keranjang" saat axe berjalan, jadi tes R7 kebetulan lolos.
 - **Keputusan:** varian `default` memakai `hover:brightness-90`. Hanya kelas yang diubah. Kontrasnya ±5,2:1 di tema terang dan ±5,3:1 di tema admin (teks gelap di atas pink).
 - **Alternatif yang ditolak:** token warna `--primary-hover` baru di dua tema (lebih banyak perubahan untuk hasil yang sama).
+
+## 2026-12-08 — Skill anti-slop untuk tugas UI/UX
+
+- **Konteks:** Pemilik meminta skill anti-slop (`github.com/miqdadbadjuber/anti-slop`, MIT, v4.1.0 commit `aff9f88`) dipasang dan dipakai di setiap tugas UI/UX.
+- **Keputusan:** disalin manual ke `.claude/skills/` (lingkup proyek, ikut repo): `antislop`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `antislop-code`. Aturan pemakaian ditambahkan di AGENTS.md §5.
+- **Alasan:** salinan manual bisa dibaca dulu sebelum dipasang; installer `npx antislop-ai` dan plugin Claude Code menjalankan kode dari internet (CLI, peluncur MCP).
+- **Yang tidak disalin:** `antislop-pixel` (alat reproduksi tangkapan layar berbasis belasan skrip Python, tidak relevan), `antislop-human/contrast-mcp.py` (server MCP). `contrast-check.py` disalin karena hanya membaca `SKILL.md` di foldernya sendiri. Pembaruan: ulangi salinan manual dari rilis baru.
+
+## 2026-12-08 — R10: pratinjau responden
+
+- **Konteks:** Pondasi pratinjau (kolom `is_preview`, filter `REAL_RESPONDENT`, registrasi saat survei tutup, helper purge) sudah ada sejak R1–R9; yang belum ada adalah aktivasi, endpoint, dan UI.
+- **Keputusan:**
+  1. Middleware `attachPreview` dipasang sekali di `/api` (sebelum semua router). `req.preview = true` hanya bila cookie `preview_mode=1` **dan** sesi admin valid. Tanpa cookie pratinjau tidak ada pemeriksaan sesi admin, jadi jalur responden biasa tidak bertambah berat.
+  2. `POST /api/admin/preview/start` memasang cookie (HttpOnly, SameSite=Lax, Secure di produksi, 2 jam), menghapus `rid` lama, dan mencatat audit `ADMIN_PREVIEW_START`. Respons berisi `startPath: '/mulai'`; UI memuat ulang halaman penuh agar cache sesi responden lama tidak terbawa.
+  3. `POST /api/preview/stop` di luar `/api/admin`, cek Origin, hanya menghapus cookie browser sendiri (tetap sama dengan keputusan aplikasi lama).
+  4. `GET /api/admin/preview/respondents` mengembalikan 100 responden pratinjau terbaru (tanpa pagination; data pratinjau memang sedikit dan bisa dihapus kapan saja).
+  5. Penanda pratinjau: di bawah 1024 px strip 14 px yang **membuka panel** saat diketuk (bukan langsung keluar), supaya ketukan tak sengaja di tepi layar tidak membuang sesi pratinjau. Warna `foreground`/`background` (kontras maksimum di tema terang) agar jelas bukan bagian UI responden. E2E memeriksa penanda tidak menimpa kontrol apa pun di setiap tahap.
+- **Alternatif yang ditolak:** strip yang langsung keluar saat diketuk (rawan salah sentuh); pagination daftar pratinjau (tidak perlu).
+
+## 2026-12-08 — Data diri v2 (pendapatan + PayLater) dan katalog seragam (PRD v1.7)
+
+- **Konteks:** Pemilik memutuskan gender **dihapus total dari skema**, diganti rentang pendapatan dan satu pertanyaan PayLater (6 opsi A–F), dan katalog **sama untuk semua responden** (semua produk aktif; produk penelitian kemungkinan komponen motor).
+- **Keputusan:**
+  1. Migrasi `002_registration_v2_catalog_uniform.sql`: drop `respondents.gender`, `products.gender_tag` (+ indeks), `order_items.gender_tag`, `product_displays.is_dominant`, `settings.dominant_ratio`, `settings.catalog_size`, tipe `gender`/`gender_tag`; tambah `respondents.pendapatan` dan `respondents.paylater` sebagai `TEXT` + CHECK enam kode. Kolom baru **nullable** agar baris lama tetap sah; kewajiban diisi ditegakkan validator Zod (strict, `gender` ditolak). Snapshot JSONB lama yang memuat `genderTag` dibiarkan apa adanya (data historis).
+  2. **Penyimpangan tercatat dari AGENTS §4.8:** data gender responden lama hilang permanen karena drop kolom. Ini keputusan eksplisit pemilik ("Hapus total dari skema"), bukan efek samping.
+  3. Kode enum (`LT_1JT`…`GTE_10JT`, `AKTIF_SERING`…`TIDAK_TAHU`) disimpan di DB; ekspor menulis **label teks** agar sheet langsung terbaca peneliti. Label tinggal di `shared/src/constants.js` (satu sumber untuk form, admin, ekspor).
+  4. Pendapatan dan PayLater dianggap data pribadi: tidak dikembalikan di respons registrasi, disamarkan di log (`*.pendapatan`, `*.paylater`).
+  5. Katalog: `buildCatalog` = semua produk aktif. Urutan kanonik `kode` → `id` **sebelum** pengacakan ber-seed, sehingga hasil tidak bergantung urutan baris dari database (properti yang dulu dijamin `pick.js`). Mode non-acak kini urut `kode` (sebelumnya `id`, yang berupa UUID acak dan tidak bermakna bagi admin). `pick.js`, kuota 70:30, dan setting terkait dihapus.
+  6. Produk yang dibuat/diaktifkan setelah katalog responden dibekukan tidak masuk katalognya (konsekuensi BR-07/BR-08). Tes "produk di luar katalog" kini memakai produk susulan seperti itu.
+  7. Impor produk: file lama yang masih punya kolom `tag_gender` tetap diterima; kolom diabaikan dan pratinjau menampilkan peringatan "Kolom tag_gender sudah tidak dipakai dan diabaikan."
+  8. Form: dua `<select>` native (label terlihat, placeholder nonaktif, ≥ 44 px, ikon chevron dekoratif). Native dipilih karena pemilih bawaan ponsel paling mudah dipakai dan aksesibel tanpa JS tambahan. Tombol kirim aktif setelah keempat field terisi; pesan validasi spesifik muncul saat ditekan (sebelumnya tombol baru aktif bila semua valid, sehingga pengguna tidak tahu apa yang salah). Draft `localStorage` naik ke kunci `v2`; draft v1 diabaikan.
+- **Alternatif yang ditolak:** menyembunyikan gender tetapi mempertahankan kolom (pemilik memilih hapus total); kolom enum PostgreSQL untuk pendapatan/PayLater (TEXT + CHECK lebih mudah diubah lewat migrasi berikutnya); komponen dropdown kustom Reka UI (lebih berat, pemilih native lebih baik di ponsel).
+
+## 2026-12-08 — Akses dev dari HP: `pnpm dev:lan` + `APP_EXTRA_ORIGINS`
+
+- **Konteks:** Pemilik ingin mencoba aplikasi dari HP lewat `http://<ip-laptop>:5173`. Vite hanya mendengarkan `localhost`, dan pemeriksaan CSRF hanya menerima satu origin (`APP_URL`), sehingga dari HP semua request mutasi ditolak 403 `CSRF_BLOCKED`.
+- **Keputusan:**
+  1. Env opsional `APP_EXTRA_ORIGINS` (URL dipisah koma, divalidasi Zod, dinormalkan ke origin). `ALLOWED_ORIGINS = [APP_ORIGIN, ...ekstra]`; pemeriksaan tetap **daftar putih persis**, tanpa wildcard atau pencocokan pola.
+  2. `pnpm dev:lan` menjalankan backend seperti biasa dan Vite dengan `--host 0.0.0.0`. `DEV_HOST` di `.env` bisa membuat `pnpm dev` melakukan hal yang sama; bawaannya tetap `localhost`.
+  3. Express tetap di `localhost`; HP hanya bicara ke Vite, yang meneruskan `/api` dan `/uploads` lewat proxy. Cookie tidak perlu diubah (`Secure` hanya di produksi, `SameSite=Lax`).
+- **Cara pakai:** isi `.env` dengan `APP_EXTRA_ORIGINS="http://<ip-wifi-laptop>:5173"`, lalu jalankan `pnpm dev:lan`. HP harus di Wi-Fi yang sama, Node.js diizinkan di Windows Firewall untuk jaringan Private, dan profil Wi-Fi bertipe Private. Bila IP DHCP berubah, perbarui `.env` lalu jalankan ulang.
+- **Catatan:** dalam mode ini semua HP terlihat dengan IP `127.0.0.1` oleh Express (lewat proxy Vite), jadi rate limit registrasi 10/menit dipakai bersama. Ini cukup untuk uji coba; masalah yang sama untuk jaringan kantor ditangani di langkah 3 (rate limit per perangkat). Daftar origin ganda juga berguna di produksi bila server kantor diakses lewat IP dan nama host.
+- **Alternatif yang ditolak:** mematikan cek Origin di dev (melemahkan CSRF dan membuat dev berbeda dari produksi); mengganti `APP_URL` ke IP LAN (laptop sendiri lewat `localhost` jadi tertolak).
+
+## 2026-12-08 — Langkah 3: siap jaringan kantor (PRD v1.8)
+
+- **Konteks:** Survei dipakai ribuan orang, mulai di satu perusahaan (satu IP publik lewat NAT, laptop seragam). Dengan aturan lama, karyawan ke-11 yang mendaftar dalam semenit ditolak 429 (limit 10/menit/IP), dan hampir semua responden kantor tertandai `dupFlag` karena hash IP + User-Agent sama.
+- **Keputusan:**
+  1. Cookie perangkat `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun) dipasang hanya pada registrasi dan resume. Nilai rusak/asing diganti. DB menyimpan `device_hash` = SHA-256 ber-salt (`HASH_SALT`), tidak pernah nilai mentah (migrasi `003`).
+  2. `dupFlag` = perangkat sama dipakai > 1 responden asli (pratinjau dikecualikan). `ip_hash`/`ua_hash` tetap disimpan untuk audit, tidak dipakai untuk flag.
+  3. Rate limit berlapis: per perangkat (registrasi 10/menit, resume 5/menit) + plafon per IP dari env (300/60/5.000 per menit untuk registrasi/resume/event). Limiter dibangun malas (saat pertama dipakai) agar membaca env tervalidasi.
+  4. `PG_POOL_MAX` (bawaan 20, 2–200) + `connectionTimeoutMillis` 10 dtk; `/uploads` `max-age=31536000, immutable` (nama file acak, ganti foto = nama baru).
+- **Batasan yang diterima:** penyerang yang membuang cookie mendapat perangkat baru di tiap request, jadi yang menahannya hanya plafon per IP. Orang yang sama dengan dua perangkat tidak terdeteksi duplikat; komputer bersama yang dipakai bergantian akan tertandai. `dupFlag` tetap penanda untuk ditinjau, bukan bukti.
+- **Alternatif yang ditolak:** menaikkan limit per IP saja (satu sumber bisa membanjiri tanpa batas ketat); fingerprint browser (rapuh, isu privasi); limiter Redis (belum perlu untuk satu instance; abstraksi `rate-limiter-flexible` memungkinkan pindah nanti).
+
+## 2026-12-08 — Langkah 4: instrumen 60 soal, jenis soal, bagian, survei per halaman (PRD v1.9)
+
+- **Konteks:** Pemilik mengirim instrumen asli (PDF, 60 soal: 40 Likert, 20 pilihan ganda A–F, 6 bagian, kode `V01_1`…`V20_3`) dan memilih survei per halaman "per bagian + batas N". Opsi "lain" (F) harus memunculkan isian teks wajib (maks 200).
+- **Keputusan:**
+  1. Migrasi `004`: `questions.type` (`LIKERT`/`CHOICE`), `section`, `options` JSONB, `other_option`, dengan CHECK konsistensi (Likert tanpa opsi; pilihan 2–6 opsi, `other_option` ≤ jumlah opsi); `answers.other_text`; `settings.pagination_mode` (`SECTION`/`FIXED`) + `questions_per_page` (5/10/15).
+  2. Nilai jawaban tetap satu kolom integer 1–6 (CHECK lama tidak diubah): pilihan ganda = nomor opsi. Konsekuensi: maksimal 6 opsi; lebih dari itu butuh migrasi baru.
+  3. Susunan halaman = fungsi murni bersama `shared/src/survey-pages.js` (`buildPages`, `isAnswerComplete`), dipakai klien untuk halaman/progres dan server untuk syarat submit, sehingga definisi "lengkap" sama di kedua sisi. Bagian lebih panjang dari N dipecah **rata** (15 → 8 + 7), bukan 10 + 5, agar halaman tidak timpang.
+  4. Acak urutan soal kini di dalam tiap bagian dengan seed `seed + indeks bagian`; daftar dengan satu bagian (atau tanpa bagian) memakai jalur lama persis, sehingga urutan beku responden lama tetap bisa direproduksi.
+  5. Autosave isian "lain": jeda 600 ms, langsung saat blur/pindah halaman. Klien menjaga satu permintaan per soal dan menggabungkan perubahan berikutnya, agar urutan tiba di server sesuai urutan ketik (jawaban terakhir menang). Autosave boleh menyimpan opsi "lain" tanpa teks; submit menolaknya (`INCOMPLETE_SURVEY`).
+  6. Halaman aktif di `sessionStorage` hanya petunjuk: dibatasi ke halaman pertama yang belum lengkap menurut jawaban server, jadi tidak bisa dipakai melompati soal.
+  7. Versi soal (FR-A-12) juga dibuat saat jenis, opsi, atau opsi "lain" berubah; aturan ada di `shared/src/question-version.js` (dipakai form admin dan impor). Mengubah bagian saja diperbarui di tempat.
+  8. Ekspor: `Jawaban_Likert` → `Jawaban_Survei`; pilihan ganda ditulis huruf, `Soal_<kode>_Lain` hanya untuk kode yang punya opsi "lain". Tetap 8 sheet.
+  9. Seed = instrumen 60 soal dari `backend/db/lib/instrument-60.js`, dibangkitkan dengan parser dari teks PDF (bukan diketik ulang). Judul bagian memakai titik dua ("Bagian A: Persepsi Produk dan Harga") menggantikan "--" di PDF, karena teks yang tampil ke responden tidak memakai em dash. 10 soal dummy lama dipindah ke fixture tes integrasi (`question-fixtures.js`) karena tes mekanika (attention check Q09) bergantung padanya.
+  10. `docs/instrumen/kuesioner-60.md` + `.xlsx` (format template impor) dibangkitkan dengan `pnpm instrumen:docs`. Ada tes integrasi yang memastikan `.xlsx` lolos pratinjau impor tanpa error.
+  11. Perbaikan yang ditemukan di jalan: form admin dulu hanya mengirim label 1 dan 6, sehingga label 2–5 hilang saat soal disunting. Kini label lain ikut dikirim. Seed soal tanpa label kini menyimpan SQL `NULL`, bukan JSON `null`.
+  12. Bug ekspor CSV yang muncul sesekali di tes penuh: sink mencatat "buffer penuh" saat menulis, lalu `flush()` menunggu `drain` setelah query DB berikutnya. Bila `drain` sudah lewat di sela itu, ekspor menggantung dan menahan transaksi baca (pembersihan tes ikut menggantung). Kini `flush()` membaca `res.writableNeedDrain` saat itu juga; ada tes unit untuk kasus ini (`export-writer.test.js`).
+- **Catatan terbuka (dicatat di PRD §20):** penyaringan responden tanpa pengalaman live shopping belum diputuskan. Instrumen tidak punya attention check, sehingga `attentionPassed` kosong kecuali admin menambahkan soal pengecekan.
+- **Alternatif yang ditolak:** kolom jawaban terpisah untuk pilihan ganda (memecah ekspor dan CHECK; nomor opsi cukup); satu soal per layar (lebih lambat untuk 60 soal); validasi halaman hanya di klien (server tetap sumber kebenaran lewat submit).
+
+## 2026-12-08 — Langkah 5: gambar soal opsional (PRD v1.10)
+
+- **Konteks:** Pemilik ingin soal bisa memakai gambar (mis. foto rak/label diskon) sebagai stimulus, termasuk unggah massal seperti foto produk.
+- **Keputusan:**
+  1. Migrasi `005`: `questions.image_url` (CHECK pola `/uploads/<hex>.<jpg|png|webp>`, sama dengan nama acak pipeline foto) + `image_alt` VARCHAR(200). Satu gambar per soal.
+  2. Gambar diperlakukan sebagai **bagian stimulus**: unggah/ganti/lepas pada soal berjawaban membuat versi baru, sehingga jawaban lama tetap tertaut ke versi yang menampilkan gambar lama. Teks alternatif saja diperbarui di tempat (seperti bagian). Versi baru karena teks berubah (form maupun impor Excel) membawa gambar dan alt versi lama.
+  3. File lama dihapus hanya bila `count(*)` baris soal yang memakainya = 0 (indeks parsial `idx_questions_image_url`). Soal terhapus (soft delete) tetap memegang filenya.
+  4. Unggah tunggal langsung diproses server (bukan menunggu tombol Simpan), seperti foto produk; form berpindah ke ID versi baru bila server membuat versi.
+  5. Unggah massal memakai ulang pipeline foto produk (folder sementara per token, normalisasi sharp, salin dengan nama acak baru). Saat commit soal dicari ulang lewat kode dengan `FOR UPDATE`, karena ID dari pratinjau bisa sudah menjadi versi lama. Kode ganda dalam satu unggahan ditolak di pratinjau. Halaman frontend memakai komponen bersama `BulkImageImport.vue` (diekstrak dari halaman foto produk; teks produk tidak berubah).
+  6. Tampilan responden: bingkai 4:3 terkunci + `object-fit: contain` (stimulus utuh, tidak memotong label harga), `loading="lazy"`, alt bawaan "Gambar untuk soal N" bila admin tidak mengisi, pesan pengganti bila gagal dimuat.
+  7. Ekspor `Kamus_Soal` + `Gambar` (path) dan `Gambar_Alt`; tetap 8 sheet.
+- **Perbaikan yang ditemukan di jalan:** grid pratinjau foto massal melebar sampai 475 px di layar 360 px karena item grid dengan teks `truncate` tidak punya `min-w-0`. Diperbaiki di komponen bersama; e2e kini memeriksa tidak ada geser horizontal.
+- **Alternatif yang ditolak:** menyimpan gambar sebagai snapshot di tiap jawaban (duplikasi besar; versi soal sudah cukup); mengunci gambar soal berjawaban (admin tidak bisa memperbaiki gambar salah); memotong gambar ke rasio tetap (`cover`) karena bisa menghilangkan bagian stimulus.
+
+## 2026-12-08 — Langkah 6: R11 uji beban + hardening (PRD v1.11)
+
+- **Konteks:** Target R11: 500 responden dari satu IP kantor tanpa 5xx, p95 < 500 ms; hardening akhir (rate limit menyeluruh, aksesibilitas axe, env aman).
+- **Keputusan:**
+  1. **Uji beban `pnpm loadtest`** (`scripts/loadtest.js`) memakai driver responden virtual buatan sendiri (Node `fetch`, tanpa dependensi). Tiap pengguna: daftar (tersebar dalam `--register-window` dtk) → ambil survei → autosave jawaban dengan jeda berdistribusi eksponensial, 1 GET per 5 PUT, total ±`--rate` permintaan/dtk. Server dinyalakan skrip sendiri terhadap **DB uji** (`assertSafeTestDatabase`), data uji dibersihkan setelahnya.
+  2. **autocannon ditolak** (tidak jadi dipasang): koneksinya serentak dalam ledakan sinkron (`overallRate`), tidak bisa memodelkan alur per responden (cookie sesi per pengguna, header `set-cookie` peka huruf), sehingga hasilnya mengukur antrean buatan, bukan pola survei nyata.
+  3. Hasil di laptop pengembang (2 core/4 thread, PG lokal): model bawaan **LULUS** (p95 daftar 59 ms, GET 21 ms, PUT 18 ms, 0 5xx). Ledakan ekstrem `--register-window 0` (500 daftar dalam 0 dtk): semua 201, p95 2,5 dtk. `--rate 600`: ±415 req/dtk tercapai, p95 0,5–0,7 dtk, 0 5xx. Hambatan = CPU bersama Node+PG; pool 40 justru lebih lambat daripada 20.
+  4. `touchLastActive` hanya menulis bila `last_active_at` kosong atau > 1 menit lalu (mengurangi tulis baris responden per autosave; presisi menit cukup untuk analisis durasi).
+  5. **`respondentWrite` 300/menit per responden** (autosave, submit, keranjang, checkout): pengisian manusia jauh di bawahnya (60 soal), tetapi klien berulah tertahan sebelum membebani DB. Kunci = id responden, bukan IP (aman untuk NAT kantor).
+  6. **`HASH_SALT` wajib** (min. 16 karakter, tolak placeholder `ganti-dengan…`): salt kosong/contoh membuat hash IP/UA bisa ditebak. Server gagal menyala dengan pesan jelas.
+  7. `/assets` hasil build di-cache `max-age=1 tahun, immutable` (nama berisi hash Vite), `fallthrough:false` agar aset hilang = 404, bukan HTML SPA.
+  8. **Aksesibilitas:** `@axe-core/playwright` (sudah dependensi) dipakai di `e2e/a11y.spec.js` untuk semua halaman responden & admin @360/@1280 (tag WCAG 2.0/2.1 A+AA). Temuan diperbaiki: tombol ciutkan sidebar namanya kini memuat teks tampak "SurveiKonsumen" (label-in-name); tabel geser horizontal dibungkus `ScrollRegion` (`role="region"` berlabel, `tabindex="0"`) agar bisa digulir keyboard.
+  9. **Panduan deploy produksi ditunda** atas permintaan pemilik; README memuat backup `pg_dump`. Catatan untuk nanti: produksi wajib HTTPS (cookie `Secure`, CSP `upgrade-insecure-requests`) dan **satu proses Node** (rate limiter & token impor di memori).
+- **Bug yang ditemukan e2e:** `express.static` dengan `fallthrough:false` (aset `/assets` dan `/uploads`) mengoper 404 ke `errorHandler`, yang mengubahnya menjadi 500 + log `unhandled`. `errorHandler` kini meneruskan status 4xx dari galat middleware (pesan asli tetap tidak dikirim). Tes integrasi `/uploads` nama sah tapi file tidak ada = 404.
+- **Tidak dikerjakan:** Lighthouse (butuh Chrome DevTools/CI; LCP belum diukur); paritas dengan aplikasi lama (tidak relevan, aplikasi lama tidak dipakai lagi).
+- **Alternatif yang ditolak:** rate limit tulis per IP (menghukum kantor NAT); limiter berbasis Redis (belum perlu untuk satu proses).
+
+## 2026-12-08 — Judul bagian disembunyikan dari responden (PRD v1.12)
+
+- **Konteks:** Setelah instrumen 60 soal diimpor, pemilik meminta judul seperti "Bagian A: Persepsi Produk dan Harga" tidak tampil di halaman survei responden.
+- **Keputusan:** Heading bagian dan penanda "(lanjutan)" dihapus dari `SurveyPage.vue`; `section`/`sectionContinues` dihapus dari `useSurveyPages`. Bagian tetap dipakai `buildPages` (mode `SECTION`), tetap tampil di admin, dan tetap diekspor. Sebagai pengganti target fokus setelah ganti halaman, dipasang heading `sr-only` "Soal di halaman ini" (nomor halaman sudah diumumkan `aria-live` di `SurveyProgress`, jadi teksnya sengaja tidak menduplikasi "Halaman x dari y").
+- **Alternatif yang ditolak:** menghapus kolom/data bagian (dibutuhkan untuk pembagian halaman dan analisis); menyembunyikan lewat pengaturan admin (tidak diminta).
+
+## 2026-12-08 — Admin desktop dipadatkan ke skala 75%
+
+- **Konteks:** Pemilik repo meminta tampilan admin sepadat zoom browser 75% (mock `mock/admin-dashboard-75.html`).
+- **Keputusan:** `html:has(.theme-retrowave) { font-size: 12px }` pada lebar >= 768 px di `admin-retrowave.css`. Token `min-h-touch`/`min-w-touch` diubah dari `44px` ke `2.75rem` agar ikut skala.
+- **Alasan:** Seluruh ukuran Tailwind berbasis rem, jadi satu aturan root memadatkan semua halaman admin (termasuk dialog yang di-teleport ke body). `:has()` membatasi efeknya hanya selama layout admin terpasang; halaman responden tetap 16 px dan `2.75rem` tetap 44 px di sana.
+- **Dampak/Alternatif yang ditolak:** Target klik admin desktop menjadi 33 px (desktop memakai mouse; HP tetap 16 px root sehingga >= 44 px). Judul admin menjadi 27 px di desktop. `zoom: 0.75` ditolak karena mengacaukan koordinat posisi popover Reka UI. Utilitas arbitrer berbasis px (mis. `text-[11px]`, `min-w-[900px]`) tidak ikut mengecil.

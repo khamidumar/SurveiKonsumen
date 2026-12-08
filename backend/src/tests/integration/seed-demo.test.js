@@ -22,9 +22,9 @@ beforeAll(async () => {
   await q("DELETE FROM products WHERE kode LIKE 'DMP%'");
   for (let i = 1; i <= 8; i += 1) {
     await q(
-      `INSERT INTO products (kode, grup, nama, kategori, gender_tag, harga_normal, harga_diskon,
+      `INSERT INTO products (kode, grup, nama, kategori, harga_normal, harga_diskon,
          rating, jumlah_terjual, kriteria)
-       VALUES ($1, 'GDM', $2, 'Fashion', 'UNISEX', $3, NULL, 4.5, 10, 'HARGA_NORMAL')`,
+       VALUES ($1, 'GDM', $2, 'Fashion', $3, NULL, 4.5, 10, 'HARGA_NORMAL')`,
       [`DMP${i}`, `Produk Demo ${i}`, 10000 * i],
     );
   }
@@ -53,8 +53,8 @@ describe('db:seed:demo', () => {
 
   it('12 responden beragam, idempoten, tidak menyentuh responden asli', async () => {
     const { rows: real } = await q(
-      `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, gender, seed)
-       VALUES (repeat('a', 64), 'ABCD2345', 'Asli', '2000-01-01', 26, 'LAKI_LAKI', 1) RETURNING id`,
+      `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan, paylater, seed)
+       VALUES (repeat('a', 64), 'ABCD2345', 'Asli', '2000-01-01', 26, '1_3JT', 'SESEKALI', 1) RETURNING id`,
     );
     const first = await withClient((c) => runDemoSeed(c, { yes: true, databaseUrl: url() }));
     const second = await withClient((c) => runDemoSeed(c, { yes: true, databaseUrl: url() }));
@@ -68,6 +68,12 @@ describe('db:seed:demo', () => {
     const expected = {};
     for (const s of DEMO_SPECS) expected[s.status] = (expected[s.status] ?? 0) + 1;
     expect(Object.fromEntries(rows.map((r) => [r.status, r.n]))).toEqual(expected);
+    const { rows: profile } = await q(
+      `SELECT count(DISTINCT pendapatan)::int AS income, count(DISTINCT paylater)::int AS paylater,
+              count(*) FILTER (WHERE pendapatan IS NULL OR paylater IS NULL)::int AS missing
+         FROM respondents WHERE resume_code LIKE 'DEMO%'`,
+    );
+    expect(profile[0]).toEqual({ income: 6, paylater: 6, missing: 0 });
     const { rows: still } = await q('SELECT id FROM respondents WHERE id = $1', [real[0].id]);
     expect(still).toHaveLength(1);
     await q('DELETE FROM respondents WHERE id = $1', [real[0].id]);

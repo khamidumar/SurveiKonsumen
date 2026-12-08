@@ -1,4 +1,5 @@
 import {
+  PRODUCT_IMPORT_OBSOLETE_HEADERS,
   PRODUCT_IMPORT_REQUIRED_HEADERS,
   validateProductImportRow,
 } from '@survei/shared/validators/product-import.js';
@@ -50,6 +51,14 @@ function validateRows(rows) {
   return { validRows, rowErrors };
 }
 
+/** Kolom lama (mis. `tag_gender` sebelum PRD v1.7) tidak menggagalkan impor, cukup diberi tahu. */
+function obsoleteHeaderWarnings(headers) {
+  const present = PRODUCT_IMPORT_OBSOLETE_HEADERS.filter((h) => headers.includes(h));
+  return present.length === 0
+    ? []
+    : [`Kolom ${present.join(', ')} sudah tidak dipakai dan diabaikan.`];
+}
+
 export async function previewProductImport(admin, file) {
   const parsed = await parseWithHeaders(file, {
     maxRows: PRODUCT_IMPORT_MAX_ROWS,
@@ -94,7 +103,10 @@ export async function previewProductImport(admin, file) {
       updateCount,
     },
     rowErrors,
-    warnings: fotoUrlWarnings.length > 0 ? [FOTO_URL_WARNING] : [],
+    warnings: [
+      ...(fotoUrlWarnings.length > 0 ? [FOTO_URL_WARNING] : []),
+      ...obsoleteHeaderWarnings(parsed.headers),
+    ],
     fotoUrlWarnings,
     sampleValid: items.slice(0, 10),
   };

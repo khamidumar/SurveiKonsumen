@@ -20,6 +20,11 @@ const logout = useAdminLogout();
 const collapsed = computed(() => ui.sidebarCollapsed);
 const labelClass = computed(() => cn('truncate', collapsed.value && 'sr-only'));
 const toggleLabel = computed(() => (collapsed.value ? 'Besarkan menu' : 'Ciutkan menu'));
+// WCAG 2.5.3: nama aksesibel memuat teks yang terlihat (logo kata "SurveiKonsumen"), agar
+// pengguna kontrol suara bisa menyebut apa yang mereka lihat. Saat ciut, teks logo tersembunyi.
+const toggleName = computed(() =>
+  collapsed.value ? toggleLabel.value : `SurveiKonsumen, ${toggleLabel.value.toLowerCase()}`,
+);
 </script>
 
 <template>
@@ -42,7 +47,7 @@ const toggleLabel = computed(() => (collapsed.value ? 'Besarkan menu' : 'Ciutkan
       type="button"
       aria-controls="admin-sidebar"
       :aria-expanded="!collapsed"
-      :aria-label="toggleLabel"
+      :aria-label="toggleName"
       :title="toggleLabel"
       class="group flex h-16 shrink-0 items-center gap-3 border-b px-3 text-left"
       @click="ui.toggleSidebar()"

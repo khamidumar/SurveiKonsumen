@@ -2,7 +2,8 @@
 import { formatWibDateTime } from '@survei/shared/time.js';
 import { RouterLink } from 'vue-router';
 
-import { durationLabel, genderLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
+import { durationLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
+import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -25,8 +26,8 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full min-w-[1000px] text-sm">
+  <ScrollRegion label="Tabel responden">
+    <table class="w-full min-w-[900px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
           <th class="p-3 font-medium">ID</th>
@@ -37,7 +38,6 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
               </button>
             </th>
           </template>
-          <th class="p-3 font-medium">Gender</th>
           <template v-for="col in ['status', 'startedAt', 'finishedAt']" :key="col">
             <th class="p-3 font-medium" :aria-sort="ariaSort(col)">
               <button type="button" class="min-h-11 hover:underline" @click="emit('sort', col)">
@@ -55,7 +55,6 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
           <td class="p-3 font-mono text-xs">{{ row.idResponden }}</td>
           <td class="p-3 font-medium">{{ row.nama }}</td>
           <td class="p-3">{{ row.usia }}</td>
-          <td class="p-3">{{ genderLabel(row.gender) }}</td>
           <td class="p-3">
             <span class="rounded px-2 py-0.5 text-xs" :class="STATUS_CLASS[row.status]">
               {{ STATUS_LABEL[row.status] }}
@@ -100,5 +99,5 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
         </tr>
       </tbody>
     </table>
-  </div>
+  </ScrollRegion>
 </template>

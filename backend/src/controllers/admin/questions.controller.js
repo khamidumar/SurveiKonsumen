@@ -20,3 +20,16 @@ export async function remove(req, res) {
 export async function reorder(req, res) {
   res.json(await service.reorderQuestions(req.admin, req.valid.body.orderedIds));
 }
+
+export async function ensureQuestion(req, res, next) {
+  await service.assertQuestionExists(req.params.id);
+  next();
+}
+
+export async function uploadImage(req, res) {
+  res.json(await service.uploadQuestionImage(req.admin, req.params.id, req.file.buffer));
+}
+
+export async function removeImage(req, res) {
+  res.json(await service.removeQuestionImage(req.admin, req.params.id));
+}

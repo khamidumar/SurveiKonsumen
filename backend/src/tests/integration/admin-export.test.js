@@ -18,6 +18,42 @@ const exportReq = (query) =>
   api().get(`/api/admin/export?${query}`).set('Cookie', ctx.admin.cookie).responseType('blob');
 
 describe('GET /api/admin/export (xlsx)', () => {
+  it('Jawaban_Survei: pilihan ganda = huruf, kolom _Lain berisi isian aman formula, Kamus_Soal lengkap', async () => {
+    await q("DELETE FROM questions WHERE code = 'EXC1'");
+    const { rows } = await q(
+      `INSERT INTO questions (code, text, sort_order, type, section, options, other_option)
+       VALUES ('EXC1', 'Soal pilihan ekspor', 9003, 'CHOICE', 'Bagian Ekspor', $1::jsonb, 3)
+       RETURNING id`,
+      [JSON.stringify(['Satu', 'Dua', 'Lainnya'])],
+    );
+    try {
+      const s = await completedShopper();
+      await q(
+        `INSERT INTO answers (respondent_id, question_id, value, other_text, question_text_snap)
+         VALUES ($1, $2, 3, '=1+1', 'Soal pilihan ekspor')`,
+        [s.id, rows[0].id],
+      );
+      const wb = await readWorkbook((await exportReq('scope=completed')).body);
+      const [head, row] = sheetRows(wb, 'Jawaban_Survei');
+      expect(head.slice(-4)).toEqual(['Soal_EXQ1', 'Soal_EXQ2', 'Soal_EXC1', 'Soal_EXC1_Lain']);
+      expect(row.slice(-4)).toEqual([1, 2, 'C', "'=1+1"]);
+
+      const kamus = sheetRows(wb, 'Kamus_Soal');
+      const col = (name) => kamus[0].indexOf(name);
+      const exc = kamus.find((r) => r[0] === 'EXC1');
+      expect([
+        exc[col('Jenis')],
+        exc[col('Bagian')],
+        exc[col('Opsi_C')],
+        exc[col('Opsi_Lain')],
+      ]).toEqual(['Pilihan ganda', 'Bagian Ekspor', 'Lainnya', 'C']);
+      expect(kamus.find((r) => r[0] === 'EXQ1')[col('Jenis')]).toBe('Skala Likert');
+    } finally {
+      await q('DELETE FROM answers WHERE question_id = $1', [rows[0].id]);
+      await q("DELETE FROM questions WHERE code = 'EXC1'");
+    }
+  });
+
   it('8 sheet sesuai PRD §11, header beku + autofilter, nilai dari snapshot, aman formula', async () => {
     const s = await completedShopper();
     // Data setelah checkout tidak boleh mengubah ekspor: harga produk berubah.
@@ -50,7 +86,8 @@ describe('GET /api/admin/export (xlsx)', () => {
       'Nama',
       'Tanggal_Lahir',
       'Usia',
-      'Gender',
+      'Pendapatan_Per_Bulan',
+      'PayLater',
       'Status',
       'Waktu_Mulai',
       'Waktu_Selesai_Survei',
@@ -62,18 +99,19 @@ describe('GET /api/admin/export (xlsx)', () => {
       'Flag_Duplikat',
     ]);
     expect(data).toHaveLength(2); // header + 1 responden COMPLETED
-    expect(data[1].slice(0, 6)).toEqual([
+    expect(data[1].slice(0, 7)).toEqual([
       idR,
       "'=SUM(A1)",
       '2000-01-01',
       26,
-      'LAKI_LAKI',
+      'Rp3 juta - Rp4,9 juta',
+      'Ya, tetapi hanya sesekali menggunakannya.',
       'COMPLETED',
     ]);
-    expect(data[1][8]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-    expect(data[1][13]).toBe('Tidak');
+    expect(data[1][9]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    expect(data[1][14]).toBe('Tidak');
 
-    const jawaban = sheetRows(wb, 'Jawaban_Likert');
+    const jawaban = sheetRows(wb, 'Jawaban_Survei');
     expect(jawaban[0]).toEqual(['ID_Responden', ...s.questions.map((x) => `Soal_${x.code}`)]);
     expect(jawaban[1]).toEqual([idR, 1, 2]);
 
@@ -90,17 +128,16 @@ describe('GET /api/admin/export (xlsx)', () => {
     expect(trx[8]).toBe(1); // satu notifikasi saldo kurang
 
     const [detailHead, item] = sheetRows(wb, 'Detail_Item_Belanja');
-    expect(detailHead).toHaveLength(13);
+    expect(detailHead).toHaveLength(11);
     expect(item[1]).toBe(s.products[0].kode);
-    expect(item[8]).toBe(harga); // harga beku, bukan 999999
-    expect(item[12]).toMatch(/^(Ya|Tidak)$/);
+    expect(item[7]).toBe(harga); // harga beku, bukan 999999
 
     const katalog = sheetRows(wb, 'Katalog_Ditampilkan').slice(1);
-    expect(katalog).toHaveLength(10);
+    expect(katalog).toHaveLength(14);
     const first = katalog.find((r) => r[2] === s.products[0].kode);
-    expect([first[9], first[10]]).toEqual(['Ya', 'Ya']);
+    expect([first[7], first[8]]).toEqual(['Ya', 'Ya']);
     const other = katalog.find((r) => r[2] === s.products[2].kode);
-    expect([other[9], other[10]]).toEqual(['Tidak', 'Tidak']);
+    expect([other[7], other[8]]).toEqual(['Tidak', 'Tidak']);
 
     const log = sheetRows(wb, 'Log_Perilaku').slice(1);
     const view = log.find((r) => r[2] === 'PRODUCT_VIEW_OPEN');
@@ -110,9 +147,9 @@ describe('GET /api/admin/export (xlsx)', () => {
     );
     expect(log.every((r) => r[0] === idR)).toBe(true);
 
-    expect(sheetRows(wb, 'Kamus_Soal')[0]).toHaveLength(13);
+    expect(sheetRows(wb, 'Kamus_Soal')[0]).toHaveLength(24);
     const produk = sheetRows(wb, 'Kamus_Produk');
-    expect(produk.find((r) => r[0] === s.products[0].kode)[6]).toBe(999999);
+    expect(produk.find((r) => r[0] === s.products[0].kode)[5]).toBe(999999);
 
     const { rows: audit } = await q(
       "SELECT detail FROM audit_logs WHERE action = 'ADMIN_EXPORT' ORDER BY id DESC LIMIT 1",
@@ -129,7 +166,7 @@ describe('GET /api/admin/export (xlsx)', () => {
     expect(
       sheetRows(wb, 'Data_Responden')
         .slice(1)
-        .map((r) => r[5])
+        .map((r) => r[6])
         .sort(),
     ).toEqual(['REGISTERED', 'SURVEYING']);
   });
@@ -182,9 +219,11 @@ describe('GET /api/admin/export (csv)', () => {
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).split('\r\n');
     expect(lines[0]).toBe(
-      'ID_Responden,Nama,Tanggal_Lahir,Usia,Gender,Status,Waktu_Mulai,Waktu_Selesai_Survei,Waktu_Selesai,Durasi_Menit,Durasi_Survei_Menit,Durasi_Belanja_Menit,Lulus_Attention_Check,Flag_Duplikat',
+      'ID_Responden,Nama,Tanggal_Lahir,Usia,Pendapatan_Per_Bulan,PayLater,Status,Waktu_Mulai,Waktu_Selesai_Survei,Waktu_Selesai,Durasi_Menit,Durasi_Survei_Menit,Durasi_Belanja_Menit,Lulus_Attention_Check,Flag_Duplikat',
     );
-    expect(lines[1]).toContain(`,"'+Budi, ""Santoso""",2000-01-01,26,LAKI_LAKI,COMPLETED,`);
+    expect(lines[1]).toContain(
+      `,"'+Budi, ""Santoso""",2000-01-01,26,"Rp3 juta - Rp4,9 juta","Ya, tetapi hanya sesekali menggunakannya.",COMPLETED,`,
+    );
     expect(lines).toHaveLength(3); // header, 1 baris, baris kosong setelah CRLF terakhir
   });
 });

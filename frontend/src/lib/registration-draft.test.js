@@ -20,44 +20,72 @@ function memoryStorage(initial = {}) {
   };
 }
 
-describe('draft registrasi', () => {
-  it('menyimpan hanya nama, tanggal lahir, gender', () => {
+const VALID = {
+  nama: 'Siti Aminah',
+  tanggalLahir: '2000-01-01',
+  pendapatan: '3_5JT',
+  paylater: 'SESEKALI',
+};
+
+describe('draft registrasi v2', () => {
+  it('menyimpan hanya isian form (tanpa token) di kunci v2', () => {
     const s = memoryStorage();
-    writeDraft({ nama: 'Siti', tanggalLahir: '2000-01-01', gender: 'PEREMPUAN', token: 'x' }, s);
-    expect(JSON.parse(s.data[DRAFT_KEY])).toEqual({
-      nama: 'Siti',
-      tanggalLahir: '2000-01-01',
-      gender: 'PEREMPUAN',
-    });
+    writeDraft({ ...VALID, token: 'x' }, s);
+    expect(DRAFT_KEY).toBe('survei.registrationDraft.v2');
+    expect(JSON.parse(s.data[DRAFT_KEY])).toEqual(VALID);
   });
 
   it('nilai rusak diabaikan per field; JSON rusak -> null', () => {
-    const s = memoryStorage({ [DRAFT_KEY]: JSON.stringify({ nama: 5, gender: 'X' }) });
-    expect(readDraft(s)).toEqual({ nama: '', tanggalLahir: '', gender: '' });
+    const s = memoryStorage({
+      [DRAFT_KEY]: JSON.stringify({ nama: 5, pendapatan: 'X', paylater: 'SESEKALI', gender: 'P' }),
+    });
+    expect(readDraft(s)).toEqual({
+      nama: '',
+      tanggalLahir: '',
+      pendapatan: '',
+      paylater: 'SESEKALI',
+    });
     expect(readDraft(memoryStorage({ [DRAFT_KEY]: '{rusak' }))).toBeNull();
     expect(readDraft(memoryStorage())).toBeNull();
+  });
+
+  it('draft v1 (dengan gender) tidak dibaca', () => {
+    const s = memoryStorage({
+      'survei.registrationDraft.v1': JSON.stringify({ nama: 'Lama', gender: 'PEREMPUAN' }),
+    });
+    expect(readDraft(s)).toBeNull();
   });
 });
 
 describe('validasi registrasi klien', () => {
   const now = new Date('2026-06-15T00:00:00Z');
-  it('menandai semua field kosong', () => {
+  it('menandai semua field kosong sesuai urutan form', () => {
     expect(
-      Object.keys(validateRegistration({ nama: '', tanggalLahir: '', gender: '' }, now)),
-    ).toEqual(['nama', 'tanggalLahir', 'gender']);
+      Object.keys(
+        validateRegistration({ nama: '', tanggalLahir: '', pendapatan: '', paylater: '' }, now),
+      ),
+    ).toEqual(['nama', 'tanggalLahir', 'pendapatan', 'paylater']);
   });
-  it('menolak tanggal masa depan', () => {
-    expect(
-      validateRegistration({ nama: 'Ana', tanggalLahir: '2027-01-01', gender: 'PEREMPUAN' }, now)
-        .tanggalLahir,
-    ).toBe('Tanggal lahir tidak boleh di masa depan.');
+  it('menolak tanggal masa depan dan usia di luar batas', () => {
+    expect(validateRegistration({ ...VALID, tanggalLahir: '2027-01-01' }, now).tanggalLahir).toBe(
+      'Tanggal lahir tidak boleh di masa depan.',
+    );
+    expect(validateRegistration({ ...VALID, tanggalLahir: '2020-01-01' }, now).tanggalLahir).toBe(
+      'Usia tidak memenuhi syarat (10–100 tahun).',
+    );
   });
-  it('lengkap bila nama ≥ 2, tanggal dan gender terisi', () => {
-    expect(
-      isRegistrationComplete({ nama: 'A', tanggalLahir: '2000-01-01', gender: 'PEREMPUAN' }),
-    ).toBe(false);
-    expect(
-      isRegistrationComplete({ nama: 'Ana', tanggalLahir: '2000-01-01', gender: 'PEREMPUAN' }),
-    ).toBe(true);
+  it('menolak nama berangka dan kode pilihan asing', () => {
+    const errors = validateRegistration(
+      { ...VALID, nama: 'Budi 2', pendapatan: 'LAINNYA', paylater: 'YA' },
+      now,
+    );
+    expect(Object.keys(errors)).toEqual(['nama', 'pendapatan', 'paylater']);
+  });
+  it('tombol aktif bila semua field terisi; validasi rinci terpisah', () => {
+    expect(validateRegistration(VALID, now)).toEqual({});
+    expect(isRegistrationComplete(VALID)).toBe(true);
+    expect(isRegistrationComplete({ ...VALID, nama: 'A' })).toBe(false);
+    expect(isRegistrationComplete({ ...VALID, paylater: '' })).toBe(false);
+    expect(isRegistrationComplete({ ...VALID, nama: 'Budi 2' })).toBe(true);
   });
 });

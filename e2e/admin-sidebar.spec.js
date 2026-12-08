@@ -2,6 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { loginAdminCookies } from './helpers/admin-session.js';
 
+// Admin desktop memakai root 12 px (skala 75%): w-60 = 180 px, w-16 = 48 px.
+const WIDE = 180;
+const NARROW = 48;
+
 const MENU = ['Dashboard', 'Soal', 'Produk', 'Responden', 'Pengaturan', 'Akun'];
 
 async function sidebarWidth(page) {
@@ -38,12 +42,24 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
 
+  test('skala admin: root 12 px di desktop, 16 px di HP', async ({ page }) => {
+    const rootFontSize = () =>
+      page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin');
+    await expect(page.locator('#admin-sidebar')).toBeVisible();
+    await expect.poll(rootFontSize).toBe('12px');
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect.poll(rootFontSize).toBe('16px');
+  });
+
   test('desktop: besar → ciut → tetap ciut setelah reload → besar', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/admin');
     const nav = page.getByRole('navigation', { name: 'Menu admin' });
 
-    await waitWidth(page, 240);
+    await waitWidth(page, WIDE);
     for (const label of MENU) {
       const link = nav.getByRole('link', { name: label });
       await expect(link).toBeVisible();
@@ -56,7 +72,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     );
 
     await page.getByRole('button', { name: 'Ciutkan menu' }).click();
-    await waitWidth(page, 64);
+    await waitWidth(page, NARROW);
     const labelWidth = await nav
       .getByRole('link', { name: 'Soal' })
       .locator('span')
@@ -65,14 +81,14 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await expect(nav.getByRole('link', { name: 'Soal' })).toBeVisible();
 
     await page.reload();
-    await waitWidth(page, 64);
+    await waitWidth(page, NARROW);
     await expect(page.getByRole('button', { name: 'Besarkan menu' })).toHaveAttribute(
       'aria-expanded',
       'false',
     );
 
     await page.getByRole('button', { name: 'Besarkan menu' }).click();
-    await waitWidth(page, 240);
+    await waitWidth(page, WIDE);
   });
 
   test('desktop: menu bawah HP tidak tampil', async ({ page }) => {

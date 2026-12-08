@@ -1,7 +1,7 @@
 import { camelRow, likePattern } from '../db/rows.js';
 import { isUuid } from './question.repo.js';
 
-export const PRODUCT_COLUMNS = `id, kode, grup, nama, kategori, gender_tag, harga_normal, harga_diskon,
+export const PRODUCT_COLUMNS = `id, kode, grup, nama, kategori, harga_normal, harga_diskon,
   rating, jumlah_terjual, kriteria, foto_url, deskripsi, is_active, deleted_at, created_at, updated_at`;
 
 export function mapProduct(row) {
@@ -11,16 +11,15 @@ export function mapProduct(row) {
 /** Seed: buat produk bila kode belum ada; data yang diubah admin tidak ditimpa. */
 export async function insertSeedProduct(db, p) {
   await db.query(
-    `INSERT INTO products (kode, grup, nama, kategori, gender_tag, harga_normal, harga_diskon,
+    `INSERT INTO products (kode, grup, nama, kategori, harga_normal, harga_diskon,
        rating, jumlah_terjual, kriteria, foto_url, deskripsi)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      ON CONFLICT (kode) DO NOTHING`,
     [
       p.kode,
       p.grup,
       p.nama,
       p.kategori,
-      p.genderTag,
       p.hargaNormal,
       p.hargaDiskon,
       p.rating,
@@ -51,7 +50,6 @@ function productFilters(f) {
   }
   if (f.kategori) add('lower(kategori) = lower(?)', f.kategori);
   if (f.grup) add('lower(grup) = lower(?)', f.grup);
-  if (f.genderTag) add('gender_tag = ?', f.genderTag);
   if (f.kriteria) add('kriteria = ?', f.kriteria);
   if (f.isActive !== undefined) add('is_active = ?', f.isActive);
   return { sql: where.length ? `WHERE ${where.join(' AND ')}` : '', values };
@@ -72,22 +70,17 @@ export async function listProducts(db, filters, { limit, offset }) {
   return { total: countRows[0].n, products: rows.map(mapProduct) };
 }
 
-/** Komposisi produk yang belum dihapus per tag gender dan per kriteria. */
+/** Komposisi produk yang belum dihapus per kriteria (+ jumlah yang tampil di katalog). */
 export async function compositionSummary(db) {
-  const [{ rows: byGender }, { rows: byKriteria }] = await Promise.all([
-    db.query(
-      `SELECT gender_tag AS key, count(*)::int AS n FROM products
-        WHERE deleted_at IS NULL GROUP BY gender_tag`,
-    ),
-    db.query(
-      `SELECT kriteria AS key, count(*)::int AS n FROM products
-        WHERE deleted_at IS NULL GROUP BY kriteria`,
-    ),
-  ]);
+  const { rows } = await db.query(
+    `SELECT kriteria AS key, count(*)::int AS n,
+            count(*) FILTER (WHERE is_active)::int AS active
+       FROM products WHERE deleted_at IS NULL GROUP BY kriteria`,
+  );
   return {
-    byGenderTag: Object.fromEntries(byGender.map((r) => [r.key, r.n])),
-    byKriteria: Object.fromEntries(byKriteria.map((r) => [r.key, r.n])),
-    totalActive: byGender.reduce((sum, r) => sum + r.n, 0),
+    byKriteria: Object.fromEntries(rows.map((r) => [r.key, r.n])),
+    total: rows.reduce((sum, r) => sum + r.n, 0),
+    totalActive: rows.reduce((sum, r) => sum + r.active, 0),
   };
 }
 
@@ -109,7 +102,6 @@ export const PRODUCT_WRITE_FIELDS = [
   ['grup', 'grup'],
   ['nama', 'nama'],
   ['kategori', 'kategori'],
-  ['gender_tag', 'genderTag'],
   ['harga_normal', 'hargaNormal'],
   ['harga_diskon', 'hargaDiskon'],
   ['rating', 'rating'],

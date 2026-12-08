@@ -6,7 +6,7 @@ export async function questions(req, res) {
 }
 
 export async function saveAnswer(req, res) {
-  res.json(await service.saveAnswer(req.respondent, req.params.questionId, req.valid.body.value));
+  res.json(await service.saveAnswer(req.respondent, req.params.questionId, req.valid.body));
 }
 
 export async function submit(req, res) {

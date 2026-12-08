@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { clearRespondents, q } from '../helpers/db.js';
-import { restoreShopFixtures, setShopSettings, shopper, useShopFixtures } from '../helpers/shop.js';
+import {
+  insertLateProduct,
+  restoreShopFixtures,
+  setShopSettings,
+  shopper,
+  useShopFixtures,
+} from '../helpers/shop.js';
 
 const catalogOf = async (s) => (await s.get('/api/shop/catalog')).body.products;
 const setQty = (s, productId, qty) => s.put(`/api/shop/cart/items/${productId}`, { qty });
@@ -17,7 +23,7 @@ async function eventsOf(respondentId) {
 beforeAll(useShopFixtures);
 beforeEach(async () => {
   await clearRespondents();
-  await setShopSettings({ catalogSize: 10, dominantRatio: 70, maxQtyPerProduct: 5 });
+  await setShopSettings({ maxQtyPerProduct: 5 });
 });
 afterAll(restoreShopFixtures);
 
@@ -28,7 +34,7 @@ describe('Katalog', () => {
     expect(res.status).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body).toMatchObject({ saldoAwal: 100000, maxQtyPerProduct: 5 });
-    expect(res.body.products).toHaveLength(10);
+    expect(res.body.products).toHaveLength(14);
     for (const p of res.body.products) {
       expect(p).not.toHaveProperty('kriteria');
       expect(p).not.toHaveProperty('isDominant');
@@ -48,7 +54,7 @@ describe('Katalog', () => {
       'SELECT count(*)::int AS n FROM product_displays WHERE respondent_id = $1',
       [s.id],
     );
-    expect(rows[0].n).toBe(10);
+    expect(rows[0].n).toBe(14);
     const { rows: started } = await q('SELECT shopping_start_at FROM respondents WHERE id = $1', [
       s.id,
     ]);
@@ -58,7 +64,7 @@ describe('Katalog', () => {
     await q('UPDATE products SET harga_normal = 999999, harga_diskon = NULL WHERE id = $1', [
       first.id,
     ]);
-    await setShopSettings({ catalogSize: 5, dominantRatio: 10, maxQtyPerProduct: 5 });
+    await setShopSettings({ maxQtyPerProduct: 5, randomize: false });
     const again = await catalogOf(s);
     expect(again.map((p) => p.id)).toEqual(a.body.products.map((p) => p.id));
     expect(again[0].hargaNormal).toBe(first.hargaNormal);
@@ -68,18 +74,32 @@ describe('Katalog', () => {
     );
   });
 
-  it('laki-laki 7 PRIA/UNISEX + 3 WANITA; perempuan kebalikan (pool kurang → diisi pool lain)', async () => {
-    const male = await catalogOf(await shopper({ gender: 'LAKI_LAKI' }));
-    expect(male.filter((p) => p.genderTag !== 'WANITA')).toHaveLength(7);
-    expect(male.filter((p) => p.genderTag === 'WANITA')).toHaveLength(3);
-    // Pool dominan perempuan hanya 6 (4 WANITA + 2 UNISEX): kuota 7 dipenuhi dari PRIA.
-    const female = await catalogOf(await shopper({ gender: 'PEREMPUAN' }));
-    expect(female.filter((p) => p.genderTag !== 'PRIA')).toHaveLength(6);
-    expect(female.filter((p) => p.genderTag === 'PRIA')).toHaveLength(4);
-    await setShopSettings({ catalogSize: 8, dominantRatio: 75, maxQtyPerProduct: 5 });
-    const small = await catalogOf(await shopper({ gender: 'PEREMPUAN' }));
-    expect(small.filter((p) => p.genderTag !== 'PRIA')).toHaveLength(6);
-    expect(small.filter((p) => p.genderTag === 'PRIA')).toHaveLength(2);
+  it('semua produk aktif muncul tepat sekali; himpunannya sama untuk tiap profil responden', async () => {
+    const kodes = (list) => list.map((p) => p.kode).sort();
+    const a = await catalogOf(await shopper({ pendapatan: 'LT_1JT', paylater: 'TIDAK_TAHU' }));
+    const b = await catalogOf(await shopper({ pendapatan: 'GTE_10JT', paylater: 'AKTIF_SERING' }));
+    expect(new Set(a.map((p) => p.id)).size).toBe(14);
+    expect(kodes(a)).toEqual(kodes(b));
+    expect(kodes(a).every((k) => k.startsWith('SHP'))).toBe(true);
+    for (const p of a) expect(p).not.toHaveProperty('genderTag');
+  });
+
+  it('produk nonaktif/terhapus tidak masuk; urut kode bila acak dimatikan', async () => {
+    await q("UPDATE products SET is_active = false WHERE kode = 'SHPU1'");
+    await q("UPDATE products SET deleted_at = now() WHERE kode = 'SHPU2'");
+    await setShopSettings({ maxQtyPerProduct: 5, randomize: false });
+    try {
+      const list = await catalogOf(await shopper());
+      const kodes = list.map((p) => p.kode);
+      expect(kodes).toHaveLength(12);
+      expect(kodes).not.toContain('SHPU1');
+      expect(kodes).not.toContain('SHPU2');
+      expect(kodes).toEqual([...kodes].sort());
+    } finally {
+      await q(
+        "UPDATE products SET is_active = true, deleted_at = NULL WHERE kode IN ('SHPU1','SHPU2')",
+      );
+    }
   });
 });
 
@@ -124,14 +144,17 @@ describe('Keranjang', () => {
   });
 
   it('422: produk di luar katalog, qty melebihi batas, saldo kurang (event tetap dicatat)', async () => {
-    await setShopSettings({ catalogSize: 10, dominantRatio: 70, maxQtyPerProduct: 2 });
+    await setShopSettings({ maxQtyPerProduct: 2 });
     const s = await shopper({ saldoAwal: 1000 });
     const catalog = await catalogOf(s);
-    const shown = new Set(catalog.map((p) => p.id));
-    const { rows } = await q("SELECT id FROM products WHERE kode LIKE 'SHP%'");
-    const notShown = rows.find((r) => !shown.has(r.id));
-
-    const notIn = await setQty(s, notShown.id, 1);
+    // Produk aktif yang dibuat setelah katalog dibekukan tetap di luar katalog responden ini.
+    const late = await insertLateProduct();
+    let notIn;
+    try {
+      notIn = await setQty(s, late.id, 1);
+    } finally {
+      await late.remove();
+    }
     expect(notIn.status).toBe(422);
     expect(notIn.body.error.code).toBe('PRODUCT_NOT_IN_CATALOG');
     expect((await setQty(s, 'bukan-uuid', 1)).body.error.code).toBe('PRODUCT_NOT_IN_CATALOG');
@@ -157,7 +180,7 @@ describe('Keranjang', () => {
   });
 
   it('request paralel tidak menembus saldo', async () => {
-    await setShopSettings({ catalogSize: 14, dominantRatio: 70, maxQtyPerProduct: 5 });
+    await setShopSettings({ maxQtyPerProduct: 5 });
     const s = await shopper({ saldoAwal: 15000 });
     const candidates = (await catalogOf(s)).filter((p) => p.hargaEfektif <= 15000).slice(0, 8);
     expect(candidates.reduce((sum, p) => sum + p.hargaEfektif, 0)).toBeGreaterThan(15000);

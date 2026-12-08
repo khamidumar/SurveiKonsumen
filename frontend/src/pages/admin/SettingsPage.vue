@@ -1,4 +1,9 @@
 <script setup>
+import {
+  PAGINATION_MODE_LABEL,
+  PAGINATION_MODE_VALUES,
+  QUESTIONS_PER_PAGE_VALUES,
+} from '@survei/shared/constants.js';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ref, watch } from 'vue';
 
@@ -37,8 +42,6 @@ watch(
 
 const NUMBER_FIELDS = [
   { key: 'saldoAwal', label: 'Saldo awal (Rp)', min: 0 },
-  { key: 'catalogSize', label: 'Jumlah produk katalog', min: 1, max: 100 },
-  { key: 'dominantRatio', label: 'Rasio produk dominan (%)', min: 0, max: 100 },
   { key: 'maxQtyPerProduct', label: 'Maks qty per produk', min: 1, max: 100 },
 ];
 const SWITCH_FIELDS = [
@@ -47,22 +50,26 @@ const SWITCH_FIELDS = [
   { key: 'randomizeCatalogOrder', label: 'Acak urutan katalog' },
 ];
 
+const SELECT_CLASS =
+  'flex h-11 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+/** Payload dibentuk dari daftar field di atas (skema server strict: field lain ditolak). */
+function settingsPayload(f) {
+  return {
+    ...Object.fromEntries(NUMBER_FIELDS.map(({ key }) => [key, Number(f[key])])),
+    ...Object.fromEntries(SWITCH_FIELDS.map(({ key }) => [key, f[key]])),
+    paginationMode: f.paginationMode,
+    questionsPerPage: Number(f.questionsPerPage),
+  };
+}
+
 async function onSave() {
   if (!form.value) return;
   saved.value = false;
   error.value = null;
   saving.value = true;
   try {
-    const f = form.value;
-    const updated = await updateSettings({
-      saldoAwal: Number(f.saldoAwal),
-      catalogSize: Number(f.catalogSize),
-      dominantRatio: Number(f.dominantRatio),
-      maxQtyPerProduct: Number(f.maxQtyPerProduct),
-      surveyOpen: f.surveyOpen,
-      randomizeQuestionOrder: f.randomizeQuestionOrder,
-      randomizeCatalogOrder: f.randomizeCatalogOrder,
-    });
+    const updated = await updateSettings(settingsPayload(form.value));
     queryClient.setQueryData(['admin-settings'], updated);
     queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
     saved.value = true;
@@ -92,6 +99,32 @@ async function onSave() {
           <Input :id="f.key" v-model.number="form[f.key]" type="number" :min="f.min" :max="f.max" />
         </div>
       </div>
+
+      <fieldset class="mt-6 grid gap-6 sm:grid-cols-2">
+        <legend class="mb-3 text-sm font-semibold">Halaman survei</legend>
+        <div class="space-y-2">
+          <Label for="paginationMode">Pembagian halaman</Label>
+          <select id="paginationMode" v-model="form.paginationMode" :class="SELECT_CLASS">
+            <option v-for="mode in PAGINATION_MODE_VALUES" :key="mode" :value="mode">
+              {{ PAGINATION_MODE_LABEL[mode] }}
+            </option>
+          </select>
+        </div>
+        <div class="space-y-2">
+          <Label for="questionsPerPage">Maks soal per halaman</Label>
+          <select
+            id="questionsPerPage"
+            v-model.number="form.questionsPerPage"
+            :class="SELECT_CLASS"
+          >
+            <option v-for="n in QUESTIONS_PER_PAGE_VALUES" :key="n" :value="n">{{ n }} soal</option>
+          </select>
+        </div>
+        <p class="text-xs text-muted-foreground sm:col-span-2">
+          Berlaku untuk responden yang membuka survei setelah disimpan. Mode per bagian memecah
+          bagian yang lebih panjang dari batas ini secara rata.
+        </p>
+      </fieldset>
 
       <div class="mt-6 flex flex-wrap gap-6">
         <div v-for="f in SWITCH_FIELDS" :key="f.key" class="flex items-center gap-3">

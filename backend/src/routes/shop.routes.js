@@ -4,6 +4,7 @@ import { cartQtySchema } from '@survei/shared/validators/shop.js';
 
 import * as ctrl from '../controllers/shop.controller.js';
 import { requireSameOrigin } from '../middleware/origin-check.js';
+import { respondentWriteLimit } from '../middleware/rate-limit.js';
 import { requireRespondent } from '../middleware/require-respondent.js';
 import { validate } from '../middleware/validate.js';
 
@@ -16,6 +17,7 @@ shopRouter.put(
   '/shop/cart/items/:productId',
   shopping,
   requireSameOrigin(),
+  respondentWriteLimit,
   validate({ body: cartQtySchema }, 'Qty tidak valid.'),
   ctrl.setCartItem,
 );
@@ -24,6 +26,7 @@ shopRouter.post(
   '/shop/checkout',
   requireRespondent(['SHOPPING', 'COMPLETED']),
   requireSameOrigin(),
+  respondentWriteLimit,
   ctrl.checkout,
 );
 shopRouter.get(

@@ -4,7 +4,7 @@ import { isUuid } from './question.repo.js';
 /** Produk aktif & belum dihapus sebagai input algoritma katalog (rating → number). */
 export async function listCatalogCandidates(db) {
   const { rows } = await db.query(
-    `SELECT id, kode, grup, nama, kategori, gender_tag, harga_normal, harga_diskon, rating,
+    `SELECT id, kode, grup, nama, kategori, harga_normal, harga_diskon, rating,
             jumlah_terjual, kriteria, foto_url, deskripsi
        FROM products WHERE is_active = true AND deleted_at IS NULL`,
   );
@@ -14,7 +14,7 @@ export async function listCatalogCandidates(db) {
 /** Kunci baris responden untuk operasi belanja (keranjang, checkout, katalog). */
 export async function lockRespondent(db, id) {
   const { rows } = await db.query(
-    'SELECT id, status, saldo_awal, gender, seed FROM respondents WHERE id = $1 FOR UPDATE',
+    'SELECT id, status, saldo_awal, seed FROM respondents WHERE id = $1 FOR UPDATE',
     [id],
   );
   return camelRow(rows[0]);
@@ -31,7 +31,7 @@ export async function markShoppingStarted(db, id) {
 
 export async function listDisplays(db, respondentId) {
   const { rows } = await db.query(
-    `SELECT product_id, position, is_dominant, snapshot FROM product_displays
+    `SELECT product_id, position, snapshot FROM product_displays
       WHERE respondent_id = $1 ORDER BY position ASC`,
     [respondentId],
   );
@@ -42,17 +42,16 @@ export async function listDisplays(db, respondentId) {
 export async function insertDisplays(db, respondentId, items) {
   if (items.length === 0) return;
   await db.query(
-    `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-     SELECT $1, x.product_id, x.position, x.is_dominant, x.snapshot
+    `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+     SELECT $1, x.product_id, x.position, x.snapshot
        FROM jsonb_to_recordset($2::jsonb)
-         AS x(product_id uuid, position int, is_dominant boolean, snapshot jsonb)`,
+         AS x(product_id uuid, position int, snapshot jsonb)`,
     [
       respondentId,
       JSON.stringify(
         items.map((i) => ({
           product_id: i.productId,
           position: i.position,
-          is_dominant: i.isDominant,
           snapshot: i.snapshot,
         })),
       ),
@@ -151,7 +150,6 @@ const ORDER_ITEM_COLUMNS = [
   ['grup', 'grup', 'text'],
   ['nama', 'nama', 'text'],
   ['kategori', 'kategori', 'text'],
-  ['gender_tag', 'genderTag', 'gender_tag'],
   ['kriteria', 'kriteria', 'product_criteria'],
   ['harga_normal', 'hargaNormal', 'int'],
   ['harga_final', 'hargaFinal', 'int'],

@@ -18,6 +18,11 @@ export const ADMIN_ROUTES = [
   ['post', '/api/admin/questions/reorder'],
   ['put', '/api/admin/questions/:id'],
   ['delete', '/api/admin/questions/:id'],
+  ['post', '/api/admin/questions/:id/image'],
+  ['delete', '/api/admin/questions/:id/image'],
+  ['post', '/api/admin/questions/images/preview'],
+  ['post', '/api/admin/questions/images/commit'],
+  ['get', '/api/admin/questions/images/file'],
   ['get', '/api/admin/questions/import/template'],
   ['post', '/api/admin/questions/import/preview'],
   ['post', '/api/admin/questions/import/commit'],
@@ -37,6 +42,9 @@ export const ADMIN_ROUTES = [
   ['get', '/api/admin/respondents/:id'],
   ['get', '/api/admin/export?scope=all'],
   ['post', '/api/admin/danger/purge-respondents'],
+  ['post', '/api/admin/preview/start'],
+  ['get', '/api/admin/preview/respondents'],
+  ['post', '/api/admin/preview/purge'],
 ];
 
 const DUMMY_ID = '00000000-0000-4000-8000-000000000000';

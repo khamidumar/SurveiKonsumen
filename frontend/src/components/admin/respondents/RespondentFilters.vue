@@ -26,14 +26,6 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
         </select>
       </label>
       <label class="space-y-1 text-sm">
-        <span class="font-medium">Gender</span>
-        <select v-model="filters.gender" :class="INPUT">
-          <option value="">Semua</option>
-          <option value="LAKI_LAKI">Laki-laki</option>
-          <option value="PEREMPUAN">Perempuan</option>
-        </select>
-      </label>
-      <label class="space-y-1 text-sm">
         <span class="font-medium">Mulai dari</span>
         <input v-model="filters.dateFrom" type="date" :class="INPUT" />
       </label>

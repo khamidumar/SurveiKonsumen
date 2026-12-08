@@ -5,6 +5,7 @@ import {
   DEMO_CODE_PREFIX,
   DEMO_SPECS,
   demoName,
+  demoProfile,
   minutes,
   RESUME_ALPHABET,
   SALDO,
@@ -31,17 +32,18 @@ export async function deleteDemoRespondents(client) {
 async function insertRespondent(client, spec, i, t) {
   const shopping = spec.status === 'SHOPPING' || spec.status === 'COMPLETED';
   const { rows } = await client.query(
-    `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, gender, status, seed,
-       saldo_awal, attention_passed, dup_flag, ip_hash, ua_hash, started_at, survey_started_at,
-       survey_done_at, shopping_start_at, finished_at, last_active_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
+    `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan,
+       status, seed, saldo_awal, attention_passed, dup_flag, ip_hash, ua_hash, started_at,
+       survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at, paylater)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+     RETURNING id`,
     [
       sha(`demo-token-${i}`),
       `${DEMO_CODE_PREFIX}${RESUME_ALPHABET[i]}AAA`,
       demoName(i, spec),
       `${1990 + (i % 10)}-${String((i % 12) + 1).padStart(2, '0')}-${String(10 + (i % 18)).padStart(2, '0')}`,
       26 + (i % 12),
-      spec.gender,
+      demoProfile(i).pendapatan,
       spec.status,
       1000 + i,
       shopping ? SALDO : null,
@@ -55,6 +57,7 @@ async function insertRespondent(client, spec, i, t) {
       t.shoppingStartAt,
       t.finishedAt,
       t.lastActiveAt,
+      demoProfile(i).paylater,
     ],
   );
   return rows[0].id;
@@ -71,7 +74,6 @@ async function insertOrder(client, respondentId, spec, products, t) {
       grup: s.grup,
       nama: s.nama,
       kategori: s.kategori,
-      genderTag: p.gender_tag,
       kriteria: p.kriteria,
       hargaNormal: p.harga_normal,
       hargaFinal,
@@ -100,9 +102,9 @@ async function insertOrder(client, respondentId, spec, products, t) {
   const orderId = rows[0].id;
   for (const it of items) {
     await client.query(
-      `INSERT INTO order_items (order_id, product_id, kode, grup, nama, kategori, gender_tag, kriteria,
+      `INSERT INTO order_items (order_id, product_id, kode, grup, nama, kategori, kriteria,
          harga_normal, harga_final, qty, subtotal, add_seq)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
       [
         orderId,
         it.productId,
@@ -110,7 +112,6 @@ async function insertOrder(client, respondentId, spec, products, t) {
         it.grup,
         it.nama,
         it.kategori,
-        it.genderTag,
         it.kriteria,
         it.hargaNormal,
         it.hargaFinal,
@@ -123,17 +124,25 @@ async function insertOrder(client, respondentId, spec, products, t) {
   return { id: orderId, totalBelanja: total, jumlahItem };
 }
 
+/** Nilai demo 1–6 yang sah untuk jenis soalnya (pilihan ganda: 1..jumlah opsi). */
+function demoValue(q, k) {
+  const max = q.type === 'CHOICE' ? q.options.length : 6;
+  return (k % max) + 1;
+}
+
 async function seedOne(client, spec, i, products, questions) {
   const t = timestampsFor(spec, i);
   const id = await insertRespondent(client, spec, i, t);
   for (const [n, q] of questions.slice(0, spec.answers).entries()) {
     await client.query(
-      `INSERT INTO answers (respondent_id, question_id, value, question_text_snap, answered_at)
-       VALUES ($1, $2, $3, $4, $5)`,
+      `INSERT INTO answers (respondent_id, question_id, value, other_text, question_text_snap,
+         answered_at)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
       [
         id,
         q.id,
-        ((i + n) % 6) + 1,
+        demoValue(q, i + n),
+        demoValue(q, i + n) === q.other_option ? 'Jawaban lain responden demo' : null,
         spec.token && n === 0 ? `${spec.token}Soal demo ${q.code}` : q.text,
         minutes(t.surveyStartedAt ?? t.startedAt, n / 4),
       ],
@@ -142,9 +151,9 @@ async function seedOne(client, spec, i, products, questions) {
   const shown = products.slice(0, spec.displays);
   for (const [n, p] of shown.entries()) {
     await client.query(
-      `INSERT INTO product_displays (respondent_id, product_id, position, is_dominant, snapshot)
-       VALUES ($1, $2, $3, $4, $5::jsonb)`,
-      [id, p.id, n + 1, n < Math.ceil(shown.length / 2), JSON.stringify(snapshotOf(p, spec.token))],
+      `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+       VALUES ($1, $2, $3, $4::jsonb)`,
+      [id, p.id, n + 1, JSON.stringify(snapshotOf(p, spec.token))],
     );
   }
   for (const [n, c] of spec.cart.entries()) {
@@ -190,8 +199,8 @@ export async function runDemoSeed(client, { yes = false, databaseUrl, nodeEnv } 
     throw new Error('db:seed:demo butuh minimal 8 produk aktif. Jalankan pnpm db:seed lebih dulu.');
   }
   const { rows: questions } = await client.query(
-    `SELECT id, code, text FROM questions WHERE is_current AND is_active AND deleted_at IS NULL
-      ORDER BY sort_order LIMIT 10`,
+    `SELECT id, code, text, type, options, other_option FROM questions
+      WHERE is_current AND is_active AND deleted_at IS NULL ORDER BY sort_order`,
   );
   await client.query('BEGIN');
   try {

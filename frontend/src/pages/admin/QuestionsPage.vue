@@ -12,7 +12,9 @@ import {
   updateQuestion,
 } from '@/api/admin/questions.js';
 import QuestionForm from '@/components/admin/questions/QuestionForm.vue';
+import QuestionSummary from '@/components/admin/questions/QuestionSummary.vue';
 import {
+  choiceError,
   emptyQuestionForm,
   formFromQuestion,
   moveItem,
@@ -44,6 +46,7 @@ const editingId = ref(null);
 const form = ref(emptyQuestionForm(1));
 const saving = ref(false);
 const dragId = ref(null);
+const editingImageUrl = ref(null);
 
 const editingHasAnswers = computed(
   () => (questions.value.find((q) => q.id === editingId.value)?.answerCount ?? 0) > 0,
@@ -60,6 +63,7 @@ function openCreate() {
 
 function openEdit(q) {
   editingId.value = q.id;
+  editingImageUrl.value = q.imageUrl ?? null;
   form.value = formFromQuestion(q);
   showForm.value = true;
   notice.value = null;
@@ -68,6 +72,17 @@ function openEdit(q) {
 function closeForm() {
   showForm.value = false;
   editingId.value = null;
+}
+
+/** Gambar diproses langsung oleh server; soal berjawaban berpindah ke versi barunya. */
+async function onImageChanged({ question, versioned }) {
+  editingId.value = question.id;
+  editingImageUrl.value = question.imageUrl;
+  error.value = null;
+  notice.value = versioned
+    ? 'Gambar diperbarui sebagai versi baru soal; jawaban lama tetap memakai versi sebelumnya.'
+    : 'Gambar soal diperbarui.';
+  await reload();
 }
 
 async function onDeactivate() {
@@ -80,16 +95,17 @@ async function onDeactivate() {
 }
 
 async function save() {
-  saving.value = true;
-  error.value = null;
+  error.value = choiceError(form.value);
   notice.value = null;
+  if (error.value) return;
+  saving.value = true;
   try {
     const payload = questionPayload(form.value, { editing: Boolean(editingId.value) });
     const result = editingId.value
       ? await updateQuestion(editingId.value, payload)
       : await createQuestion(payload);
     notice.value = result.versioned
-      ? 'Teks soal berubah dan soal sudah punya jawaban: versi baru dibuat, jawaban lama tetap aman.'
+      ? 'Isi soal berubah dan soal sudah punya jawaban: versi baru dibuat, jawaban lama tetap aman.'
       : 'Soal berhasil disimpan.';
     closeForm();
     await reload();
@@ -153,7 +169,7 @@ function onDrop(targetId) {
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Manajemen Soal</h1>
         <p class="text-sm text-muted-foreground">
-          Kelola soal survei Likert 1–6, urutan, dan status aktif.
+          Kelola soal skala Likert 1–6 dan pilihan ganda, bagian, urutan, dan status aktif.
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -162,6 +178,12 @@ function onDrop(targetId) {
           class="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium hover:bg-muted"
         >
           Impor Excel/CSV
+        </RouterLink>
+        <RouterLink
+          to="/admin/soal/gambar-massal"
+          class="inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium hover:bg-muted"
+        >
+          Unggah gambar massal
         </RouterLink>
         <Button class="min-h-11" @click="openCreate"
           ><Plus class="mr-2 size-4" /> Tambah soal</Button
@@ -199,9 +221,12 @@ function onDrop(targetId) {
       :editing="Boolean(editingId)"
       :has-answers="editingHasAnswers"
       :saving="saving"
+      :question-id="editingId"
+      :image-url="editingImageUrl"
       @save="save"
       @cancel="closeForm"
       @deactivate="onDeactivate"
+      @image-changed="onImageChanged"
     />
 
     <div class="rounded-2xl border bg-card shadow-sm">
@@ -240,41 +265,7 @@ function onDrop(targetId) {
               <ChevronDown class="size-4" />
             </button>
           </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-mono text-xs text-muted-foreground">#{{ q.order }}</span>
-              <span class="rounded bg-muted px-2 py-0.5 text-xs font-semibold">{{ q.code }}</span>
-              <span class="rounded bg-muted px-2 py-0.5 text-xs">v{{ q.version }}</span>
-              <span
-                v-if="q.isActive"
-                class="rounded bg-success/15 px-2 py-0.5 text-xs text-success"
-              >
-                Aktif
-              </span>
-              <span v-else class="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                Nonaktif
-              </span>
-              <span
-                v-if="q.isReverseCoded"
-                class="rounded bg-primary/15 px-2 py-0.5 text-xs text-primary"
-              >
-                Reverse
-              </span>
-              <span
-                v-if="q.isAttentionCheck"
-                class="rounded bg-warning/15 px-2 py-0.5 text-xs text-warning"
-              >
-                Attention ({{ q.expectedValue }})
-              </span>
-              <span
-                v-if="q.answerCount > 0"
-                class="rounded bg-info/15 px-2 py-0.5 text-xs text-info"
-              >
-                {{ q.answerCount }} jawaban
-              </span>
-            </div>
-            <p class="mt-2 text-sm">{{ q.text }}</p>
-          </div>
+          <QuestionSummary :q="q" />
           <div class="flex shrink-0 items-start gap-1">
             <Button
               variant="ghost"

@@ -75,7 +75,7 @@ describe('Impor produk', () => {
       productRow(`IMP${String(i + 1).padStart(3, '0')}`),
     );
     rows[4].harga_diskon = 200000;
-    rows[11].tag_gender = 'ALIEN';
+    rows[11].tipe_kriteria = 'ALIEN';
     rows[24].rating = 9;
 
     const prev = await preview(await productXlsx(rows));
@@ -116,7 +116,7 @@ describe('Impor produk', () => {
   });
 
   it('upsert berdasarkan kode_produk: ubah grup/nama tidak menggandakan', async () => {
-    const row = productRow('IMPGRP1', { grup: 'GRUP-A', tag_gender: 'PRIA' });
+    const row = productRow('IMPGRP1', { grup: 'GRUP-A' });
     await importRows([row]);
     const second = await preview(
       await productXlsx([
@@ -208,7 +208,7 @@ describe('Impor produk', () => {
     expect(none.body.error.message).toBe('File Excel/CSV wajib diunggah (field: file).');
   });
 
-  it('CSV didukung', async () => {
+  it('CSV didukung; kolom tag_gender lama diabaikan dengan peringatan', async () => {
     const csv = [
       'kode_produk,grup,nama,kategori,tag_gender,harga_normal,rating,jumlah_terjual,tipe_kriteria',
       'IMPCSV1,G,Produk CSV,K,wanita,25000,4.2,3,terlaris',
@@ -216,7 +216,9 @@ describe('Impor produk', () => {
     const prev = await preview(Buffer.from(csv), 'produk.csv');
     expect(prev.status).toBe(200);
     expect(prev.body.summary).toMatchObject({ validCount: 1, errorCount: 0 });
-    expect(prev.body.sampleValid[0]).toMatchObject({ genderTag: 'WANITA', kriteria: 'TERLARIS' });
+    expect(prev.body.sampleValid[0]).toMatchObject({ kode: 'IMPCSV1', kriteria: 'TERLARIS' });
+    expect(prev.body.sampleValid[0]).not.toHaveProperty('genderTag');
+    expect(prev.body.warnings).toContain('Kolom tag_gender sudah tidak dipakai dan diabaikan.');
   });
 
   it('lebih dari 2.000 baris ditolak', async () => {
@@ -291,7 +293,6 @@ function rowData(kode, base) {
     grup: base.grup,
     nama: base.nama,
     kategori: base.kategori,
-    genderTag: 'UNISEX',
     hargaNormal: 1000,
     hargaDiskon: null,
     rating: 4,

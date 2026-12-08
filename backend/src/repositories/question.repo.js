@@ -1,7 +1,10 @@
 import { camelRow } from '../db/rows.js';
 
 export const QUESTION_COLUMNS = `id, code, version, is_current, text, sort_order, labels, is_active,
-  is_reverse_coded, is_attention_check, expected_value, deleted_at, created_at`;
+  is_reverse_coded, is_attention_check, expected_value, type, section, options, other_option,
+  image_url, image_alt, deleted_at, created_at`;
+
+const jsonOrNull = (v) => (v === undefined || v === null ? null : JSON.stringify(v));
 
 /** Baris DB -> objek soal domain. `sort_order` dikembalikan sebagai `order` (nama skema PRD). */
 export function mapQuestion(row) {
@@ -16,17 +19,21 @@ export function mapQuestion(row) {
 export async function insertSeedQuestion(db, q) {
   await db.query(
     `INSERT INTO questions (code, version, is_current, text, sort_order, labels, is_active,
-       is_reverse_coded, is_attention_check, expected_value)
-     VALUES ($1, 1, true, $2, $3, $4::jsonb, true, $5, $6, $7)
+       is_reverse_coded, is_attention_check, expected_value, type, section, options, other_option)
+     VALUES ($1, 1, true, $2, $3, $4::jsonb, true, $5, $6, $7, $8, $9, $10::jsonb, $11)
      ON CONFLICT (code, version) DO NOTHING`,
     [
       q.code,
       q.text,
       q.order,
-      JSON.stringify(q.labels ?? null),
+      jsonOrNull(q.labels),
       q.isReverseCoded ?? false,
       q.isAttentionCheck ?? false,
       q.expectedValue ?? null,
+      q.type ?? 'LIKERT',
+      q.section ?? null,
+      jsonOrNull(q.options),
+      q.otherOption ?? null,
     ],
   );
 }
@@ -95,10 +102,10 @@ export async function listForAdmin(db) {
   return rows.map(mapQuestion);
 }
 
-export async function findCurrentByCode(db, code) {
+export async function findCurrentByCode(db, code, { forUpdate = false } = {}) {
   const { rows } = await db.query(
     `SELECT ${QUESTION_COLUMNS} FROM questions
-      WHERE code = $1 AND is_current = true AND deleted_at IS NULL LIMIT 1`,
+      WHERE code = $1 AND is_current = true AND deleted_at IS NULL LIMIT 1${forUpdate ? ' FOR UPDATE' : ''}`,
     [code],
   );
   return mapQuestion(rows[0]);
@@ -111,35 +118,47 @@ export async function countAnswers(db, questionId) {
   return rows[0].n;
 }
 
-/** Buat soal (versi berapa pun). `labels` undefined -> NULL. */
+/** Buat soal (versi berapa pun). `labels`/`imageUrl`/`imageAlt` undefined -> NULL. */
 export async function insertQuestion(db, q) {
   const { rows } = await db.query(
     `INSERT INTO questions (code, version, is_current, text, sort_order, labels, is_active,
-       is_reverse_coded, is_attention_check, expected_value)
-     VALUES ($1, $2, true, $3, $4, $5::jsonb, $6, $7, $8, $9)
+       is_reverse_coded, is_attention_check, expected_value, type, section, options, other_option,
+       image_url, image_alt)
+     VALUES ($1, $2, true, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12::jsonb, $13, $14, $15)
      RETURNING ${QUESTION_COLUMNS}`,
     [
       q.code,
       q.version,
       q.text,
       q.order,
-      q.labels === undefined || q.labels === null ? null : JSON.stringify(q.labels),
+      jsonOrNull(q.labels),
       q.isActive,
       q.isReverseCoded,
       q.isAttentionCheck,
       q.expectedValue,
+      q.type ?? 'LIKERT',
+      q.section ?? null,
+      jsonOrNull(q.options),
+      q.otherOption ?? null,
+      q.imageUrl ?? null,
+      q.imageAlt ?? null,
     ],
   );
   return mapQuestion(rows[0]);
 }
 
-/** Perbarui soal di tempat. `labels` undefined -> nilai lama dipertahankan. */
+/**
+ * Perbarui soal di tempat. `labels`/`imageAlt` undefined -> nilai lama dipertahankan.
+ * Gambar tidak pernah diubah di sini (lihat `setImage`).
+ */
 export async function updateQuestion(db, id, q) {
   const { rows } = await db.query(
     `UPDATE questions
         SET text = $2, sort_order = $3,
             labels = CASE WHEN $4::boolean THEN $5::jsonb ELSE labels END,
-            is_active = $6, is_reverse_coded = $7, is_attention_check = $8, expected_value = $9
+            is_active = $6, is_reverse_coded = $7, is_attention_check = $8, expected_value = $9,
+            type = $10, section = $11, options = $12::jsonb, other_option = $13,
+            image_alt = CASE WHEN $14::boolean THEN $15 ELSE image_alt END
       WHERE id = $1
       RETURNING ${QUESTION_COLUMNS}`,
     [
@@ -152,9 +171,32 @@ export async function updateQuestion(db, id, q) {
       q.isReverseCoded,
       q.isAttentionCheck,
       q.expectedValue,
+      q.type ?? 'LIKERT',
+      q.section ?? null,
+      jsonOrNull(q.options),
+      q.otherOption ?? null,
+      q.imageAlt !== undefined,
+      q.imageAlt ?? null,
     ],
   );
   return mapQuestion(rows[0]);
+}
+
+/** Pasang/lepas gambar soal di tempat (soal tanpa jawaban). */
+export async function setImage(db, id, imageUrl) {
+  const { rows } = await db.query(
+    `UPDATE questions SET image_url = $2 WHERE id = $1 RETURNING ${QUESTION_COLUMNS}`,
+    [id, imageUrl],
+  );
+  return mapQuestion(rows[0]);
+}
+
+/** Jumlah baris soal (semua versi, termasuk terhapus) yang masih memakai file ini. */
+export async function countImageReferences(db, imageUrl) {
+  const { rows } = await db.query('SELECT count(*)::int AS n FROM questions WHERE image_url = $1', [
+    imageUrl,
+  ]);
+  return rows[0].n;
 }
 
 export async function retireVersion(db, id) {

@@ -139,6 +139,96 @@ describe('Admin soal', () => {
     );
   });
 
+  describe('soal pilihan ganda (PRD v1.9)', () => {
+    const CHOICE = {
+      ...BASE,
+      type: 'CHOICE',
+      section: 'Bagian Uji',
+      text: 'Apa yang paling Anda perhatikan?',
+      options: ['Harga', 'Ulasan', 'Lainnya'],
+      otherOption: 3,
+    };
+
+    it('buat soal pilihan: opsi + opsi lain tersimpan, label Likert dibuang', async () => {
+      const c = await send('post', '/api/admin/questions', {
+        ...CHOICE,
+        code: 'TC1',
+        labels: { 1: 'x' },
+      });
+      expect(c.status).toBe(201);
+      expect(c.body.question).toMatchObject({
+        type: 'CHOICE',
+        section: 'Bagian Uji',
+        options: ['Harga', 'Ulasan', 'Lainnya'],
+        otherOption: 3,
+      });
+      const { rows } = await q('SELECT labels FROM questions WHERE id = $1', [c.body.question.id]);
+      expect(rows[0].labels).toBeNull();
+    });
+
+    it('validasi: pilihan tanpa opsi, opsi lain di luar jumlah opsi, attention check pada pilihan → 400', async () => {
+      for (const bad of [
+        { options: null },
+        { options: ['Satu'] },
+        { otherOption: 4 },
+        { isAttentionCheck: true, expectedValue: 1 },
+        { isReverseCoded: true },
+      ]) {
+        const res = await send('post', '/api/admin/questions', { ...CHOICE, code: 'TCX', ...bad });
+        expect(res.status, JSON.stringify(bad)).toBe(400);
+      }
+      const likertWithOptions = await send('post', '/api/admin/questions', {
+        ...BASE,
+        code: 'TCY',
+        text: 'Likert',
+        options: ['a', 'b'],
+      });
+      expect(likertWithOptions.status).toBe(400);
+    });
+
+    it('soal berjawaban: opsi atau jenis berubah → versi baru; ubah bagian saja → di tempat', async () => {
+      const c = await send('post', '/api/admin/questions', { ...CHOICE, code: 'TCV' });
+      const qId = c.body.question.id;
+      const r = await insertRespondent();
+      await q(
+        `INSERT INTO answers (respondent_id, question_id, value, other_text, question_text_snap)
+         VALUES ($1, $2, 3, 'Ongkir', $3)`,
+        [r.id, qId, CHOICE.text],
+      );
+
+      const sectionOnly = await send('put', `/api/admin/questions/${qId}`, {
+        ...CHOICE,
+        section: 'Bagian Baru',
+      });
+      expect(sectionOnly.body).toMatchObject({ versioned: false, question: { id: qId } });
+
+      const changed = await send('put', `/api/admin/questions/${qId}`, {
+        ...CHOICE,
+        section: 'Bagian Baru',
+        options: ['Harga', 'Ulasan', 'Pengiriman', 'Lainnya'],
+        otherOption: 4,
+      });
+      expect(changed.status).toBe(200);
+      expect(changed.body.versioned).toBe(true);
+      expect(changed.body.question).toMatchObject({ version: 2, otherOption: 4 });
+      const { rows } = await q(
+        'SELECT q.options, a.value, a.other_text FROM answers a JOIN questions q ON q.id = a.question_id WHERE a.question_id = $1',
+        [qId],
+      );
+      expect(rows[0]).toEqual({
+        options: ['Harga', 'Ulasan', 'Lainnya'],
+        value: 3,
+        other_text: 'Ongkir',
+      });
+
+      const toLikert = await send('put', `/api/admin/questions/${changed.body.question.id}`, {
+        ...BASE,
+        text: CHOICE.text,
+      });
+      expect(toLikert.body.versioned).toBe(false); // versi 2 belum berjawaban
+    });
+  });
+
   it('kode bentrok → 409; attention check wajib expectedValue; expectedValue dibuang bila bukan attention check', async () => {
     expect(
       (await send('post', '/api/admin/questions', { ...BASE, code: 'Q01', text: 'Duplikat' }))

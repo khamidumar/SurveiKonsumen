@@ -19,6 +19,7 @@ export async function register(req, res) {
     input: req.valid.body,
     ip: clientIp(req),
     userAgent: req.get('user-agent') ?? 'unknown',
+    deviceId: req.deviceId,
     isPreview: isPreviewRequest(req),
     saldoAwal: req.registrationSetting.saldoAwal,
   });

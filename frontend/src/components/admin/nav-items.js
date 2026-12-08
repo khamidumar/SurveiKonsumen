@@ -10,6 +10,7 @@ export const ADMIN_NAV_ITEMS = [
     children: [
       { href: '/admin/soal', label: 'Daftar Soal' },
       { href: '/admin/soal/impor', label: 'Impor Soal' },
+      { href: '/admin/soal/gambar-massal', label: 'Gambar Massal' },
     ],
   },
   {

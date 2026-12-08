@@ -20,10 +20,30 @@ export function ensureAttentionNotEdge(items) {
   return arr;
 }
 
-/** Urutan awal soal untuk responden yang belum punya urutan beku. */
+/** Kelompokkan soal berurutan yang `section`-nya sama (null dianggap satu bagian). */
+export function groupBySection(items) {
+  const groups = [];
+  for (const q of items) {
+    const last = groups[groups.length - 1];
+    if (last && last.section === (q.section ?? null)) last.items.push(q);
+    else groups.push({ section: q.section ?? null, items: [q] });
+  }
+  return groups;
+}
+
+/**
+ * Urutan awal soal untuk responden yang belum punya urutan beku. Bila diacak, soal diacak
+ * di dalam bagiannya; urutan bagian tetap. Satu bagian saja = perilaku lama persis.
+ */
 export function initialQuestionOrder(activeQuestions, { randomize, seed }) {
   if (!randomize) return activeQuestions.map((q) => q.id);
-  return ensureAttentionNotEdge(shuffleWithSeed(activeQuestions, seed)).map((q) => q.id);
+  const groups = groupBySection(activeQuestions);
+  if (groups.length <= 1) {
+    return ensureAttentionNotEdge(shuffleWithSeed(activeQuestions, seed)).map((q) => q.id);
+  }
+  return groups.flatMap((g, index) =>
+    ensureAttentionNotEdge(shuffleWithSeed(g.items, (seed + index) >>> 0)).map((q) => q.id),
+  );
 }
 
 /**
@@ -48,5 +68,7 @@ export function resolveQuestionSet({ frozenIds, initialIds, activeQuestions, byI
 export function evaluateAttention(questions, answerByQ) {
   const checks = questions.filter((q) => q.isAttentionCheck);
   if (checks.length === 0) return null;
-  return checks.every((q) => q.expectedValue !== null && answerByQ.get(q.id) === q.expectedValue);
+  return checks.every(
+    (q) => q.expectedValue !== null && answerByQ.get(q.id)?.value === q.expectedValue,
+  );
 }

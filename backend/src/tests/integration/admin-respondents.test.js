@@ -9,7 +9,7 @@ const ctx = useAdminDataFixtures();
 
 describe('Responden admin', () => {
   it('daftar: tanpa pratinjau, filter, pencarian aman, sortir, pagination', async () => {
-    const a = await shopper({ status: 'SURVEYING', gender: 'PEREMPUAN' });
+    const a = await shopper({ status: 'SURVEYING' });
     const b = await shopper({ status: 'COMPLETED' });
     const c = await shopper({ status: 'COMPLETED' });
     const preview = await shopper();
@@ -26,7 +26,7 @@ describe('Responden admin', () => {
     expect(all.body.items[0]).toMatchObject({ idResponden: expect.stringMatching(/^R-\d{5}$/) });
 
     expect((await get('status=COMPLETED')).body.items).toHaveLength(2);
-    expect((await get('gender=PEREMPUAN')).body.items.map((r) => r.id)).toEqual([a.id]);
+    expect((await get('gender=PEREMPUAN')).status).toBe(400); // filter gender sudah dihapus
     expect((await get('q=100%25')).body.items.map((r) => r.id)).toEqual([a.id]);
     expect((await get('q=%25')).body.items.map((r) => r.id)).toEqual([a.id]); // % literal
     expect(
@@ -66,10 +66,13 @@ describe('Responden admin', () => {
       nama: 'Detail Uji',
       status: 'COMPLETED',
       tanggalLahir: '2000-01-01',
+      pendapatan: '3_5JT',
+      paylater: 'SESEKALI',
     });
     expect(body.respondent.durations).toHaveProperty('totalMinutes');
     expect(body.answers.map((a) => a.value)).toEqual([1, 2]);
-    expect(body.catalog).toHaveLength(10);
+    expect(body.catalog).toHaveLength(14);
+    expect(body.respondent).not.toHaveProperty('gender');
     expect(body.catalog.find((p) => p.productId === s.products[0].id)).toMatchObject({
       dilihatDetail: true,
       dibeli: true,
@@ -122,7 +125,7 @@ describe('POST /api/admin/danger/purge-respondents', () => {
     expect(res.body.deleted).toMatchObject({
       respondents: 1,
       answers: 2,
-      productDisplays: 10,
+      productDisplays: 14,
       orders: 1,
       behaviorEvents: before.rows[0].e,
     });

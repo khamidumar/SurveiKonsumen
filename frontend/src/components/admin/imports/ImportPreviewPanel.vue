@@ -1,5 +1,6 @@
 <script setup>
 import { Button } from '@/components/ui/button';
+import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 defineProps({
   /** [{ label, value, tone? }] */
@@ -38,9 +39,9 @@ const TONE = { success: 'text-success', destructive: 'text-destructive' };
 
     <div class="space-y-2">
       <h3 class="font-semibold">Pratinjau Data Valid (10 baris pertama)</h3>
-      <div class="overflow-x-auto rounded-lg border">
+      <ScrollRegion label="Pratinjau data valid" class="rounded-lg border">
         <slot />
-      </div>
+      </ScrollRegion>
     </div>
 
     <div v-if="canCommit" class="flex flex-wrap gap-3 pt-2">

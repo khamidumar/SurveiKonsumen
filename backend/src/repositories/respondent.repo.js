@@ -3,8 +3,8 @@ import { camelRow } from '../db/rows.js';
 /** Satu-satunya klausa "hanya responden penelitian asli" (pratinjau dikecualikan). */
 export const REAL_RESPONDENT = 'is_preview = false';
 
-export const RESPONDENT_COLUMNS = `id, seq, token_hash, resume_code, nama, tanggal_lahir, usia, gender,
-  status, seed, saldo_awal, question_order, attention_passed, ip_hash, ua_hash, dup_flag, is_preview,
+export const RESPONDENT_COLUMNS = `id, seq, token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan,
+  paylater, status, seed, saldo_awal, question_order, attention_passed, ip_hash, ua_hash, dup_flag, is_preview,
   started_at, survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at`;
 
 export function mapRespondent(row) {
@@ -30,7 +30,7 @@ export async function dashboardStats(db) {
   return { ...camelRow(rows[0]), byStatus };
 }
 
-const SESSION_COLUMNS = 'id, nama, usia, gender, status, resume_code, saldo_awal, is_preview';
+const SESSION_COLUMNS = 'id, nama, usia, status, resume_code, saldo_awal, is_preview';
 
 export async function findByTokenHash(db, tokenHash) {
   const { rows } = await db.query(
@@ -47,35 +47,36 @@ export async function findByResumeCode(db, resumeCode) {
   return camelRow(rows[0]);
 }
 
-/** Jumlah responden asli dengan pasangan hash IP + UA yang sama. */
-export async function countDuplicates(db, { ipHash, uaHash }) {
+/** Jumlah responden asli yang mendaftar dari perangkat yang sama (hash cookie `sv_device`). */
+export async function countDeviceDuplicates(db, deviceHash) {
   const { rows } = await db.query(
     `SELECT count(*)::int AS n FROM respondents
-      WHERE ip_hash = $1 AND ua_hash = $2 AND ${REAL_RESPONDENT}`,
-    [ipHash, uaHash],
+      WHERE device_hash = $1 AND ${REAL_RESPONDENT}`,
+    [deviceHash],
   );
   return rows[0].n;
 }
 
-export async function flagDuplicates(db, { ipHash, uaHash, exceptId }) {
+export async function flagDeviceDuplicates(db, { deviceHash, exceptId }) {
   await db.query(
     `UPDATE respondents SET dup_flag = true
-      WHERE ip_hash = $1 AND ua_hash = $2 AND id <> $3 AND ${REAL_RESPONDENT}`,
-    [ipHash, uaHash, exceptId],
+      WHERE device_hash = $1 AND id <> $2 AND ${REAL_RESPONDENT}`,
+    [deviceHash, exceptId],
   );
 }
 
 export async function insertRegistered(db, r) {
   const { rows } = await db.query(
-    `INSERT INTO respondents (nama, tanggal_lahir, usia, gender, status, seed, saldo_awal,
-                              resume_code, token_hash, ip_hash, ua_hash, dup_flag, is_preview)
-     VALUES ($1, $2, $3, $4, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11)
-     RETURNING id, nama, usia, gender, status, resume_code`,
+    `INSERT INTO respondents (nama, tanggal_lahir, usia, pendapatan, paylater, status, seed,
+                              saldo_awal, resume_code, token_hash, ip_hash, ua_hash, dup_flag,
+                              is_preview, device_hash)
+     VALUES ($1, $2, $3, $4, $13, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11, $14)
+     RETURNING id, nama, usia, status, resume_code`,
     [
       r.nama,
       r.tanggalLahir,
       r.usia,
-      r.gender,
+      r.pendapatan,
       r.saldoAwal,
       r.resumeCode,
       r.tokenHash,
@@ -84,6 +85,8 @@ export async function insertRegistered(db, r) {
       r.dupFlag,
       r.isPreview,
       r.seed,
+      r.paylater,
+      r.deviceHash,
     ],
   );
   return camelRow(rows[0]);
@@ -96,8 +99,16 @@ export async function replaceToken(db, id, tokenHash) {
   ]);
 }
 
+/**
+ * Catat aktivitas dengan presisi 1 menit: autosave terjadi tiap beberapa detik, dan menulis
+ * baris responden di setiap autosave menggandakan commit (fsync) tanpa menambah informasi.
+ */
 export async function touchLastActive(db, id) {
-  await db.query('UPDATE respondents SET last_active_at = now() WHERE id = $1', [id]);
+  await db.query(
+    `UPDATE respondents SET last_active_at = now()
+      WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '1 minute')`,
+    [id],
+  );
 }
 
 export async function findSurveyState(db, id) {

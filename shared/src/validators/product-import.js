@@ -1,13 +1,12 @@
 import { z } from 'zod';
 
-import { GENDER_TAG_VALUES, PRODUCT_CRITERIA_VALUES } from '../constants.js';
+import { PRODUCT_CRITERIA_VALUES } from '../constants.js';
 
 export const PRODUCT_IMPORT_HEADERS = [
   'kode_produk',
   'grup',
   'nama',
   'kategori',
-  'tag_gender',
   'harga_normal',
   'harga_diskon',
   'rating',
@@ -23,7 +22,6 @@ export const PRODUCT_IMPORT_REQUIRED_HEADERS = [
   'grup',
   'nama',
   'kategori',
-  'tag_gender',
   'harga_normal',
   'rating',
   'jumlah_terjual',
@@ -62,14 +60,6 @@ const kodeSchema = z
   .regex(/^[A-Za-z0-9_-]+$/);
 const fotoUrlSchema = z.string().trim().url().startsWith('https://').max(500);
 
-export function normalizeGenderTag(v) {
-  const s = v.trim().toUpperCase();
-  if (s === 'PRIA' || s === 'LAKI-LAKI' || s === 'LAKI_LAKI' || s === 'L') return 'PRIA';
-  if (s === 'WANITA' || s === 'PEREMPUAN' || s === 'P') return 'WANITA';
-  if (s === 'UNISEX' || s === 'U') return 'UNISEX';
-  return null;
-}
-
 export function normalizeKriteria(v) {
   const s = v.trim().toUpperCase();
   return PRODUCT_CRITERIA_VALUES.includes(s) ? s : null;
@@ -93,9 +83,6 @@ export function validateProductImportRow(row) {
   const kategori = (row.kategori ?? '').trim();
   if (!kategori) messages.push('kategori wajib diisi.');
   else if (kategori.length > 60) messages.push('kategori maksimal 60 karakter.');
-
-  const genderTag = normalizeGenderTag(row.tag_gender ?? '');
-  if (!genderTag) messages.push('tag_gender harus PRIA/WANITA/UNISEX.');
 
   const hargaNormal = parseIntStrict(row.harga_normal ?? '');
   if (hargaNormal === null || hargaNormal <= 0)
@@ -140,7 +127,6 @@ export function validateProductImportRow(row) {
 
   if (
     messages.length > 0 ||
-    !genderTag ||
     hargaNormal === null ||
     rating === null ||
     jumlahTerjual === null ||
@@ -157,7 +143,6 @@ export function validateProductImportRow(row) {
       grup,
       nama,
       kategori,
-      genderTag,
       hargaNormal,
       hargaDiskon,
       rating,
@@ -170,4 +155,5 @@ export function validateProductImportRow(row) {
   };
 }
 
-export { GENDER_TAG_VALUES };
+/** Kolom lama yang sudah tidak dipakai (PRD v1.7); bila ada di file, diabaikan dengan peringatan. */
+export const PRODUCT_IMPORT_OBSOLETE_HEADERS = ['tag_gender'];

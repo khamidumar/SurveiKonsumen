@@ -19,7 +19,6 @@ function toOrderItem(row) {
     grup: String(s.grup ?? ''),
     nama: String(s.nama ?? ''),
     kategori: String(s.kategori ?? ''),
-    genderTag: s.genderTag ?? 'UNISEX',
     kriteria: s.kriteria ?? 'LAINNYA',
     hargaNormal: s.hargaNormal,
     hargaFinal,

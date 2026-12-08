@@ -55,8 +55,9 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
-      minHeight: { touch: '44px' },
-      minWidth: { touch: '44px' },
+      // rem agar ikut skala admin desktop (33 px); di root 16 px tetap 44 px.
+      minHeight: { touch: '2.75rem' },
+      minWidth: { touch: '2.75rem' },
       transitionDuration: { DEFAULT: '200ms' },
     },
   },

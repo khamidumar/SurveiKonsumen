@@ -34,7 +34,8 @@ const surveyOpen = computed(() => status.value?.surveyOpen ?? true);
         <ClipboardList class="mb-3 size-6 text-primary" aria-hidden="true" />
         <h2 class="font-semibold">Data diri &amp; survei</h2>
         <p class="mt-1 text-sm text-muted-foreground">
-          Cukup nama, tanggal lahir, dan jenis kelamin. Tanpa akun.
+          Cukup nama, tanggal lahir, rentang pendapatan, dan satu pertanyaan soal PayLater. Tanpa
+          akun.
         </p>
       </div>
       <div class="rounded-2xl border bg-card p-5 shadow-sm">

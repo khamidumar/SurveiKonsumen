@@ -32,7 +32,6 @@ function productRows(prefix) {
     grup: 'G1',
     nama: `Produk Uji ${i + 1}`,
     kategori: 'Fashion',
-    tag_gender: 'UNISEX',
     harga_normal: 100000,
     rating: 4.5,
     jumlah_terjual: 10,
@@ -40,7 +39,7 @@ function productRows(prefix) {
     aktif: 'ya',
   }));
   rows[4].harga_diskon = 200000;
-  rows[11].tag_gender = 'ALIEN';
+  rows[11].tipe_kriteria = 'ALIEN';
   rows[24].rating = 9;
   return rows;
 }
@@ -75,7 +74,7 @@ test.describe('Admin: produk & impor', () => {
       await page.setViewportSize(vp);
       await page.goto('/admin/produk');
       await expect(page.getByRole('heading', { name: 'Manajemen Produk' })).toBeVisible();
-      await expect(page.getByText('Per gender tag')).toBeVisible();
+      await expect(page.getByText('Aktif, tampil di katalog semua responden')).toBeVisible();
 
       await page.getByRole('button', { name: 'Tambah produk' }).click();
       await page.getByLabel('Kode produk').fill(kode);
@@ -174,9 +173,9 @@ test.describe('Admin: produk & impor', () => {
       const kode = `E2EFOTO${vp.tag}`;
       await withTestDb((db) =>
         db.query(
-          `INSERT INTO products (kode, grup, nama, kategori, gender_tag, harga_normal, rating,
+          `INSERT INTO products (kode, grup, nama, kategori, harga_normal, rating,
              jumlah_terjual, kriteria)
-           VALUES ($1, 'G', 'Produk Foto Uji', 'K', 'UNISEX', 1000, 4.5, 0, 'HARGA_NORMAL')`,
+           VALUES ($1, 'G', 'Produk Foto Uji', 'K', 1000, 4.5, 0, 'HARGA_NORMAL')`,
           [kode],
         ),
       );

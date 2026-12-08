@@ -1,7 +1,7 @@
 # AGENTS.md — Panduan Kerja AI Agent
 
 Dokumen ini dibaca otomatis oleh AI coding agent (OpenCode, Codex, dan sejenisnya) di setiap sesi.
-Sumber kebenaran produk adalah **`PRD.md` (v1.6)**. Dokumen ini hanya mengatur **cara bekerja**.
+Sumber kebenaran produk adalah **`PRD.md` (v1.12)**. Dokumen ini hanya mengatur **cara bekerja**.
 
 > **Prioritas aturan:** instruksi eksplisit dari pemilik repo di sesi berjalan > `AGENTS.md` > `PRD.md` > kebiasaan umum.
 > Jika `AGENTS.md` dan `PRD.md` bertentangan soal perilaku produk, **`PRD.md` menang**. Soal cara kerja, **`AGENTS.md` menang**.
@@ -12,9 +12,9 @@ Sumber kebenaran produk adalah **`PRD.md` (v1.6)**. Dokumen ini hanya mengatur *
 
 Web app survei konsumen untuk penelitian perilaku belanja marketplace.
 
-**Alur responden (tanpa login):** data diri → survei Likert 1–6 → simulasi belanja dengan saldo dummy → struk.
+**Alur responden (tanpa login):** data diri (nama, tanggal lahir, pendapatan, PayLater) → survei Likert 1–6 → simulasi belanja dengan saldo dummy → struk.
 **Alur admin (`/admin`):** pengaturan, CRUD soal, CRUD produk + impor Excel, daftar responden, ekspor Excel 8 sheet.
-**Inti penelitian:** katalog produk berbeda per gender (rasio 70:30 yang bisa diatur) dan setiap produk punya `kriteria` serta `grup` untuk dianalisis.
+**Inti penelitian:** semua responden melihat katalog yang sama (semua produk aktif) dengan urutan acak ber-seed per responden; setiap produk punya `kriteria` serta `grup` untuk dianalisis. Data diri: nama, tanggal lahir, rentang pendapatan, pengalaman PayLater (gender dihapus sejak PRD v1.7).
 
 **Stack final (jangan diganti tanpa alasan tertulis):**
 JavaScript (ES Modules, Node 22+, tanpa TypeScript) · pnpm workspace (`backend/`, `frontend/`, `shared/`) · Express 5 · PostgreSQL 16+ lewat `pg` tanpa ORM · Vue 3 + Vite · Vue Router 4 · Pinia · TanStack Vue Query · Tailwind 3.4 · shadcn-vue (Reka UI, mode JS) · vue-sonner · @lucide/vue · Zod · exceljs · Vitest + Supertest · Playwright.
@@ -36,11 +36,13 @@ Gunakan **pnpm**. Jangan pakai npm/yarn.
 | Reset database dev (hanya `survei_v2`/`survei_v2_test`) | `pnpm db:reset`     |
 | Data demo dev (12 responden `[DEMO]`)                   | `pnpm db:seed:demo` |
 | Jalankan dev server                                     | `pnpm dev`          |
+| Dev server terbuka ke Wi-Fi (coba dari HP)              | `pnpm dev:lan`      |
 | Lint                                                    | `pnpm lint`         |
 | Unit & integrasi                                        | `pnpm test`         |
 | E2E                                                     | `pnpm test:e2e`     |
 | Format                                                  | `pnpm format`       |
 | Build produksi                                          | `pnpm build`        |
+| Uji beban (500 responden, DB uji)                       | `pnpm loadtest`     |
 
 **Gerbang kualitas sebelum menyatakan pekerjaan selesai (wajib hijau semua):**
 
@@ -92,7 +94,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 6. **Snapshot, bukan referensi:** saldo awal, data katalog (`ProductDisplay.snapshot`), dan item order (`OrderItem`) membekukan nilai saat itu. Perubahan admin sesudahnya tidak boleh mengubah data historis.
 7. **Katalog deterministik:** seed sama + data sama = katalog dan urutan sama. Katalog disimpan pada kunjungan pertama dan tidak dibuat ulang.
 8. **Data penelitian tidak dihapus permanen** kecuali lewat fitur "Hapus data uji coba" (konfirmasi `HAPUS` + password admin + audit log). Soal dan produk memakai **soft delete**. Soal yang sudah berjawaban dan diubah teksnya membuat **versi baru**.
-9. **Skala Likert = integer 1–6.** Data mentah tidak pernah dibalik di ekspor (reverse-coded hanya penanda).
+9. **Nilai jawaban = integer 1–6:** Likert = skala, pilihan ganda = nomor opsi (A = 1 … F = 6). Isian opsi "lain" disimpan terpisah (`other_text`). Data mentah tidak pernah dibalik di ekspor (reverse-coded hanya penanda).
 10. **Status responden menentukan akses.** Setiap endpoint dan halaman responden memvalidasi status (`SURVEYING` / `SHOPPING` / `COMPLETED`) di server.
 11. **Ekspor wajib aman formula injection:** sel teks berawalan `=`, `+`, `-`, `@`, tab, atau CR diberi awalan `'`.
 
@@ -151,6 +153,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 - Gunakan komponen shadcn-vue (`frontend/src/components/ui/`) dan token tema; jangan menulis warna/ukuran acak di banyak tempat. Ubah hanya kelas/varian komponen, bukan struktur Reka UI (atribut aksesibilitas).
 - Tangani tiga keadaan di setiap layar data: **loading, kosong, error**.
 - **Setiap tugas UI wajib diverifikasi pada 360 px dan 1280 px (tes e2e viewport); tugas tidak boleh dicentang sebelum lulus.**
+- **Setiap tugas UI/UX wajib memuat skill `antislop` (`.claude/skills/`) beserta `antislop-ui`, `antislop-layoutmobile`, dan `antislop-human` sebelum menulis atau mengubah komponen; `antislop-copywriting` untuk teks antarmuka.** Arah desain sudah ditetapkan: token tema yang ada (admin RetroWave, responden terang). Skill ini filter, bukan pengganti aturan di dokumen ini; bila bertentangan, `AGENTS.md` menang.
 
 ---
 
@@ -242,7 +245,7 @@ Sebuah milestone dianggap selesai hanya jika **semua** terpenuhi:
 | Aturan bisnis                | `PRD.md` §7                                                     |
 | Model data (SQL)             | `PRD.md` §8, `backend/db/migrations/`                           |
 | Spesifikasi API & kode error | `PRD.md` §9 dan Lampiran B                                      |
-| Algoritma katalog 70:30      | `PRD.md` §10                                                    |
+| Algoritma katalog seragam    | `PRD.md` §10                                                    |
 | Format ekspor 8 sheet        | `PRD.md` §11                                                    |
 | Keamanan & NFR               | `PRD.md` §13                                                    |
 | Struktur proyek & env        | `PRD.md` §14, `docs/PLAN-REBUILD-EXPRESS-VUE-POSTGRES.md` §2–§5 |
@@ -254,4 +257,4 @@ Sebuah milestone dianggap selesai hanya jika **semua** terpenuhi:
 
 ### Prompt Awal yang Disarankan
 
-> Baca `AGENTS.md`, `PRD.md` (v1.6), dan `docs/PLAN-REBUILD-EXPRESS-VUE-POSTGRES.md` sepenuhnya. Kerjakan milestone berurutan. Di akhir tiap milestone jalankan `pnpm lint && pnpm test` (ditambah `pnpm test:e2e` mulai R4), laporkan hasilnya, catat keputusan di `docs/DECISIONS.md`, lalu lanjut. Jangan menambah fitur di luar PRD.
+> Baca `AGENTS.md`, `PRD.md` (v1.7), dan `docs/PLAN-REBUILD-EXPRESS-VUE-POSTGRES.md` sepenuhnya. Kerjakan milestone berurutan. Di akhir tiap milestone jalankan `pnpm lint && pnpm test` (ditambah `pnpm test:e2e` mulai R4), laporkan hasilnya, catat keputusan di `docs/DECISIONS.md`, lalu lanjut. Jangan menambah fitur di luar PRD.

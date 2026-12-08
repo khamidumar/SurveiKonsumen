@@ -1,42 +1,52 @@
 import { createHash } from 'node:crypto';
 
+import { INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
+
 /**
  * Data demo dev: 12 responden sintetis dengan keadaan beragam (selesai, drop-off, duplikat,
  * gagal atensi) dan teks berbahaya (`= + - @ tab CR` di awal nama/snapshot/meta) untuk
  * menguji ekspor. Responden demo dikenali dari kode lanjut `DEMO…` (huruf O tidak ada di
  * alfabet kode asli) dan akhiran nama `[DEMO]`.
  */
+/** Jawab semua soal aktif (responden yang sudah menyelesaikan survei). */
+export const ALL_ANSWERS = Number.POSITIVE_INFINITY;
+
 export const DEMO_SUFFIX = '[DEMO]';
 export const DEMO_CODE_PREFIX = 'DEMO';
 export const RESUME_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SALDO = 500_000;
 
+/** Pendapatan & PayLater bervariasi per indeks (semua kode muncul di 12 responden demo). */
+export function demoProfile(i) {
+  return {
+    pendapatan: INCOME_RANGE_VALUES[i % INCOME_RANGE_VALUES.length],
+    paylater: PAYLATER_VALUES[(i * 5) % PAYLATER_VALUES.length],
+  };
+}
+
 const C = (p, q) => ({ productIndex: p, qty: q });
 export const DEMO_SPECS = [
   {
-    key: 'Selesai Pria',
-    gender: 'LAKI_LAKI',
+    key: 'Selesai Satu',
     status: 'COMPLETED',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 5,
     cart: [C(0, 1), C(1, 2)],
     attention: true,
   },
   {
-    key: 'Selesai Wanita',
-    gender: 'PEREMPUAN',
+    key: 'Selesai Dua',
     status: 'COMPLETED',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 5,
     cart: [C(2, 1)],
     attention: true,
   },
   {
     key: 'Selesai Duplikat',
-    gender: 'LAKI_LAKI',
     status: 'COMPLETED',
     dup: true,
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 4,
     cart: [C(3, 2)],
     attention: true,
@@ -44,55 +54,49 @@ export const DEMO_SPECS = [
   },
   {
     key: 'Selesai Gagal Atensi',
-    gender: 'PEREMPUAN',
     status: 'COMPLETED',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 4,
     cart: [C(4, 1)],
     attention: false,
   },
   {
     key: 'Selesai Sama Dengan',
-    gender: 'LAKI_LAKI',
     status: 'COMPLETED',
     token: '=',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 4,
     cart: [C(0, 1)],
     attention: true,
   },
   {
     key: 'Selesai Plus',
-    gender: 'PEREMPUAN',
     status: 'COMPLETED',
     token: '+',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 3,
     cart: [C(1, 1)],
     attention: true,
   },
   {
     key: 'Belanja Dropoff',
-    gender: 'PEREMPUAN',
     status: 'SHOPPING',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 5,
     cart: [C(2, 1), C(5, 3)],
     attention: true,
   },
   {
     key: 'Belanja Minus',
-    gender: 'LAKI_LAKI',
     status: 'SHOPPING',
     token: '-',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 3,
     cart: [C(3, 1)],
     attention: true,
   },
   {
     key: 'Survei Dropoff',
-    gender: 'PEREMPUAN',
     status: 'SURVEYING',
     answers: 4,
     displays: 0,
@@ -100,7 +104,6 @@ export const DEMO_SPECS = [
   },
   {
     key: 'Survei At',
-    gender: 'LAKI_LAKI',
     status: 'SURVEYING',
     token: '@',
     answers: 2,
@@ -109,7 +112,6 @@ export const DEMO_SPECS = [
   },
   {
     key: 'Registrasi Tab',
-    gender: 'PEREMPUAN',
     status: 'REGISTERED',
     token: '\t',
     answers: 0,
@@ -118,10 +120,9 @@ export const DEMO_SPECS = [
   },
   {
     key: 'Belanja CR',
-    gender: 'LAKI_LAKI',
     status: 'SHOPPING',
     token: '\r',
-    answers: 10,
+    answers: ALL_ANSWERS,
     displays: 2,
     cart: [C(6, 1)],
     attention: true,
@@ -158,7 +159,6 @@ export function snapshotOf(p, token) {
     grup: token ? `${token}Grup ${p.grup}` : p.grup,
     nama: token ? `${token}Produk ${p.nama}` : p.nama,
     kategori: p.kategori,
-    genderTag: p.gender_tag,
     hargaNormal: p.harga_normal,
     hargaDiskon: p.harga_diskon,
     rating: Number(p.rating),

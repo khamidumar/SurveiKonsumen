@@ -13,6 +13,8 @@ export const REDACT_PATHS = [
   '*.newPassword',
   '*.nama',
   '*.tanggalLahir',
+  '*.pendapatan',
+  '*.paylater',
   '*.token',
   '*.resumeCode',
 ];

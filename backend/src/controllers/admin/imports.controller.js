@@ -1,6 +1,7 @@
 import { productTemplateBuffer, questionTemplateBuffer } from '../../lib/excel/templates.js';
 import * as photos from '../../services/product-photo-import.service.js';
 import * as productImport from '../../services/product-import.service.js';
+import * as questionImages from '../../services/question-image-import.service.js';
 import * as questionImport from '../../services/question-import.service.js';
 
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -47,10 +48,26 @@ export async function commitPhotos(req, res) {
   res.json(await photos.commitPhotoImport(req.admin, req.valid.body));
 }
 
-export async function photoFile(req, res) {
+async function sendPreviewFile(req, res, kind) {
   const token = typeof req.query.token === 'string' ? req.query.token : '';
   const name = typeof req.query.name === 'string' ? req.query.name : '';
-  const { buffer, mime } = await photos.readPreviewFile(req.admin, token, name);
+  const { buffer, mime } = await photos.readPreviewFile(req.admin, token, name, kind);
   res.set({ 'Content-Type': mime, 'Cache-Control': 'no-store' });
   res.send(buffer);
+}
+
+export function photoFile(req, res) {
+  return sendPreviewFile(req, res, 'product-photos');
+}
+
+export async function previewQuestionImages(req, res) {
+  res.json(await questionImages.previewQuestionImages(req.admin, req.files));
+}
+
+export async function commitQuestionImages(req, res) {
+  res.json(await questionImages.commitQuestionImages(req.admin, req.valid.body));
+}
+
+export function questionImageFile(req, res) {
+  return sendPreviewFile(req, res, questionImages.QUESTION_IMAGE_KIND);
 }

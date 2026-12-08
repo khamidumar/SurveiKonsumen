@@ -61,7 +61,6 @@ export function toClientProduct(productId, position, s) {
     grup: String(s.grup ?? ''),
     nama: String(s.nama ?? ''),
     kategori: String(s.kategori ?? ''),
-    genderTag: s.genderTag ?? 'UNISEX',
     hargaNormal: s.hargaNormal,
     hargaDiskon,
     hargaEfektif: effectivePrice({ hargaNormal: s.hargaNormal, hargaDiskon }),

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch-path=src --watch-path=../shared/src src/server.js",
+    "dev:lan": "pnpm run dev",
     "start": "node src/server.js",
     "test": "vitest run"
   },

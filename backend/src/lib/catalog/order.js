@@ -1,5 +1,10 @@
 import { shuffleWithSeed } from '../prng.js';
-import { compareStrings } from './pick.js';
+
+/** Urutan string berdasarkan code unit: sama di semua mesin (tidak bergantung locale/ICU). */
+export function compareStrings(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 
 const grupAt = (arr, i) => arr[i]?.product.grup;
 
@@ -45,15 +50,18 @@ function fixAdjacencyPass(arr) {
 }
 
 /**
- * PRD §10 langkah 4: acak (seed responden) atau urut `id`. Varian satu grup tidak dibiarkan
- * bersebelahan bila ada lebih dari satu grup.
+ * PRD §10: acak dengan seed responden, atau urut `kode` (lalu `id`) bila acak dimatikan.
+ * Varian satu grup tidak dibiarkan bersebelahan bila ada lebih dari satu grup.
  */
 export function orderForDisplay(items, seed, randomizeCatalogOrder) {
   if (items.length <= 1) return items;
-  if (!randomizeCatalogOrder) {
-    return [...items].sort((a, b) => compareStrings(a.product.id, b.product.id));
-  }
-  const arr = shuffleWithSeed(items, seed + 7001);
+  // Urutan kanonik dulu: hasil tidak bergantung pada urutan baris dari database.
+  const canonical = [...items].sort(
+    (a, b) =>
+      compareStrings(a.product.kode, b.product.kode) || compareStrings(a.product.id, b.product.id),
+  );
+  if (!randomizeCatalogOrder) return canonical;
+  const arr = shuffleWithSeed(canonical, seed + 7001);
   if (new Set(items.map((i) => i.product.grup)).size <= 1) return arr;
 
   const maxPasses = arr.length * arr.length;

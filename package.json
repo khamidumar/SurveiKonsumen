@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @survei/backend --filter @survei/frontend dev",
+    "dev:lan": "pnpm --parallel --filter @survei/backend --filter @survei/frontend dev:lan",
     "build": "pnpm --filter @survei/frontend build",
     "start": "node backend/src/server.js",
     "lint": "eslint .",
@@ -19,7 +20,9 @@
     "db:migrate": "node backend/db/migrate.js",
     "db:reset": "node backend/db/reset.js",
     "db:seed": "node backend/db/seed.js",
-    "db:seed:demo": "node backend/db/seed-demo.js --yes"
+    "db:seed:demo": "node backend/db/seed-demo.js --yes",
+    "instrumen:docs": "node backend/db/build-instrument-docs.js",
+    "loadtest": "node scripts/loadtest.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

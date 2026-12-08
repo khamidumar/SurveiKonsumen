@@ -1,3 +1,4 @@
+import { questionContentChanged } from '@survei/shared/question-version.js';
 import {
   QUESTION_IMPORT_REQUIRED_HEADERS,
   validateQuestionImportRow,
@@ -43,11 +44,11 @@ function validateRows(rows) {
   return { validRows, rowErrors };
 }
 
-/** new / update / version_bump (soal berjawaban yang teks atau penandanya berubah). */
+/** new / update / version_bump (soal berjawaban yang isi atau penandanya berubah). */
 function actionFor(row, existing) {
   if (!existing) return 'new';
   const changed =
-    existing.text !== row.text ||
+    questionContentChanged(existing, row) ||
     existing.isReverseCoded !== row.isReverseCoded ||
     existing.isAttentionCheck !== row.isAttentionCheck ||
     (existing.expectedValue ?? null) !== (row.expectedValue ?? null);
@@ -133,6 +134,10 @@ export function nextAutoCode(allCodes, taken) {
 }
 
 const fieldsOf = (item) => ({
+  type: item.type,
+  section: item.section,
+  options: item.options,
+  otherOption: item.otherOption,
   text: item.text,
   labels: item.labels ?? null,
   isActive: item.isActive,
@@ -162,6 +167,8 @@ async function applyItems(client, items) {
         version: existing.version + 1,
         order: item.order <= maxOrder ? existing.order : nextOrder++,
         ...fieldsOf(item),
+        imageUrl: existing.imageUrl,
+        imageAlt: existing.imageAlt,
       });
       counts.versionedCount += 1;
     } else if (item.action === 'update' && existing) {

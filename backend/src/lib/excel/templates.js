@@ -4,10 +4,11 @@ import { QUESTION_IMPORT_HEADERS } from '@survei/shared/validators/question-impo
 import ExcelJS from 'exceljs';
 
 function buildTemplate({ sheetName, headers, example, guideWidth, guideRows }) {
+  const examples = Array.isArray(example) ? example : [example];
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(sheetName);
   ws.columns = headers.map((h) => ({ header: h, key: h, width: Math.max(14, h.length + 2) }));
-  ws.addRow(example);
+  for (const row of examples) ws.addRow(row);
   ws.getRow(1).font = { bold: true };
   ws.views = [{ state: 'frozen', ySplit: 1 }];
 
@@ -28,10 +29,9 @@ export function productTemplateBuffer() {
     headers: PRODUCT_IMPORT_HEADERS,
     example: {
       kode_produk: 'PRD-001',
-      grup: 'Kamera',
-      nama: 'Contoh Produk Kamera',
-      kategori: 'Elektronik',
-      tag_gender: 'UNISEX',
+      grup: 'KAMPAS-REM',
+      nama: 'Contoh Kampas Rem Depan',
+      kategori: 'Pengereman',
       harga_normal: 150000,
       harga_diskon: 120000,
       rating: 4.5,
@@ -47,7 +47,6 @@ export function productTemplateBuffer() {
       ['grup', 'Ya', 'Nama grup produk (untuk analisis produk-sama-beda-penawaran).'],
       ['nama', 'Ya', 'Nama produk.'],
       ['kategori', 'Ya', 'Kategori produk.'],
-      ['tag_gender', 'Ya', 'PRIA / WANITA / UNISEX (case-insensitive).'],
       ['harga_normal', 'Ya', 'Bilangan bulat Rupiah > 0 (tanpa titik/koma).'],
       [
         'harga_diskon',
@@ -72,20 +71,38 @@ export function questionTemplateBuffer() {
   return buildTemplate({
     sheetName: 'Soal',
     headers: QUESTION_IMPORT_HEADERS,
-    example: {
-      kode_soal: 'Q01',
-      teks_soal: 'Saya mempertimbangkan harga sebelum membeli.',
-      label_1: 'Sangat tidak setuju',
-      label_2: 'Tidak setuju',
-      label_3: 'Agak tidak setuju',
-      label_4: 'Agak setuju',
-      label_5: 'Setuju',
-      label_6: 'Sangat setuju',
-      reverse_coded: 'tidak',
-      attention_check: 'tidak',
-      nilai_diharapkan: '',
-      aktif: 'ya',
-    },
+    example: [
+      {
+        kode_soal: 'Q01',
+        jenis: 'likert',
+        bagian: 'Bagian A: Persepsi Produk dan Harga',
+        teks_soal: 'Saya mempertimbangkan harga sebelum membeli.',
+        label_1: 'Sangat tidak setuju',
+        label_2: 'Tidak setuju',
+        label_3: 'Agak tidak setuju',
+        label_4: 'Agak setuju',
+        label_5: 'Setuju',
+        label_6: 'Sangat setuju',
+        reverse_coded: 'tidak',
+        attention_check: 'tidak',
+        nilai_diharapkan: '',
+        aktif: 'ya',
+      },
+      {
+        kode_soal: 'Q02',
+        jenis: 'pilihan',
+        bagian: 'Bagian A: Persepsi Produk dan Harga',
+        teks_soal: 'Apa yang paling Anda perhatikan saat melihat harga?',
+        reverse_coded: 'tidak',
+        attention_check: 'tidak',
+        aktif: 'ya',
+        opsi_a: 'Harga setelah diskon',
+        opsi_b: 'Besarnya potongan',
+        opsi_c: 'Ongkos kirim',
+        opsi_d: 'Lainnya',
+        opsi_lain: 'D',
+      },
+    ],
     guideWidth: 90,
     guideRows: [
       [
@@ -93,16 +110,32 @@ export function questionTemplateBuffer() {
         'Tidak',
         'Opsional. Jika kosong, sistem memberi kode otomatis berikutnya. Jika terisi dan kode sudah ada: update/versi baru.',
       ],
-      ['teks_soal', 'Ya', 'Teks pernyataan soal (maks 500 karakter).'],
-      ['label_1..label_6', 'Tidak', 'Label skala 1-6 (opsional).'],
-      ['reverse_coded', 'Tidak', 'ya/tidak (default tidak).'],
-      ['attention_check', 'Tidak', 'ya/tidak (default tidak).'],
+      ['jenis', 'Tidak', 'likert/pilihan (default likert).'],
+      [
+        'bagian',
+        'Tidak',
+        'Judul bagian (maks 100 karakter). Soal berurutan dengan bagian sama tampil sebagai satu kelompok halaman.',
+      ],
+      ['teks_soal', 'Ya', 'Teks pernyataan/pertanyaan soal (maks 500 karakter).'],
+      ['label_1..label_6', 'Tidak', 'Label skala 1-6 untuk soal likert (opsional).'],
+      [
+        'opsi_a..opsi_f',
+        'Kondisional',
+        'Wajib untuk jenis pilihan: minimal 2 opsi, diisi berurutan mulai opsi_a (maks 200 karakter).',
+      ],
+      [
+        'opsi_lain',
+        'Tidak',
+        'Huruf opsi "lainnya" (A-F). Responden yang memilihnya wajib mengisi teks (maks 200 karakter).',
+      ],
+      ['reverse_coded', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
+      ['attention_check', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
       ['nilai_diharapkan', 'Kondisional', 'Wajib integer 1-6 bila attention_check=ya.'],
       ['aktif', 'Tidak', 'ya/tidak (default ya).'],
       [
         'catatan',
         '-',
-        'Urutan soal mengikuti urutan baris file. Soal baru ditambah di akhir. Soal yang tidak ada di file TIDAK dihapus/dinonaktifkan. Jika teks soal berjawaban berubah, dibuat versi baru (jawaban lama aman).',
+        'Urutan soal mengikuti urutan baris file. Soal baru ditambah di akhir. Soal yang tidak ada di file TIDAK dihapus/dinonaktifkan. Jika teks, jenis, atau opsi soal berjawaban berubah, dibuat versi baru (jawaban lama aman).',
       ],
     ],
   });

@@ -19,22 +19,24 @@ const groupBy = (rows, key) => {
 
 /**
  * Kolom `Soal_<kode>`: kode soal yang punya jawaban dari responden asli, urut posisi
- * terendah lalu kode (satu kolom per kode walau ada beberapa versi).
+ * terendah lalu kode (satu kolom per kode walau ada beberapa versi). `hasOther` = salah satu
+ * versinya punya opsi "lain" (kolom tambahan `Soal_<kode>_Lain`).
  */
 export async function listAnsweredQuestionCodes(db) {
   const { rows } = await db.query(
-    `SELECT q.code FROM questions q
+    `SELECT q.code, bool_or(q.other_option IS NOT NULL) AS has_other FROM questions q
       WHERE EXISTS (SELECT 1 FROM answers a JOIN respondents r ON r.id = a.respondent_id
                      WHERE a.question_id = q.id AND r.${REAL_RESPONDENT})
       GROUP BY q.code
       ORDER BY min(q.sort_order), q.code`,
   );
-  return rows.map((r) => r.code);
+  return rows.map((r) => ({ code: r.code, hasOther: r.has_other }));
 }
 
 export async function listRespondentBatch(db, scope, afterSeq, limit) {
   const { rows } = await db.query(
-    `SELECT r.id, r.seq, r.nama, r.tanggal_lahir, r.usia, r.gender, r.status, r.started_at,
+    `SELECT r.id, r.seq, r.nama, r.tanggal_lahir, r.usia, r.pendapatan, r.paylater, r.status,
+            r.started_at,
             r.survey_started_at, r.survey_done_at, r.shopping_start_at, r.finished_at,
             r.attention_passed, r.dup_flag
        FROM respondents r
@@ -53,12 +55,13 @@ export async function loadBatchDetails(db, respondentIds) {
   const results = [];
   for (const [text, values] of [
     [
-      `SELECT a.respondent_id, q.code, a.value FROM answers a JOIN questions q ON q.id = a.question_id
+      `SELECT a.respondent_id, q.code, q.type, a.value, a.other_text
+         FROM answers a JOIN questions q ON q.id = a.question_id
         WHERE a.respondent_id = ANY($1::uuid[]) ORDER BY a.answered_at ASC`,
       [respondentIds],
     ],
     [
-      `SELECT respondent_id, product_id, position, is_dominant, snapshot FROM product_displays
+      `SELECT respondent_id, product_id, position, snapshot FROM product_displays
         WHERE respondent_id = ANY($1::uuid[]) ORDER BY position ASC`,
       [respondentIds],
     ],
@@ -75,7 +78,7 @@ export async function loadBatchDetails(db, respondentIds) {
       [respondentIds],
     ],
     [
-      `SELECT o.respondent_id, i.product_id, i.kode, i.grup, i.nama, i.kategori, i.gender_tag,
+      `SELECT o.respondent_id, i.product_id, i.kode, i.grup, i.nama, i.kategori,
               i.kriteria, i.harga_normal, i.harga_final, i.qty, i.subtotal, i.add_seq
          FROM order_items i JOIN orders o ON o.id = i.order_id
         WHERE o.respondent_id = ANY($1::uuid[]) ORDER BY i.add_seq ASC`,
@@ -131,8 +134,8 @@ export async function listEventBatch(db, scope, cursor, limit) {
 
 export async function listQuestionDictionary(db) {
   const { rows } = await db.query(
-    `SELECT code, version, text, labels, is_reverse_coded, is_attention_check, expected_value,
-            is_active
+    `SELECT code, version, type, section, text, labels, options, other_option,
+            is_reverse_coded, is_attention_check, expected_value, is_active, image_url, image_alt
        FROM questions ORDER BY code ASC, version ASC`,
   );
   return rows.map(camelRow);
@@ -140,7 +143,7 @@ export async function listQuestionDictionary(db) {
 
 export async function listProductDictionary(db) {
   const { rows } = await db.query(
-    `SELECT kode, grup, nama, kategori, gender_tag, kriteria, harga_normal, harga_diskon, rating,
+    `SELECT kode, grup, nama, kategori, kriteria, harga_normal, harga_diskon, rating,
             jumlah_terjual, is_active
        FROM products ORDER BY kode ASC`,
   );

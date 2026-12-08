@@ -1,6 +1,9 @@
+import { questionContentChanged } from '@survei/shared/question-version.js';
+
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
 import { apiError } from '../lib/api-error.js';
+import { deleteUploadFile, processAndStoreImage } from '../lib/storage/image.js';
 import * as questions from '../repositories/question.repo.js';
 import * as respondents from '../repositories/respondent.repo.js';
 import { createAuditLog } from './audit.service.js';
@@ -9,6 +12,10 @@ const toAdminRow = (q) => ({
   id: q.id,
   code: q.code,
   version: q.version,
+  type: q.type,
+  section: q.section,
+  options: q.options,
+  otherOption: q.otherOption,
   text: q.text,
   order: q.order,
   labels: q.labels,
@@ -16,20 +23,28 @@ const toAdminRow = (q) => ({
   isReverseCoded: q.isReverseCoded,
   isAttentionCheck: q.isAttentionCheck,
   expectedValue: q.expectedValue,
+  imageUrl: q.imageUrl,
+  imageAlt: q.imageAlt,
   answerCount: q.answerCount,
   createdAt: q.createdAt,
 });
 
-/** expectedValue hanya bermakna untuk attention check. */
+/** expectedValue hanya bermakna untuk attention check; opsi hanya untuk pilihan ganda. */
 function fieldsFrom(data) {
+  const isChoice = data.type === 'CHOICE';
   return {
+    type: isChoice ? 'CHOICE' : 'LIKERT',
+    section: data.section ?? null,
+    options: isChoice ? data.options : null,
+    otherOption: isChoice ? (data.otherOption ?? null) : null,
     text: data.text,
     order: data.order,
-    labels: data.labels,
+    labels: isChoice ? null : data.labels,
     isActive: data.isActive,
     isReverseCoded: data.isReverseCoded,
     isAttentionCheck: data.isAttentionCheck,
     expectedValue: data.isAttentionCheck ? (data.expectedValue ?? null) : null,
+    imageAlt: data.imageAlt,
   };
 }
 
@@ -68,7 +83,7 @@ export async function createQuestion(admin, data) {
 }
 
 /**
- * FR-A-12: soal berjawaban yang teksnya berubah → versi baru (versi lama non-current &
+ * FR-A-12: soal berjawaban yang teks/jenis/opsinya berubah → versi baru (versi lama non-current &
  * nonaktif untuk jawaban historis). Selain itu diperbarui di tempat.
  */
 export async function updateQuestion(admin, id, data) {
@@ -78,17 +93,20 @@ export async function updateQuestion(admin, id, data) {
       throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
     }
     const hasAnswers = (await questions.countAnswers(client, existing.id)) > 0;
-    if (hasAnswers && existing.text !== data.text) {
+    const fields = fieldsFrom(data);
+    if (hasAnswers && questionContentChanged(existing, fields)) {
       await questions.retireVersion(client, existing.id);
       const created = await questions.insertQuestion(client, {
         code: existing.code,
         version: existing.version + 1,
-        ...fieldsFrom(data),
-        labels: data.labels ?? existing.labels,
+        ...fields,
+        labels: fields.type === 'CHOICE' ? null : (data.labels ?? existing.labels),
+        imageUrl: existing.imageUrl,
+        imageAlt: fields.imageAlt === undefined ? existing.imageAlt : fields.imageAlt,
       });
       return { existing, question: created, versioned: true };
     }
-    const updated = await questions.updateQuestion(client, existing.id, fieldsFrom(data));
+    const updated = await questions.updateQuestion(client, existing.id, fields);
     return { existing, question: updated, versioned: false };
   });
 
@@ -138,4 +156,85 @@ export async function reorderQuestions(admin, orderedIds) {
   });
   await createAuditLog(admin.email, 'ADMIN_REORDER_QUESTIONS', { orderedIds });
   return { ok: true };
+}
+
+/** Soal current yang belum dihapus, dikunci untuk perubahan gambar. */
+async function lockCurrent(client, id) {
+  const existing = await questions.findById(client, id, { forUpdate: true });
+  if (!existing || existing.deletedAt || !existing.isCurrent) {
+    throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  }
+  return existing;
+}
+
+/**
+ * Ganti/lepas gambar soal (`imageUrl` null = lepas). Gambar adalah bagian stimulus, jadi soal
+ * berjawaban mendapat versi baru (FR-A-12) dan versi lama tetap memegang gambarnya.
+ */
+export async function replaceQuestionImage(client, existing, imageUrl) {
+  if ((await questions.countAnswers(client, existing.id)) === 0) {
+    return { question: await questions.setImage(client, existing.id, imageUrl), versioned: false };
+  }
+  await questions.retireVersion(client, existing.id);
+  const created = await questions.insertQuestion(client, {
+    ...existing,
+    version: existing.version + 1,
+    imageUrl,
+    imageAlt: imageUrl ? existing.imageAlt : null,
+  });
+  return { question: created, versioned: true };
+}
+
+/** Hapus file lama bila tidak ada baris soal lain (versi mana pun) yang masih memakainya. */
+export async function deleteImageIfUnused(db, imageUrl) {
+  if (imageUrl && (await questions.countImageReferences(db, imageUrl)) === 0) {
+    await deleteUploadFile(imageUrl);
+  }
+}
+
+async function applyImage(admin, id, imageUrl, action) {
+  let result;
+  try {
+    result = await withTransaction(async (client) => {
+      const existing = await lockCurrent(client, id);
+      return {
+        previous: existing.imageUrl,
+        ...(await replaceQuestionImage(client, existing, imageUrl)),
+      };
+    });
+  } catch (error) {
+    if (imageUrl) await deleteUploadFile(imageUrl);
+    throw error;
+  }
+  await deleteImageIfUnused(getPool(), result.previous);
+  await createAuditLog(admin.email, action, {
+    questionId: result.question.id,
+    code: result.question.code,
+    version: result.question.version,
+    versioned: result.versioned,
+    imageUrl,
+  });
+  return { question: toAdminRow(result.question), versioned: result.versioned };
+}
+
+export async function uploadQuestionImage(admin, id, buffer) {
+  const stored = await processAndStoreImage(buffer);
+  if (!stored.ok) {
+    const error = apiError('VALIDATION_ERROR', stored.error.message);
+    if (stored.error.code === 'TOO_LARGE') error.status = 413;
+    throw error;
+  }
+  return applyImage(admin, id, stored.publicUrl, 'ADMIN_UPLOAD_QUESTION_IMAGE');
+}
+
+export async function removeQuestionImage(admin, id) {
+  return applyImage(admin, id, null, 'ADMIN_DELETE_QUESTION_IMAGE');
+}
+
+/** Dipanggil sebelum menerima upload agar file tidak diproses untuk soal yang tidak ada. */
+export async function assertQuestionExists(id) {
+  const existing = await questions.findById(getPool(), id);
+  if (!existing || existing.deletedAt || !existing.isCurrent) {
+    throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  }
 }

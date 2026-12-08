@@ -4,7 +4,13 @@ import { withTransaction } from '../../db/transaction.js';
 import { recordBehaviorEvent } from '../../services/behavior.service.js';
 import { api, ORIGIN } from '../helpers/app.js';
 import { clearRespondents, q } from '../helpers/db.js';
-import { restoreShopFixtures, setShopSettings, shopper, useShopFixtures } from '../helpers/shop.js';
+import {
+  insertLateProduct,
+  restoreShopFixtures,
+  setShopSettings,
+  shopper,
+  useShopFixtures,
+} from '../helpers/shop.js';
 
 const TS = '2026-12-07T10:00:00.000Z';
 const ev = (type, extra = {}) => ({ type, clientTs: TS, ...extra });
@@ -29,7 +35,7 @@ async function shopperWithCatalog() {
 beforeAll(useShopFixtures);
 beforeEach(async () => {
   await clearRespondents();
-  await setShopSettings({ catalogSize: 10, dominantRatio: 70, maxQtyPerProduct: 5 });
+  await setShopSettings({ maxQtyPerProduct: 5 });
 });
 afterAll(restoreShopFixtures);
 
@@ -126,18 +132,19 @@ describe('POST /api/events', () => {
     expect(missing.status).toBe(400);
     expect(missing.body.error.message).toBe('productId wajib untuk event tampilan produk.');
 
-    const { rows } = await q(
-      `SELECT id FROM products WHERE kode LIKE 'SHP%' AND id NOT IN
-         (SELECT product_id FROM product_displays WHERE respondent_id = $1) LIMIT 1`,
-      [s.id],
-    );
-    for (const id of [rows[0].id, 'bukan-uuid']) {
-      const res = await send(s, [
-        ev('PRODUCT_VIEW_OPEN', { productId }),
-        ev('PRODUCT_VIEW_OPEN', { productId: id }),
-      ]);
-      expect(res.status).toBe(422);
-      expect(res.body.error.code).toBe('PRODUCT_NOT_IN_CATALOG');
+    // Produk aktif yang dibuat setelah katalog dibekukan tetap di luar katalog responden ini.
+    const late = await insertLateProduct();
+    try {
+      for (const id of [late.id, 'bukan-uuid']) {
+        const res = await send(s, [
+          ev('PRODUCT_VIEW_OPEN', { productId }),
+          ev('PRODUCT_VIEW_OPEN', { productId: id }),
+        ]);
+        expect(res.status).toBe(422);
+        expect(res.body.error.code).toBe('PRODUCT_NOT_IN_CATALOG');
+      }
+    } finally {
+      await late.remove();
     }
     expect(await eventsOf(s.id)).toEqual([]);
   });

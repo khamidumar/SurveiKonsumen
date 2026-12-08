@@ -1,7 +1,7 @@
 <script setup>
 import { Button } from '@/components/ui/button';
 
-import { GENDER_TAGS, KRITERIA } from './product-form.js';
+import { KRITERIA } from './product-form.js';
 
 const form = defineModel({ type: Object, required: true });
 defineProps({
@@ -39,12 +39,6 @@ function onFile(event) {
       <label class="space-y-1 text-sm">
         <span class="font-medium">Kategori</span>
         <input v-model="form.kategori" :class="INPUT" />
-      </label>
-      <label class="space-y-1 text-sm">
-        <span class="font-medium">Tag gender</span>
-        <select v-model="form.genderTag" :class="INPUT">
-          <option v-for="g in GENDER_TAGS" :key="g" :value="g">{{ g }}</option>
-        </select>
       </label>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Harga normal (Rp)</span>

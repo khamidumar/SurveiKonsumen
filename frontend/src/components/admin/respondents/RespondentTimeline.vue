@@ -3,6 +3,7 @@ import { formatWibDateTime } from '@survei/shared/time.js';
 
 import DetailCard from './DetailCard.vue';
 import { EVENT_LABEL, metaText } from './respondent-format.js';
+import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 defineProps({ events: { type: Array, required: true } });
 </script>
@@ -10,7 +11,7 @@ defineProps({ events: { type: Array, required: true } });
 <template>
   <DetailCard :title="`Timeline perilaku (${events.length})`">
     <p v-if="events.length === 0" class="text-sm text-muted-foreground">Belum ada event.</p>
-    <div v-else class="overflow-x-auto">
+    <ScrollRegion v-else label="Tabel log perilaku">
       <table class="w-full min-w-[820px] text-sm">
         <thead class="bg-muted/40 text-left">
           <tr>
@@ -38,6 +39,6 @@ defineProps({ events: { type: Array, required: true } });
           </tr>
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   </DetailCard>
 </template>

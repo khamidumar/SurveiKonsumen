@@ -12,8 +12,6 @@ export const STATUS_CLASS = {
   COMPLETED: 'bg-success/15 text-success',
 };
 
-export const genderLabel = (g) => (g === 'LAKI_LAKI' ? 'Laki-laki' : 'Perempuan');
-
 export function durationLabel(minutes) {
   if (minutes === null || minutes === undefined) return '-';
   return `${minutes.toLocaleString('id-ID', { maximumFractionDigits: 2 })} menit`;
@@ -22,7 +20,6 @@ export function durationLabel(minutes) {
 export const emptyRespondentFilters = () => ({
   q: '',
   status: '',
-  gender: '',
   dateFrom: '',
   dateTo: '',
   sort: 'startedAt',
@@ -32,7 +29,7 @@ export const emptyRespondentFilters = () => ({
 /** Parameter query API: hanya filter yang terisi. */
 export function respondentQuery(filters, page, pageSize = 20) {
   const params = { sort: filters.sort, order: filters.order, page, pageSize };
-  for (const key of ['status', 'gender', 'dateFrom', 'dateTo']) {
+  for (const key of ['status', 'dateFrom', 'dateTo']) {
     if (filters[key]) params[key] = filters[key];
   }
   if (filters.q.trim()) params.q = filters.q.trim();

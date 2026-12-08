@@ -6,3 +6,10 @@ export const updateQuestion = (id, payload) => http.put(`/api/admin/questions/${
 export const deleteQuestion = (id) => http.delete(`/api/admin/questions/${id}`);
 export const reorderQuestions = (orderedIds) =>
   http.post('/api/admin/questions/reorder', { orderedIds });
+
+export function uploadQuestionImage(id, file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  return http.post(`/api/admin/questions/${id}/image`, fd);
+}
+export const removeQuestionImage = (id) => http.delete(`/api/admin/questions/${id}/image`);

@@ -197,9 +197,9 @@ export async function commitPhotoImport(admin, { importToken, overwriteExisting 
 
 const MIME_BY_EXT = { png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg' };
 
-/** Berkas pratinjau sementara milik token admin ini. */
-export async function readPreviewFile(admin, token, name) {
-  if (!getImportToken(token, 'product-photos', admin.userId)) {
+/** Berkas pratinjau sementara milik token admin ini (`kind` = jenis impor gambar). */
+export async function readPreviewFile(admin, token, name, kind = 'product-photos') {
+  if (!getImportToken(token, kind, admin.userId)) {
     throw apiError('NOT_FOUND', 'Token pratinjau tidak valid.');
   }
   const filePath = tempFilePath(token, name);

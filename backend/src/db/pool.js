@@ -17,7 +17,10 @@ export function getPool() {
   if (!pool) {
     pool = new Pool({
       connectionString: getEnv().DATABASE_URL,
-      max: 10,
+      max: getEnv().PG_POOL_MAX,
+      // Gagal cepat (503 lewat error handler) daripada menggantung bila pool habis.
+      connectionTimeoutMillis: 10_000,
+      idleTimeoutMillis: 30_000,
       application_name: 'survei-backend',
       options: '-c TimeZone=UTC',
     });

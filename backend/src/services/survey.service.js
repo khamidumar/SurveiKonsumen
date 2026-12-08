@@ -1,4 +1,5 @@
 import { nextRouteForStatus } from '@survei/shared/constants.js';
+import { isAnswerComplete } from '@survei/shared/survey-pages.js';
 
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
@@ -61,28 +62,62 @@ export async function getSurvey(respondent) {
 
   const ordered = ids.map((id) => byId.get(id));
   const answersObj = {};
-  for (const [qid, value] of answerByQ) answersObj[qid] = value;
-  const answeredCount = ordered.filter((q) => answerByQ.has(q.id)).length;
+  for (const [qid, answer] of answerByQ) answersObj[qid] = answer;
+  const answeredCount = ordered.filter((q) => isAnswerComplete(q, answerByQ.get(q.id))).length;
 
   return {
-    questions: ordered.map((q, index) => ({
-      id: q.id,
-      code: q.code,
-      text: q.text,
-      number: index + 1,
-      total: ordered.length,
-      labels: q.labels,
-    })),
+    questions: ordered.map((q, index) => toSurveyQuestion(q, index, ordered.length)),
     answers: answersObj,
     progress: { answeredCount, totalQuestions: ordered.length },
+    pagination: { mode: setting.paginationMode, perPage: setting.questionsPerPage },
   };
+}
+
+function toSurveyQuestion(q, index, total) {
+  const isChoice = q.type === 'CHOICE';
+  return {
+    id: q.id,
+    code: q.code,
+    type: q.type,
+    section: q.section,
+    text: q.text,
+    number: index + 1,
+    total,
+    labels: isChoice ? null : q.labels,
+    options: isChoice ? q.options : null,
+    otherOption: isChoice ? q.otherOption : null,
+    imageUrl: q.imageUrl ?? null,
+    imageAlt: q.imageUrl ? (q.imageAlt ?? null) : null,
+  };
+}
+
+/**
+ * Nilai jawaban sesuai jenis soal: Likert 1–6, pilihan ganda 1..jumlah opsi.
+ * `otherText` hanya untuk opsi "lain"; memilih opsi lain menghapus isian sebelumnya.
+ */
+function normalizeAnswer(question, { value, otherText }) {
+  if (question.type === 'CHOICE') {
+    const count = Array.isArray(question.options) ? question.options.length : 0;
+    if (value > count) {
+      throw apiError('VALIDATION_ERROR', 'Pilihan jawaban tidak tersedia untuk soal ini.', {
+        field: 'value',
+      });
+    }
+    if (value === question.otherOption) return { value, otherText: otherText ?? null };
+  }
+  if (otherText) {
+    throw apiError('VALIDATION_ERROR', 'Isian "lainnya" hanya untuk opsi lainnya.', {
+      field: 'otherText',
+    });
+  }
+  return { value, otherText: null };
 }
 
 /**
  * Autosave jawaban (idempoten). Soal boleh dijawab bila current + aktif + belum dihapus,
  * atau bila termasuk urutan beku responden dan belum dihapus (versi lama yang dibekukan).
  */
-export async function saveAnswer(respondent, questionId, value) {
+export async function saveAnswer(respondent, questionId, input) {
   const db = getPool();
   const question = await questions.findById(db, questionId);
   const usable =
@@ -92,10 +127,12 @@ export async function saveAnswer(respondent, questionId, value) {
       (await isInFrozenOrder(db, respondent.id, question.id)));
   if (!usable) throw apiError('NOT_FOUND', 'Soal tidak ditemukan atau tidak aktif.');
 
+  const { value, otherText } = normalizeAnswer(question, input);
   const answer = await answers.upsertAnswer(db, {
     respondentId: respondent.id,
     questionId: question.id,
     value,
+    otherText,
     questionTextSnap: question.text,
   });
   respondents.touchLastActive(db, respondent.id).catch(() => {});
@@ -125,7 +162,7 @@ export async function submitSurvey(respondent) {
     byId,
   });
 
-  const missingQuestionIds = ids.filter((id) => !answerByQ.has(id));
+  const missingQuestionIds = ids.filter((id) => !isAnswerComplete(byId.get(id), answerByQ.get(id)));
   if (missingQuestionIds.length > 0) {
     throw apiError(
       'INCOMPLETE_SURVEY',

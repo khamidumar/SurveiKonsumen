@@ -1,17 +1,26 @@
 import { camelRow } from '../db/rows.js';
 
-const COLUMNS = `saldo_awal, catalog_size, dominant_ratio, max_qty_per_product, survey_open,
-  randomize_question_order, randomize_catalog_order, updated_at`;
+/** Kolom yang bisa diubah admin: [kolom SQL, field API]. Satu-satunya daftar; SQL dibangun darinya. */
+const EDITABLE = [
+  ['saldo_awal', 'saldoAwal'],
+  ['max_qty_per_product', 'maxQtyPerProduct'],
+  ['survey_open', 'surveyOpen'],
+  ['randomize_question_order', 'randomizeQuestionOrder'],
+  ['randomize_catalog_order', 'randomizeCatalogOrder'],
+  ['pagination_mode', 'paginationMode'],
+  ['questions_per_page', 'questionsPerPage'],
+];
+const COLUMNS = `${EDITABLE.map(([c]) => c).join(', ')}, updated_at`;
 
 /** Nilai awal Setting sesuai PRD §15.1. */
 export const SETTING_DEFAULTS = {
   saldoAwal: 500000,
-  catalogSize: 20,
-  dominantRatio: 70,
   maxQtyPerProduct: 5,
   surveyOpen: true,
   randomizeQuestionOrder: false,
   randomizeCatalogOrder: true,
+  paginationMode: 'SECTION',
+  questionsPerPage: 10,
 };
 
 /** Baris tunggal pengaturan; dibuat dengan nilai default bila belum ada. */
@@ -27,40 +36,19 @@ export async function getSettings(db, { forUpdate = false } = {}) {
 
 /** Buat baris setting bila belum ada; nilai yang sudah diubah admin tidak ditimpa. */
 export async function ensureDefaults(db) {
-  const d = SETTING_DEFAULTS;
+  const cols = EDITABLE.map(([c]) => c).join(', ');
+  const params = EDITABLE.map((_, i) => `$${i + 1}`).join(', ');
   await db.query(
-    `INSERT INTO settings (id, saldo_awal, catalog_size, dominant_ratio, max_qty_per_product,
-       survey_open, randomize_question_order, randomize_catalog_order)
-     VALUES (1, $1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (id) DO NOTHING`,
-    [
-      d.saldoAwal,
-      d.catalogSize,
-      d.dominantRatio,
-      d.maxQtyPerProduct,
-      d.surveyOpen,
-      d.randomizeQuestionOrder,
-      d.randomizeCatalogOrder,
-    ],
+    `INSERT INTO settings (id, ${cols}) VALUES (1, ${params}) ON CONFLICT (id) DO NOTHING`,
+    EDITABLE.map(([, key]) => SETTING_DEFAULTS[key]),
   );
 }
 
 export async function updateSettings(db, s) {
+  const sets = EDITABLE.map(([c], i) => `${c} = $${i + 1}`).join(', ');
   const { rows } = await db.query(
-    `UPDATE settings
-        SET saldo_awal = $1, catalog_size = $2, dominant_ratio = $3, max_qty_per_product = $4,
-            survey_open = $5, randomize_question_order = $6, randomize_catalog_order = $7
-      WHERE id = 1
-      RETURNING ${COLUMNS}`,
-    [
-      s.saldoAwal,
-      s.catalogSize,
-      s.dominantRatio,
-      s.maxQtyPerProduct,
-      s.surveyOpen,
-      s.randomizeQuestionOrder,
-      s.randomizeCatalogOrder,
-    ],
+    `UPDATE settings SET ${sets} WHERE id = 1 RETURNING ${COLUMNS}`,
+    EDITABLE.map(([, key]) => s[key]),
   );
   return camelRow(rows[0]);
 }

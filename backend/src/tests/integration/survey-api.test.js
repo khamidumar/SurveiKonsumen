@@ -107,6 +107,28 @@ describe('Survey API', () => {
     ).toBe(404);
   });
 
+  it('autosave mencatat last_active_at paling sering sekali per menit (hemat commit)', async () => {
+    const { cookie, id } = await newRespondent();
+    const [question] = (await getQuestions(cookie)).body.questions;
+    const lastActive = async () =>
+      (await q('SELECT last_active_at FROM respondents WHERE id = $1', [id])).rows[0]
+        .last_active_at;
+
+    await q("UPDATE respondents SET last_active_at = now() - interval '2 minutes' WHERE id = $1", [
+      id,
+    ]);
+    const stale = await lastActive();
+    expect((await putAnswer(cookie, question.id, { value: 2 })).status).toBe(200);
+    // Pembaruan dikirim tanpa ditunggu; beri waktu sampai tersimpan.
+    await expect.poll(lastActive).not.toEqual(stale);
+    const fresh = await lastActive();
+    expect((await putAnswer(cookie, question.id, { value: 3 })).status).toBe(200);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+    expect(await lastActive()).toEqual(fresh);
+  });
+
   it('PUT tanpa Origin yang benar ditolak 403', async () => {
     const r = await newRespondent();
     const [first] = (await getQuestions(r.cookie)).body.questions;
@@ -235,7 +257,7 @@ describe('Survey API', () => {
       const res = await getQuestions(r.cookie);
       expect(res.body.questions.map((x) => x.id)).toEqual([oldId]);
       expect(res.body.questions[0].text).toBe('Teks frozen awal');
-      expect(res.body.answers[oldId]).toBe(5);
+      expect(res.body.answers[oldId]).toEqual({ value: 5, otherText: null });
       expect((await submit(r.cookie)).status).toBe(200);
       await clearRespondents();
       await q(`DELETE FROM questions WHERE code = 'TQFZ1'`);

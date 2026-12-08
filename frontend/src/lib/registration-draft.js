@@ -1,16 +1,22 @@
-import { GENDER_VALUES } from '@survei/shared/constants.js';
+import { calculateAge, isAllowedAge } from '@survei/shared/age.js';
+import { INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
 import { z } from 'zod';
 
-export const DRAFT_KEY = 'survei.registrationDraft.v1';
+/** v2 (PRD v1.7): gender diganti pendapatan + PayLater. Draft v1 lama sengaja diabaikan. */
+export const DRAFT_KEY = 'survei.registrationDraft.v2';
+export const REGISTRATION_FIELDS = ['nama', 'tanggalLahir', 'pendapatan', 'paylater'];
 
-// Draft hanya berisi nama, tanggal lahir, gender (tanpa token). Nilai rusak diabaikan per field.
+const NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'-]+$/;
+
+// Draft hanya berisi isian form (tanpa token). Nilai rusak diabaikan per field.
 const draftSchema = z.object({
   nama: z.string().max(200).catch(''),
   tanggalLahir: z.string().max(10).catch(''),
-  gender: z.enum(GENDER_VALUES).or(z.literal('')).catch(''),
+  pendapatan: z.enum(INCOME_RANGE_VALUES).or(z.literal('')).catch(''),
+  paylater: z.enum(PAYLATER_VALUES).or(z.literal('')).catch(''),
 });
 
-export const EMPTY_DRAFT = { nama: '', tanggalLahir: '', gender: '' };
+export const EMPTY_DRAFT = { nama: '', tanggalLahir: '', pendapatan: '', paylater: '' };
 
 export function readDraft(storage = globalThis.localStorage) {
   try {
@@ -26,14 +32,8 @@ export function readDraft(storage = globalThis.localStorage) {
 
 export function writeDraft(values, storage = globalThis.localStorage) {
   try {
-    storage.setItem(
-      DRAFT_KEY,
-      JSON.stringify({
-        nama: values.nama,
-        tanggalLahir: values.tanggalLahir,
-        gender: values.gender,
-      }),
-    );
+    const draft = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, values[key]]));
+    storage.setItem(DRAFT_KEY, JSON.stringify(draft));
   } catch {
     // storage penuh/terkunci: abaikan
   }
@@ -47,26 +47,48 @@ export function clearDraft(storage = globalThis.localStorage) {
   }
 }
 
-/** Validasi klien (sama dengan form lama); server tetap memvalidasi ulang dengan Zod. */
+function birthDateError(value, now) {
+  if (!value) return 'Tanggal lahir wajib diisi.';
+  const birth = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(birth.getTime())) return 'Tanggal lahir tidak valid.';
+  if (birth > now) return 'Tanggal lahir tidak boleh di masa depan.';
+  if (!isAllowedAge(calculateAge(birth, now))) return 'Usia tidak memenuhi syarat (10–100 tahun).';
+  return null;
+}
+
+/**
+ * Validasi klien dengan aturan & pesan yang sama dengan `registrationSchema` di shared.
+ * Server tetap memvalidasi ulang. Urutan kunci hasil = urutan field di form.
+ */
 export function validateRegistration(values, now = new Date()) {
   const errors = {};
   const nama = values.nama.trim();
   if (!nama) errors.nama = 'Nama wajib diisi.';
   else if (nama.length < 2) errors.nama = 'Nama minimal 2 karakter.';
   else if (nama.length > 100) errors.nama = 'Nama maksimal 100 karakter.';
+  else if (!NAME_PATTERN.test(nama))
+    errors.nama = 'Nama hanya boleh berisi huruf, spasi, atau tanda baca umum.';
 
-  if (!values.tanggalLahir) {
-    errors.tanggalLahir = 'Tanggal lahir wajib diisi.';
-  } else {
-    const birth = new Date(`${values.tanggalLahir}T00:00:00Z`);
-    if (Number.isNaN(birth.getTime())) errors.tanggalLahir = 'Tanggal lahir tidak valid.';
-    else if (birth > now) errors.tanggalLahir = 'Tanggal lahir tidak boleh di masa depan.';
-  }
+  const birth = birthDateError(values.tanggalLahir, now);
+  if (birth) errors.tanggalLahir = birth;
 
-  if (!values.gender) errors.gender = 'Pilih jenis kelamin.';
+  if (!INCOME_RANGE_VALUES.includes(values.pendapatan))
+    errors.pendapatan = 'Pilih rentang pendapatan.';
+  if (!PAYLATER_VALUES.includes(values.paylater))
+    errors.paylater = 'Pilih salah satu jawaban PayLater.';
   return errors;
 }
 
+/**
+ * Tombol "Lanjut" aktif bila semua field terisi (FR-R-04). Sengaja lebih longgar dari
+ * `validateRegistration`: aturan rinci (pola nama, batas usia) ditampilkan saat tombol ditekan,
+ * bukan dengan tombol yang terkunci tanpa penjelasan.
+ */
 export function isRegistrationComplete(values) {
-  return values.nama.trim().length >= 2 && Boolean(values.tanggalLahir) && Boolean(values.gender);
+  return (
+    values.nama.trim().length >= 2 &&
+    Boolean(values.tanggalLahir) &&
+    Boolean(values.pendapatan) &&
+    Boolean(values.paylater)
+  );
 }

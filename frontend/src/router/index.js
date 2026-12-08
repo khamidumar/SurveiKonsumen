@@ -4,7 +4,6 @@ import { adminGuard } from './admin-guard.js';
 import { registrationOpenGuard, respondentGuard } from './respondent-guard.js';
 
 const AdminLayout = () => import('../layouts/AdminLayout.vue');
-const Placeholder = () => import('../pages/admin/PlaceholderPage.vue');
 
 const SURVEY_STAGES = ['REGISTERED', 'SURVEYING'];
 
@@ -14,6 +13,10 @@ const adminChildren = [
   { path: 'akun', component: () => import('../pages/admin/AccountPage.vue') },
   { path: 'soal', component: () => import('../pages/admin/QuestionsPage.vue') },
   { path: 'soal/impor', component: () => import('../pages/admin/QuestionImportPage.vue') },
+  {
+    path: 'soal/gambar-massal',
+    component: () => import('../pages/admin/QuestionImageBulkPage.vue'),
+  },
   { path: 'produk', component: () => import('../pages/admin/ProductsPage.vue') },
   { path: 'produk/impor', component: () => import('../pages/admin/ProductImportPage.vue') },
   {
@@ -22,7 +25,7 @@ const adminChildren = [
   },
   { path: 'responden', component: () => import('../pages/admin/RespondentsPage.vue') },
   { path: 'responden/:id', component: () => import('../pages/admin/RespondentDetailPage.vue') },
-  { path: 'pratinjau', component: Placeholder, props: { title: 'Pratinjau Responden' } },
+  { path: 'pratinjau', component: () => import('../pages/admin/PreviewPage.vue') },
 ].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
 
 export const routes = [

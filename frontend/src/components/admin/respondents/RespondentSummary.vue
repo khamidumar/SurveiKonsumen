@@ -1,11 +1,12 @@
 <script setup>
+import { INCOME_RANGE_LABEL, PAYLATER_LABEL } from '@survei/shared/constants.js';
 import { formatRupiah } from '@survei/shared/money.js';
 import { formatWibDateTime } from '@survei/shared/time.js';
 import { computed } from 'vue';
 
 import DetailCard from './DetailCard.vue';
 import DetailList from './DetailList.vue';
-import { attentionLabel, durationLabel, genderLabel, yesNo } from './respondent-format.js';
+import { attentionLabel, durationLabel, yesNo } from './respondent-format.js';
 
 const props = defineProps({ respondent: { type: Object, required: true } });
 
@@ -14,7 +15,8 @@ const profile = computed(() => {
   const r = props.respondent;
   return [
     ['Usia', `${r.usia} tahun`],
-    ['Gender', genderLabel(r.gender)],
+    ['Pendapatan per bulan', INCOME_RANGE_LABEL[r.pendapatan] ?? '-'],
+    ['PayLater', PAYLATER_LABEL[r.paylater] ?? '-'],
     ['Tanggal lahir', r.tanggalLahir],
     ['Saldo awal', r.saldoAwal === null ? '-' : formatRupiah(r.saldoAwal)],
     ['Attention check', attentionLabel(r.attentionPassed)],

@@ -28,7 +28,7 @@ export function exportFilename(format, sheet, now = new Date()) {
     : `survei-konsumen_${stamp}.xlsx`;
 }
 
-async function writeRespondentSheets(client, sink, scope, codes) {
+async function writeRespondentSheets(client, sink, scope, columns) {
   let afterSeq = 0;
   for (;;) {
     const batch = await repo.listRespondentBatch(client, scope, afterSeq, RESPONDENT_BATCH_SIZE);
@@ -42,10 +42,9 @@ async function writeRespondentSheets(client, sink, scope, codes) {
       const order = d.orders.get(r.id) ?? null;
       const displays = d.displays.get(r.id) ?? [];
       sink.addRow('Data_Responden', dataRespondenRow(r));
-      sink.addRow('Jawaban_Likert', jawabanRow(id, codes, d.answers.get(r.id)));
+      sink.addRow('Jawaban_Survei', jawabanRow(id, columns, d.answers.get(r.id)));
       sink.addRow('Transaksi_Belanja', transaksiRow(id, order, d.insufficient.get(r.id) ?? 0));
-      for (const row of detailItemRows(id, order, displays))
-        sink.addRow('Detail_Item_Belanja', row);
+      for (const row of detailItemRows(id, order)) sink.addRow('Detail_Item_Belanja', row);
       for (const row of katalogRows(id, displays, d.viewed.get(r.id), order)) {
         sink.addRow('Katalog_Ditampilkan', row);
       }
@@ -73,11 +72,11 @@ async function writeLogSheet(client, sink, scope) {
  */
 export async function writeExport(sink, scope) {
   await withReadSnapshot(async (client) => {
-    const codes = await repo.listAnsweredQuestionCodes(client);
+    const columns = await repo.listAnsweredQuestionCodes(client);
     for (const name of EXPORT_SHEET_NAMES) {
-      sink.addSheet(name, name === 'Jawaban_Likert' ? answerHeaders(codes) : SHEET_HEADERS[name]);
+      sink.addSheet(name, name === 'Jawaban_Survei' ? answerHeaders(columns) : SHEET_HEADERS[name]);
     }
-    await writeRespondentSheets(client, sink, scope, codes);
+    await writeRespondentSheets(client, sink, scope, columns);
     await writeLogSheet(client, sink, scope);
     for (const q of await repo.listQuestionDictionary(client)) {
       sink.addRow('Kamus_Soal', kamusSoalRow(q));

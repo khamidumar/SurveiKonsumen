@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { GENDER_TAG_VALUES, PRODUCT_CRITERIA_VALUES } from '../constants.js';
+import { PRODUCT_CRITERIA_VALUES } from '../constants.js';
 
 export { discountPercent } from '../format.js';
 
@@ -26,7 +26,6 @@ const base = z.strictObject({
     .trim()
     .min(1, 'Kategori wajib diisi.')
     .max(60, 'Kategori maksimal 60 karakter.'),
-  genderTag: z.enum(GENDER_TAG_VALUES, { message: 'Tag gender tidak valid.' }),
   hargaNormal: z.number().int().positive('Harga normal harus bilangan bulat lebih dari 0.'),
   hargaDiskon: z
     .number()

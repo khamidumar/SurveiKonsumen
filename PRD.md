@@ -3,11 +3,65 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.6** (revisi dari v1.5)                               |
-| Tanggal       | 7 Desember 2026                                          |
+| Versi dokumen | **1.12** (revisi dari v1.11)                             |
+| Tanggal       | 8 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.11 → v1.12
+
+| #   | Perubahan                                                                                                                                                                                                                     |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Judul bagian tidak ditampilkan** ke responden di `/survei` (FR-S-01, §12.2), termasuk penanda "(lanjutan)". Bagian tetap membagi halaman (mode `SECTION`), tetap tampil di admin, dan tetap diekspor (`Kamus_Soal.Bagian`). |
+
+## Changelog v1.10 → v1.11
+
+| #   | Perubahan                                                                                                                                                                                                                                                  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Batas tulis per responden** (§13.1): autosave jawaban, submit, ubah keranjang, dan checkout dibatasi 300 permintaan/menit per responden (`RATE_LIMITED`), menahan klien yang berulah tanpa mengganggu pengisian normal.                                  |
+| 2   | **Uji beban** `pnpm loadtest` (§13.2): 500 responden virtual dari satu IP (daftar tersebar 10 dtk, lalu baca/autosave ±300 permintaan/dtk) terhadap DB uji; lulus bila p95 < 500 ms, 0 respons 5xx, 0 galat jaringan.                                      |
+| 3   | `last_active_at` responden ditulis paling sering sekali per menit (mengurangi tulis DB per autosave).                                                                                                                                                      |
+| 4   | `HASH_SALT` **wajib** (min. 16 karakter, bukan nilai contoh) saat server menyala (§14). Aset build `/assets` di-cache permanen (nama berisi hash).                                                                                                         |
+| 5   | Aksesibilitas (§12.1): pemindaian otomatis **axe-core** (WCAG 2.0/2.1 A + AA) di semua halaman responden dan admin pada 360 & 1280 px sebagai bagian `pnpm test:e2e`. Tabel yang bisa digeser horizontal kini region berlabel yang dapat difokus keyboard. |
+| 6   | `README.md`: setup lokal, perintah, coba dari HP, uji beban. Panduan deploy produksi ditunda atas keputusan pemilik.                                                                                                                                       |
+
+## Changelog v1.9 → v1.10
+
+| #   | Perubahan                                                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Gambar soal opsional** (FR-S-12, FR-A-19a): satu gambar jpg/png/webp per soal (maks 2 MB, magic bytes, dinormalisasi sisi ≤ 1200 px, nama acak) + teks alternatif (maks 200). Migrasi `005`.                     |
+| 2   | Gambar = bagian stimulus: ganti/lepas gambar pada soal berjawaban membuat **versi baru** (FR-A-12); versi baru karena teks berubah ikut membawa gambar. File lama dihapus hanya bila tidak dipakai versi mana pun. |
+| 3   | **Unggah gambar soal massal** (FR-A-19b): nama file = kode soal, pratinjau lalu konfirmasi, opsi timpa (pola foto produk massal, `/admin/soal/gambar-massal`).                                                     |
+| 4   | Ekspor `Kamus_Soal` (§11) + kolom `Gambar` (path file) dan `Gambar_Alt`.                                                                                                                                           |
+
+## Changelog v1.8 → v1.9
+
+| #   | Perubahan                                                                                                                                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Instrumen 60 soal** (seed, §15.2): 40 skala Likert + 20 pilihan ganda A–F dalam 6 bagian, kode `V01_1` … `V20_3`. Sumber teks: `docs/instrumen/kuesioner-60.md` (+ `.xlsx` siap impor).                                        |
+| 2   | **Jenis soal** `LIKERT` / `CHOICE` dan **bagian** (§5.3, §6.4, §8). Pilihan ganda: pilih satu, 2–6 opsi, satu opsi boleh ditandai "lain" (isian teks wajib, maks 200). Nilai jawaban tetap integer 1–6 (BR-01). Migrasi `004`.   |
+| 3   | **Survei per halaman** (FR-S-01, FR-S-04, FR-S-07, FR-S-11): mode `SECTION` (bawaan, bagian > N dipecah rata) atau `FIXED` (N per halaman), N = 5/10/15 diatur admin (§6.3). Tombol Lanjut memeriksa soal kosong di halaman itu. |
+| 4   | Acak urutan soal (FR-S-08) kini **di dalam bagian**; urutan bagian tetap. Versi soal (FR-A-12) juga dibuat bila jenis, opsi, atau opsi "lain" berubah.                                                                           |
+| 5   | Ekspor (§11): sheet `Jawaban_Likert` → `Jawaban_Survei` (pilihan ganda = huruf, kolom `Soal_<kode>_Lain`); `Kamus_Soal` + `Jenis`, `Bagian`, `Opsi_A..F`, `Opsi_Lain`.                                                           |
+
+## Changelog v1.7 → v1.8
+
+| #   | Perubahan                                                                                                                                                                                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Siap jaringan kantor** (satu IP publik untuk ratusan responden): penanda perangkat cookie `sv_device` (FR-X-05). Deteksi pengisian ganda (FR-X-04) kini per **perangkat**, bukan IP + User-Agent. Migrasi `003` menambah `respondents.device_hash`. |
+| 2   | Rate limit responden **berlapis** (§13.1): ketat per perangkat (registrasi 10/menit, resume 5/menit) + plafon longgar per IP dari env (`RATE_LIMIT_REGISTER_PER_IP` 300, `RATE_LIMIT_RESUME_PER_IP` 60, `RATE_LIMIT_EVENTS_PER_IP` 5.000).            |
+| 3   | Kapasitas (§13.2): `PG_POOL_MAX` (bawaan 20) + batas waktu koneksi 10 dtk; `/uploads` di-cache permanen (`immutable`). Env `APP_EXTRA_ORIGINS` dan skrip `dev:lan` (§14) untuk akses lewat IP/nama host tambahan.                                     |
+
+## Changelog v1.6 → v1.7
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Gender dihapus total** (keputusan pemilik 8 Des 2026): kolom `respondents.gender`, `products.gender_tag`, `order_items.gender_tag`, `product_displays.is_dominant`, setting `catalogSize` & `dominantRatio` di-drop lewat migrasi `002`. BR-09 dihapus. Data gender lama hilang permanen (penyimpangan tercatat dari AGENTS §4.8). |
+| 2   | **Data diri v2** (§5.2): nama, tanggal lahir, **pendapatan/uang saku per bulan** (6 rentang) dan **pengalaman PayLater** (6 opsi A–F), keduanya dropdown wajib.                                                                                                                                                                      |
+| 3   | **Katalog seragam** (§10 ditulis ulang): setiap responden melihat **semua produk aktif**; urutan per responden diacak deterministik dengan seed (bila `randomizeCatalogOrder`), atau urut `kode` bila tidak.                                                                                                                         |
+| 4   | Ekspor (§11): `Data_Responden` mengganti `Gender` dengan `Pendapatan_Per_Bulan` + `PayLater` (label teks); kolom `Tag_Gender`, `Dominan`, `Produk_Dominan_Untuk_Responden` dihapus. Tetap 8 sheet.                                                                                                                                   |
+| 5   | Impor produk: kolom `tag_gender` dihapus dari template; file lama yang masih memuatnya tetap bisa diimpor, kolom diabaikan dengan peringatan.                                                                                                                                                                                        |
 
 ## Changelog v1.5 → v1.6
 
@@ -69,7 +123,7 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 
 ### 1.2 Tujuan produk
 
-1. Mengumpulkan data diri dasar responden (nama, tanggal lahir → usia, gender) tanpa login.
+1. Mengumpulkan data diri dasar responden (nama, tanggal lahir → usia, rentang pendapatan, pengalaman PayLater) tanpa login.
 2. Mengumpulkan jawaban survei skala Likert 1–6 dengan pengalaman pengisian yang menarik dan tidak membosankan.
 3. Mengamati perilaku belanja responden pada simulasi marketplace dengan saldo dummy yang ditentukan admin, pada katalog yang berisi produk dengan **kriteria berbeda-beda** (diskon, murah, normal, rating tinggi, terlaris, dst.).
 4. Menyediakan dashboard admin untuk mengelola soal, produk, pengaturan, dan **mengekspor data siap analisis** (Excel/CSV).
@@ -108,17 +162,14 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 
 ## 3. Persona & Glosarium
 
-| Istilah               | Definisi                                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Responden**         | Pengguna publik yang mengisi survei dan simulasi belanja. Tanpa akun/login.                                      |
-| **Admin**             | Peneliti/pengelola yang login ke `/admin`. Satu peran.                                                           |
-| **Saldo dummy**       | Uang simulasi (Rupiah, integer) yang diberikan ke responden, nilainya diatur admin.                              |
-| **Kriteria produk**   | Label karakter penawaran produk (mis. `DISKON_BESAR`). Menjadi dimensi utama analisis.                           |
-| **Grup produk**       | Kumpulan varian dari "produk yang sama" dengan penawaran berbeda (mis. kemeja flanel Alfa/Beta/Gamma).           |
-| **Gender tag produk** | `PRIA`, `WANITA`, atau `UNISEX`.                                                                                 |
-| **Produk dominan**    | Produk yang sesuai gender responden: untuk laki-laki = `PRIA` + `UNISEX`; untuk perempuan = `WANITA` + `UNISEX`. |
-| **Produk lawan**      | Produk dengan gender tag berlawanan (laki-laki → `WANITA`; perempuan → `PRIA`).                                  |
-| **Seed responden**    | Bilangan acak per responden agar katalog & urutan bisa direproduksi saat refresh.                                |
+| Istilah             | Definisi                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Responden**       | Pengguna publik yang mengisi survei dan simulasi belanja. Tanpa akun/login.                            |
+| **Admin**           | Peneliti/pengelola yang login ke `/admin`. Satu peran.                                                 |
+| **Saldo dummy**     | Uang simulasi (Rupiah, integer) yang diberikan ke responden, nilainya diatur admin.                    |
+| **Kriteria produk** | Label karakter penawaran produk (mis. `DISKON_BESAR`). Menjadi dimensi utama analisis.                 |
+| **Grup produk**     | Kumpulan varian dari "produk yang sama" dengan penawaran berbeda (mis. kemeja flanel Alfa/Beta/Gamma). |
+| **Seed responden**  | Bilangan acak per responden agar urutan katalog bisa direproduksi saat refresh.                        |
 
 ---
 
@@ -172,44 +223,50 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 **Field**
 
-| Field         | Komponen            | Aturan                                                                                                    |
-| ------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Nama lengkap  | Text input          | Wajib, trim, 2–100 karakter, huruf/spasi/tanda baca umum                                                  |
-| Tanggal lahir | Datepicker          | Wajib, tidak boleh di masa depan, usia hasil hitung harus `MIN_AGE`–`MAX_AGE` (konstanta, default 10–100) |
-| Gender        | Radio besar (kartu) | Wajib: `Laki-laki` / `Perempuan`                                                                          |
+| Field         | Komponen              | Aturan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nama lengkap  | Text input            | Wajib, trim, 2–100 karakter, huruf/spasi/tanda baca umum                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Tanggal lahir | Datepicker            | Wajib, tidak boleh di masa depan, usia hasil hitung harus `MIN_AGE`–`MAX_AGE` (konstanta, default 10–100)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Pendapatan    | Dropdown (`<select>`) | Wajib. Label "Pendapatan / uang saku per bulan". Kode: `LT_1JT` (< Rp1 juta), `1_3JT` (Rp1–2,9 juta), `3_5JT` (Rp3–4,9 juta), `5_7JT` (Rp5–6,9 juta), `7_10JT` (Rp7–9,9 juta), `GTE_10JT` (≥ Rp10 juta)                                                                                                                                                                                                                                                                                                                                                                                            |
+| PayLater      | Dropdown (`<select>`) | Wajib. Label = pertanyaan lengkap "Apakah Anda pernah menggunakan layanan PayLater atau metode pembayaran sejenis (beli sekarang, bayar nanti) saat berbelanja online?". Opsi A–F: `AKTIF_SERING` (Ya, dan masih sering menggunakannya.), `SESEKALI` (Ya, tetapi hanya sesekali menggunakannya.), `PERNAH_BERHENTI` (Ya, pernah menggunakan, tetapi sekarang sudah tidak lagi.), `BELUM_TERTARIK` (Belum pernah, tetapi tertarik untuk menggunakannya.), `BELUM_TIDAK_TERTARIK` (Belum pernah dan tidak tertarik menggunakannya.), `TIDAK_TAHU` (Belum mengetahui atau memahami layanan PayLater.) |
 
 **Requirement**
 
 - **FR-R-01** Usia dihitung otomatis dari tanggal lahir berdasarkan tanggal server (`Asia/Jakarta`) dan disimpan di kolom `usia`.
-- **FR-R-02** _Lengkapi yang kosong:_ jika responden menekan "Lanjut" saat ada field kosong/invalid, sistem **tidak mengirim**, menandai field yang kurang (border merah + pesan), dan fokus ke field kosong pertama. Draft isian disimpan di `localStorage` (hanya nama, tgl lahir, gender; tanpa token) sehingga refresh tidak menghapus isian.
+- **FR-R-02** _Lengkapi yang kosong:_ jika responden menekan "Lanjut" saat ada field kosong/invalid, sistem **tidak mengirim**, menandai field yang kurang (border merah + pesan), dan fokus ke field kosong pertama. Draft isian disimpan di `localStorage` (hanya nama, tgl lahir, pendapatan, PayLater; kunci `survei.registrationDraft.v2`; tanpa token) sehingga refresh tidak menghapus isian.
 - **FR-R-03** Respondent dibuat di server **hanya setelah** semua field valid. Server mengembalikan cookie sesi `rid` (HttpOnly, Secure di produksi, SameSite=Lax, 14 hari) dan **kode lanjut** 8 karakter (`A–Z` tanpa karakter ambigu `0 O 1 I`, format `ABCD-2345`).
-- **FR-R-04** Tombol "Lanjut ke Survei" aktif hanya jika semua field valid (validasi real-time + validasi server).
+- **FR-R-04** Tombol "Lanjut ke Survei" aktif setelah keempat field terisi; pesan validasi spesifik (mis. tanggal di masa depan) tampil saat menekan tombol (validasi klien + validasi server).
+- **FR-R-07** Pendapatan dan PayLater adalah data pribadi: tidak dikembalikan di respons registrasi dan disamarkan di log server.
 - **FR-R-05** Jika survei ditutup admin (`surveyOpen = false`), landing menampilkan halaman "Survei sedang ditutup" dan registrasi baru ditolak (HTTP 403 kode `SURVEY_CLOSED`). Responden yang sudah berjalan tetap boleh menyelesaikan.
 - **FR-R-06** _Landing_ memiliki tombol sekunder "Lanjutkan dengan kode" → input kode lanjut → memulihkan sesi (lihat §5.5).
 
-### 5.3 Tahap 2 — Survei Likert 1–6
+### 5.3 Tahap 2 — Survei (Likert 1–6 dan pilihan ganda)
 
 **Format**
 
-- Skala genap 1–6, tanpa titik netral. Nilai disimpan sebagai integer 1–6.
-- Label default: `1 = Sangat tidak setuju` … `6 = Sangat setuju`. Admin dapat mengubah label tiap angka **per soal** (opsional, fallback ke default).
-- Soal sama untuk semua gender.
+- Dua jenis soal (v1.9): **`LIKERT`** dan **`CHOICE`** (pilihan ganda, pilih satu).
+- Likert: skala genap 1–6, tanpa titik netral. Nilai disimpan sebagai integer 1–6. Label default: `1 = Sangat tidak setuju` … `6 = Sangat setuju`; admin dapat mengubah label tiap angka **per soal** (opsional, fallback ke default).
+- Pilihan ganda: 2–6 opsi (A–F); nilai disimpan sebagai **nomor opsi** (A = 1 … F = 6). Satu opsi boleh ditandai sebagai opsi **"lain"**: bila dipilih, responden wajib menulis jawabannya (`otherText`, maks 200 karakter, di-trim). Berpindah ke opsi lain menghapus isian itu.
+- Soal boleh punya **bagian** (`section`, maks 100 karakter); soal berurutan dengan bagian sama dikelompokkan.
+- Soal sama untuk semua responden.
 
 **UI/UX (mobile-first, gamified ringan)**
 
-- **FR-S-01** Semua soal tampil sebagai **kartu bertumpuk dalam satu halaman scroll**; tiap kartu: nomor soal, teks soal, 6 tombol _pill_ besar (min. 48×48 px) dengan label ujung skala di bawahnya.
+- **FR-S-01** Soal tampil **per halaman** (v1.9). Susunan halaman memakai fungsi bersama `buildPages` (`shared/src/survey-pages.js`): mode `SECTION` = satu bagian satu halaman, bagian lebih panjang dari N dipecah rata (15 soal, N = 10 → 8 + 7); mode `FIXED` = potong tiap N soal. Judul bagian **tidak** ditampilkan ke responden; bagian hanya menentukan pembagian halaman (v1.12). Tiap kartu: nomor soal, teks soal, lalu 6 tombol _pill_ (min. 48×48 px, Likert) atau daftar opsi A–F (min. 48 px tinggi, pilihan ganda).
 - **FR-S-02** Pill terpilih berubah warna dengan animasi singkat (scale + warna); kartu yang sudah terjawab menampilkan indikator centang.
 - **FR-S-03** _Auto-advance:_ setelah memilih, halaman _smooth-scroll_ ke kartu belum terjawab berikutnya (delay ±350 ms). Nonaktif jika `prefers-reduced-motion`.
-- **FR-S-04** **Sticky progress bar** di atas: teks "Soal X dari N" + persentase + bar. X = jumlah terjawab.
+- **FR-S-04** **Sticky progress bar** di atas: "Halaman x dari y" + "X dari N soal terjawab" + bar. Soal pilihan-lain tanpa isian belum dihitung terjawab.
 - **FR-S-05** **Autosave:** setiap pemilihan mengirim `PUT /api/survey/answers/:questionId` (optimistic UI; jika gagal tampil toast "Gagal menyimpan, mencoba lagi…" dan retry dengan backoff, maksimal 3 kali; indikator status simpan kecil "Tersimpan ✓" di header).
-- **FR-S-06** Navigasi keyboard: pill berupa `radiogroup`; tombol angka `1–6` memilih nilai pada kartu yang sedang fokus.
-- **FR-S-07** Tombol "Lanjut ke Belanja" selalu bisa ditekan. Saat ditekan: panggil `POST /api/survey/submit`. Jika ada soal kosong → batal navigasi, toast "Masih ada X soal yang belum diisi", _smooth-scroll_ ke soal kosong pertama, kartu tersebut bergetar/disorot 1,5 detik, dan seluruh soal kosong diberi tanda merah.
-- **FR-S-08** Jika diaktifkan admin (`randomizeQuestionOrder`), urutan soal diacak per responden dengan seed responden dan **disimpan** di `Respondent.questionOrder` (stabil saat refresh). Soal pengecekan perhatian tidak ditaruh di posisi pertama/terakhir.
+- **FR-S-06** Navigasi keyboard: pill dan opsi berupa `radiogroup`; angka `1–6` (Likert) atau huruf `A–F` (pilihan ganda) memilih nilai pada kartu yang sedang fokus; tombol panah berpindah pilihan.
+- **FR-S-07** Tombol **Kembali/Lanjut** di bawah halaman. Lanjut memeriksa soal di halaman itu: bila ada yang kosong (termasuk opsi "lain" tanpa isian) → tetap di halaman, pesan "Ada X soal di halaman ini yang belum diisi.", soal kosong ditandai merah dan fokus pindah ke soal kosong pertama. Halaman aktif disimpan di `sessionStorage` (refresh kembali ke halaman yang sama), tetapi tidak pernah melewati halaman pertama yang belum lengkap menurut server. Halaman terakhir menampilkan tombol "Lanjut ke simulasi belanja" yang selalu bisa ditekan. Saat ditekan: panggil `POST /api/survey/submit`. Jika ada soal kosong → batal navigasi, toast "Masih ada X soal yang belum diisi", _smooth-scroll_ ke soal kosong pertama, kartu tersebut bergetar/disorot 1,5 detik, dan seluruh soal kosong diberi tanda merah.
+- **FR-S-08** Jika diaktifkan admin (`randomizeQuestionOrder`), urutan soal diacak **di dalam tiap bagian** (urutan bagian tetap; tanpa bagian = acak seluruhnya seperti sebelumnya) per responden dengan seed responden dan **disimpan** di `Respondent.questionOrder` (stabil saat refresh). Soal pengecekan perhatian tidak ditaruh di posisi pertama/terakhir.
 
 **Kualitas data**
 
 - **FR-S-09** Mendukung `isAttentionCheck` (dengan `expectedValue`). Hasil lulus/gagal disimpan di `Respondent.attentionPassed`. **Tidak memblokir** responden; hanya flag untuk analisis.
-- **FR-S-10** Mendukung `isReverseCoded` (penanda saja). Data mentah **tidak dibalik** di ekspor; penanda dicantumkan di `Kamus_Soal`.
+- **FR-S-10** Mendukung `isReverseCoded` (penanda saja). Data mentah **tidak dibalik** di ekspor; penanda dicantumkan di `Kamus_Soal`. Attention check dan reverse-coded hanya untuk soal Likert.
+- **FR-S-11** Autosave isian "lain" memakai jeda 600 ms setelah berhenti mengetik (dan langsung saat kolom kehilangan fokus atau pindah halaman). Satu soal hanya punya satu permintaan simpan berjalan; perubahan berikutnya digabung sehingga jawaban terakhir yang tersimpan. Autosave boleh menyimpan opsi "lain" tanpa teks; **submit** menghitungnya sebagai soal kosong.
+- **FR-S-12** (v1.10) Soal boleh bergambar. Gambar tampil di bawah teks soal dalam bingkai rasio 4:3 terkunci (tidak menggeser tata letak saat dimuat), `object-fit: contain` agar stimulus utuh, `loading="lazy"`, dan teks alternatif dari admin (bawaan "Gambar untuk soal N"). Lebar maksimal kartu; tidak boleh menimbulkan geser horizontal di 360 px. Bila gagal dimuat, tampil pesan pengganti dan soal tetap bisa dijawab.
 
 ### 5.4 Tahap 3 — Simulasi Belanja
 
@@ -236,9 +293,10 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 ### 5.5 Kode lanjut & sesi
 
 - **FR-X-01** Kode lanjut ditampilkan di header kecil pada Tahap 2–3 dengan tombol salin ("Simpan kode ini jika ingin melanjutkan di perangkat lain").
-- **FR-X-02** `POST /api/respondents/resume` menerima kode, memverifikasi, mengeluarkan cookie sesi baru. Rate limit ketat (5 percobaan/menit/IP) untuk mencegah tebak kode.
+- **FR-X-02** `POST /api/respondents/resume` menerima kode, memverifikasi, mengeluarkan cookie sesi baru. Rate limit ketat (5 percobaan/menit **per perangkat**, plafon per IP `RATE_LIMIT_RESUME_PER_IP`) untuk mencegah tebak kode.
 - **FR-X-03** Sesi `COMPLETED` yang dibuka lagi langsung menampilkan halaman struk (read-only).
-- **FR-X-04** _Deteksi pengisian ganda:_ simpan `ipHash` dan `uaHash` (SHA-256 + salt dari env). Jika kombinasi sama muncul pada lebih dari 1 respondent, set `dupFlag = true` pada semuanya (tidak memblokir; hanya penanda untuk admin).
+- **FR-X-04** _Deteksi pengisian ganda:_ simpan `ipHash`, `uaHash`, dan `deviceHash` (SHA-256 + salt dari env). Jika **perangkat yang sama** (`deviceHash`) dipakai oleh lebih dari 1 respondent asli, set `dupFlag = true` pada semuanya (tidak memblokir; hanya penanda untuk admin). IP + User-Agent **tidak** dipakai untuk flag karena satu kantor berbagi IP dan browser seragam. Batasan: orang yang sama dengan perangkat berbeda tidak terdeteksi; satu komputer bersama yang dipakai bergantian akan tertandai.
+- **FR-X-05** _Penanda perangkat:_ registrasi dan resume memastikan cookie `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun). Nilai hilang/rusak diganti baru. DB hanya menyimpan hash ber-salt-nya.
 
 ### 5.6 Tahap 4 — Selesai (Thank You + Struk)
 
@@ -264,23 +322,25 @@ Kartu statistik: total responden, per status, selesai, rata-rata durasi, jumlah 
 
 ### 6.3 Pengaturan (`Setting`, satu baris)
 
-| Pengaturan               | Default | Keterangan                                   |
-| ------------------------ | ------- | -------------------------------------------- |
-| `saldoAwal`              | 500000  | Rp, integer ≥ 0                              |
-| `catalogSize`            | 20      | Jumlah produk yang ditampilkan per responden |
-| `dominantRatio`          | 70      | Persen produk dominan (0–100)                |
-| `maxQtyPerProduct`       | 5       | Batas kuantitas per produk                   |
-| `surveyOpen`             | true    | Tombol buka/tutup survei                     |
-| `randomizeQuestionOrder` | false   | Acak urutan soal per responden               |
-| `randomizeCatalogOrder`  | true    | Acak urutan tampil katalog per responden     |
+| Pengaturan               | Default | Keterangan                               |
+| ------------------------ | ------- | ---------------------------------------- |
+| `saldoAwal`              | 500000  | Rp, integer ≥ 0                          |
+| `maxQtyPerProduct`       | 5       | Batas kuantitas per produk               |
+| `surveyOpen`             | true    | Tombol buka/tutup survei                 |
+| `randomizeQuestionOrder` | false   | Acak urutan soal per responden           |
+| `randomizeCatalogOrder`  | true    | Acak urutan tampil katalog per responden |
+| `paginationMode`         | SECTION | `SECTION` (per bagian) / `FIXED` (v1.9)  |
+| `questionsPerPage`       | 10      | Maks soal per halaman: 5, 10, atau 15    |
 
-Setiap perubahan dicatat (audit sederhana: siapa, kapan, nilai lama → baru) di `AuditLog`.
+Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Setiap perubahan dicatat (audit sederhana: siapa, kapan, nilai lama → baru) di `AuditLog`.
 
 ### 6.4 Manajemen Soal (CRUD + Impor)
 
 - **FR-A-10** Tambah, edit, nonaktifkan/hapus (soft delete), urutkan (drag-and-drop + tombol naik/turun). Input manual CRUD tetap ada dan berdampingan dengan impor.
-- **FR-A-11** Field: teks soal, label skala 1–6 (opsional), `isReverseCoded`, `isAttentionCheck` + `expectedValue` (1–6), aktif/nonaktif.
-- **FR-A-12** **Versi soal:** jika soal sudah memiliki jawaban dan teksnya diubah, sistem membuat **versi baru** (baris baru dengan `code` sama, `version + 1`), versi lama `isCurrent = false`. Jawaban lama tetap menunjuk versi lama. Kode soal (`Q01`, `Q02`, …) stabil dan dipakai sebagai nama kolom ekspor.
+- **FR-A-11** Field: jenis (`LIKERT`/`CHOICE`), bagian (opsional), teks soal, aktif/nonaktif. Likert: label skala 1–6 (opsional), `isReverseCoded`, `isAttentionCheck` + `expectedValue` (1–6). Pilihan ganda: opsi 2–6 (A–F, maks 200 karakter, tidak boleh kosong) + nomor opsi "lain" (opsional, ≤ jumlah opsi).
+- **FR-A-12** **Versi soal:** jika soal sudah memiliki jawaban dan teks, jenis, opsi, opsi "lain", atau gambarnya diubah (bagian dan teks alternatif gambar saja tidak), sistem membuat **versi baru** (baris baru dengan `code` sama, `version + 1`), versi lama `isCurrent = false`. Jawaban lama tetap menunjuk versi lama. Kode soal (`Q01`, `Q02`, …) stabil dan dipakai sebagai nama kolom ekspor.
+- **FR-A-19a** (v1.10) **Gambar soal:** di form edit soal, admin mengunggah, mengganti, atau melepas satu gambar (jpg/png/webp, maks 2 MB, divalidasi magic bytes, dinormalisasi sisi terpanjang ≤ 1200 px, nama file acak) dan mengisi teks alternatif (maks 200). Gambar baru bisa diunggah setelah soal disimpan. Unggah/lepas langsung diproses server; pada soal berjawaban menghasilkan versi baru (FR-A-12) dan form berpindah ke versi itu. File lama dihapus hanya bila tidak dipakai baris soal lain. Endpoint `POST/DELETE /api/admin/questions/:id/image`; audit `ADMIN_UPLOAD_QUESTION_IMAGE` / `ADMIN_DELETE_QUESTION_IMAGE`.
+- **FR-A-19b** (v1.10) **Unggah gambar massal** (`/admin/soal/gambar-massal`): nama file tanpa ekstensi = kode soal (huruf besar/kecil sama). Pratinjau menampilkan cocok / kode tidak ada / gagal validasi (termasuk kode ganda dalam satu unggahan) tanpa menyimpan apa pun; konfirmasi menyimpan dalam satu transaksi, soal dicari ulang lewat kode saat commit, opsi "timpa" mati secara bawaan. Maks 100 file × 2 MB. Endpoint `POST questions/images/preview`, `POST questions/images/commit`, `GET questions/images/file`; audit `ADMIN_IMPORT_QUESTION_IMAGES`.
 - **FR-A-13** Soal yang sudah punya jawaban **tidak pernah dihapus permanen** (hanya soft delete / nonaktif). Peringatan jelas ditampilkan sebelum nonaktif.
 - **FR-A-14** Perubahan soal dikunci saat ada responden berstatus `SURVEYING`/`SHOPPING`? **Tidak dikunci**, tetapi tampilkan peringatan; rekomendasi: tutup survei lebih dulu.
 
@@ -291,24 +351,28 @@ Setiap perubahan dicatat (audit sederhana: siapa, kapan, nilai lama → baru) di
   | Kolom                | Wajib       | Aturan                                                                                                                     |
   | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
   | `kode_soal`          | Tidak       | Opsional. Kosong = soal baru dengan kode otomatis berikutnya (`Q01`, `Q02`, ...). Terisi = perbarui soal aktif berkode itu |
+  | `jenis`              | Tidak       | `likert`/`pilihan` (default `likert`; file tanpa kolom ini tetap sah)                                                      |
+  | `bagian`             | Tidak       | Judul bagian, maks 100 karakter                                                                                            |
   | `teks_soal`          | Ya          | Teks soal, maks 500 karakter                                                                                               |
   | `label_1`..`label_6` | Tidak       | Label skala opsional (mis. "Sangat tidak setuju" s.d. "Sangat setuju")                                                     |
   | `reverse_coded`      | Tidak       | `ya`/`tidak` (default `tidak`)                                                                                             |
   | `attention_check`    | Tidak       | `ya`/`tidak` (default `tidak`)                                                                                             |
   | `nilai_diharapkan`   | Kondisional | Wajib integer 1–6 bila `attention_check = ya`; kosong bila bukan attention check                                           |
   | `aktif`              | Tidak       | `ya`/`tidak` (default `ya`)                                                                                                |
+  | `opsi_a`..`opsi_f`   | Kondisional | Wajib untuk `pilihan`: minimal 2, diisi berurutan mulai `opsi_a`, maks 200 karakter. Harus kosong untuk `likert`           |
+  | `opsi_lain`          | Tidak       | Huruf opsi "lain" (A–F) yang terisi. `reverse_coded`/`attention_check` = `ya` ditolak untuk `pilihan`                      |
 
 - **FR-A-16** Alur 2 langkah: (1) **Unggah & pratinjau** → server mem-parse dan memvalidasi per baris, mengembalikan ringkasan (jumlah baru/diubah, error per baris dengan nomor baris, peringatan teks ganda dan ketiadaan attention check); **tidak ada data disimpan**. (2) **Konfirmasi** → simpan baris valid. Admin dapat memilih "Batalkan" atau "Simpan hanya baris valid".
 - **FR-A-17** Urutan soal mengikuti urutan baris file; soal baru ditambahkan di akhir. Soal yang tidak ada di file **TIDAK** dihapus/dinonaktifkan.
-- **FR-A-18** Soal yang sudah ada dan teksnya berubah: bila sudah punya jawaban → buat **versi baru** (code sama, `version + 1`, versi lama `isCurrent = false`); bila belum punya jawaban → update langsung. Perubahan dicatat di `AuditLog`.
+- **FR-A-18** Soal yang sudah ada dan teks/jenis/opsi/penandanya berubah: bila sudah punya jawaban → buat **versi baru** (code sama, `version + 1`, versi lama `isCurrent = false`); bila belum punya jawaban → update langsung. Perubahan dicatat di `AuditLog`.
 - **FR-A-19** Endpoint: `GET /api/admin/questions/import/template`, `POST /api/admin/questions/import/preview`, `POST /api/admin/questions/import/commit` (memakai `importToken` sementara, transaksi tunggal). Batas: 5 MB, 500 baris, hanya sheet pertama, format `.xlsx`/`.csv`, parsing dengan `exceljs`, sel dibaca sebagai data (bukan formula).
 
 ### 6.5 Manajemen Produk (CRUD + Impor)
 
-- **FR-A-20** Form: kode produk (unik), grup produk, nama, kategori, tag gender, harga normal, harga diskon (opsional, harus < harga normal), rating (0.0–5.0, 1 desimal), jumlah terjual, tipe kriteria, foto, deskripsi (opsional), aktif.
+- **FR-A-20** Form: kode produk (unik), grup produk, nama, kategori, harga normal, harga diskon (opsional, harus < harga normal), rating (0.0–5.0, 1 desimal), jumlah terjual, tipe kriteria, foto, deskripsi (opsional), aktif.
 - **FR-A-21** Lencana diskon dihitung otomatis: `round((1 - diskon/normal) * 100)`.
 - **FR-A-22** Upload foto: jpg/png/webp, maks 2 MB, verifikasi tipe lewat _magic bytes_ (bukan hanya ekstensi), nama file di-generate acak, dimensi dinormalisasi (maks 1200 px sisi panjang). Jika tanpa foto → placeholder.
-- **FR-A-23** Tabel produk: pencarian, filter (kategori, gender tag, kriteria, grup, aktif), pagination. Ringkasan komposisi (jumlah per gender tag & per kriteria) di atas tabel.
+- **FR-A-23** Tabel produk: pencarian, filter (kategori, kriteria, grup, aktif), pagination. Ringkasan di atas tabel: total produk, jumlah produk aktif (= isi katalog setiap responden), dan jumlah per kriteria.
 - **FR-A-24** Produk yang pernah tampil/dibeli responden **tidak dihapus permanen** (soft delete).
 
 **Unggah foto massal**
@@ -334,7 +398,6 @@ Kolom template impor:
 | `grup_produk`    | Ya    | Teks/kode grup varian                                                                                                                                                                                                                                                                                                                                                                                              |
 | `nama_produk`    | Ya    | Maks 150                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `kategori`       | Ya    | Teks bebas (mis. Fashion, Parfum, Elektronik, F&B, Perawatan Tubuh)                                                                                                                                                                                                                                                                                                                                                |
-| `tag_gender`     | Ya    | `pria` / `wanita` / `unisex`                                                                                                                                                                                                                                                                                                                                                                                       |
 | `harga_normal`   | Ya    | Integer > 0                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `harga_diskon`   | Tidak | Integer, 0 < x < harga_normal                                                                                                                                                                                                                                                                                                                                                                                      |
 | `rating`         | Ya    | 0–5, boleh 1 desimal                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -346,8 +409,8 @@ Kolom template impor:
 
 ### 6.6 Responden & Ekspor
 
-- **FR-A-40** Tabel responden: ID, nama, usia, gender, status, waktu mulai/selesai, durasi, flag (`dupFlag`, `attentionPassed = false`), tombol detail (jawaban, katalog tampil, keranjang/transaksi, timeline event).
-- **FR-A-41** Filter status/gender/tanggal, pencarian nama, sortir, pagination server-side.
+- **FR-A-40** Tabel responden: ID, nama, usia, status, waktu mulai/selesai, durasi, flag (`dupFlag`, `attentionPassed = false`), tombol detail (jawaban, katalog tampil, keranjang/transaksi, timeline event).
+- **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
 - **FR-A-42** Tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dengan opsi filter (hanya `COMPLETED` / semua) dan **CSV per sheet** (`?format=csv&sheet=...`) sebagai P1.
 - **FR-A-43** **Zona bahaya:** "Hapus data uji coba" — menghapus responden dan seluruh data turunannya (jawaban, katalog, keranjang, order, event). Memerlukan mengetik kata `HAPUS` dan password admin. Dicatat di `AuditLog`. Tidak menghapus soal/produk/setting.
 
@@ -356,7 +419,7 @@ Kolom template impor:
 - **FR-A-50** Menu admin **Pratinjau** (`/admin/pratinjau`): admin menjalankan **halaman & API responden yang asli** (`/mulai` → `/survei` → `/belanja` → `/selesai`) sebagai responden bertanda `isPreview = true`. Tidak ada salinan UI terpisah.
 - **FR-A-51** Pratinjau aktif hanya bila cookie `preview_mode` **dan** sesi admin valid. Pratinjau boleh mendaftar walau `surveyOpen = false`, sehingga alur aman adalah: tutup survei → ubah soal/produk/setting → pratinjau → buka survei.
 - **FR-A-52** Responden pratinjau **dikecualikan** dari dashboard, daftar responden, ekspor (semua sheet, termasuk kolom soal), hitungan responden aktif, dan deteksi duplikat (tidak menandai maupun ditandai `dupFlag`). Detail per responden tetap bisa dibuka dari menu Pratinjau.
-- **FR-A-53** Layar responden menampilkan penanda melayang "Pratinjau" di tepi kiri (tidak menggeser tata letak, tidak menutupi kontrol) dengan tombol **Keluar pratinjau** (`POST /api/preview/stop`, menghapus cookie pratinjau dan sesi responden).
+- **FR-A-53** Layar responden menampilkan penanda melayang "Pratinjau" di tepi kiri (tidak menggeser tata letak, tidak menutupi kontrol) dengan tombol **Keluar pratinjau** (`POST /api/preview/stop`, menghapus cookie pratinjau dan sesi responden). Di bawah 1024 px penanda berupa strip 14 px; ketuk strip untuk membuka panel berisi tombol Keluar (Escape menutup panel). Di layar lebar tab selalu terbuka.
 - **FR-A-54** **Hapus data pratinjau** (`POST /api/admin/preview/purge`, wajib mengetik `HAPUS`) menghapus hanya responden `isPreview = true` beserta turunannya, dicatat di `AuditLog`. Endpoint admin lain: `POST /api/admin/preview/start`, `GET /api/admin/preview/respondents`.
 
 ---
@@ -365,15 +428,15 @@ Kolom template impor:
 
 | ID    | Aturan                                                                                                                                                                                                                                                                                                                                            |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| BR-01 | Skala Likert selalu integer 1–6.                                                                                                                                                                                                                                                                                                                  |
-| BR-02 | Responden hanya bisa masuk SHOPPING jika semua soal **aktif & berlaku** untuknya terjawab (cek di server).                                                                                                                                                                                                                                        |
+| BR-01 | Nilai jawaban selalu integer 1–6: Likert = skala, pilihan ganda = nomor opsi (A = 1 … F = 6, ≤ jumlah opsi soal). Lebih dari 6 opsi butuh migrasi baru.                                                                                                                                                                                           |
+| BR-02 | Responden hanya bisa masuk SHOPPING jika semua soal **aktif & berlaku** untuknya terjawab, termasuk isian teks untuk opsi "lain" yang dipilih (cek di server).                                                                                                                                                                                    |
 | BR-03 | Total keranjang tidak boleh melebihi `Respondent.saldoAwal` dalam kondisi apa pun.                                                                                                                                                                                                                                                                |
 | BR-04 | Harga satuan = `hargaDiskon ?? hargaNormal` dari data server saat operasi dilakukan; pada checkout harga **dibekukan** ke `OrderItem`.                                                                                                                                                                                                            |
 | BR-05 | Satu respondent hanya punya **satu** order (unique `respondentId`).                                                                                                                                                                                                                                                                               |
 | BR-06 | Checkout membutuhkan ≥ 1 item.                                                                                                                                                                                                                                                                                                                    |
 | BR-07 | Katalog responden tidak berubah setelah dibuat, meskipun admin mengubah produk. Harga di kartu yang tampil dibaca dari produk saat itu, tetapi untuk analisis, snapshot disimpan di `ProductDisplay.snapshot` dan `OrderItem`. Jika produk dinonaktifkan setelah dibuatkan katalog, produk tetap tampil untuk responden yang sudah punya katalog. |
 | BR-08 | Perubahan `Setting` hanya berlaku untuk responden yang **belum** memicu snapshot terkait (saldo: saat masuk SHOPPING; katalog: saat pertama kali membuka katalog).                                                                                                                                                                                |
-| BR-09 | Unisex dihitung sebagai produk dominan bagi **kedua** gender.                                                                                                                                                                                                                                                                                     |
+| BR-09 | _(Dihapus v1.7: tidak ada lagi gender maupun produk dominan.)_                                                                                                                                                                                                                                                                                    |
 | BR-10 | `Kriteria_Dominan_Terbeli` / `Kategori_Dominan_Terbeli` = nilai dengan total qty terbanyak; seri → dipilih yang nilai belanjanya (Rp) lebih besar; seri lagi → urut alfabet.                                                                                                                                                                      |
 | BR-11 | Uang disimpan sebagai integer Rupiah. Tidak ada float untuk uang.                                                                                                                                                                                                                                                                                 |
 | BR-12 | Rating disimpan `Decimal(2,1)`. Jumlah terjual ditampilkan ringkas (`1,2rb+`, `15rb+`) hanya di UI; data asli disimpan integer.                                                                                                                                                                                                                   |
@@ -382,24 +445,24 @@ Kolom template impor:
 
 ## 8. Model Data
 
-### 8.1 Skema SQL (v1.6)
+### 8.1 Skema SQL (v1.9)
 
-Skema ada di `backend/db/migrations/001_init.sql` (sama dengan Lampiran A di `docs/PLAN-REBUILD-EXPRESS-VUE-POSTGRES.md`). Perubahan skema hanya lewat file migrasi bernomor baru; file lama tidak diedit.
+Skema awal ada di `backend/db/migrations/001_init.sql`; `002_registration_v2_catalog_uniform.sql` menghapus kolom gender/`gender_tag`/`is_dominant`, setting `catalog_size`/`dominant_ratio`, dan menambah `respondents.pendapatan` + `respondents.paylater` (TEXT dengan CHECK enam kode, NULL untuk data lama); `003_respondent_device.sql` menambah `respondents.device_hash`; `004_question_types_sections.sql` menambah `questions.type` (`LIKERT`/`CHOICE`), `section`, `options` JSONB (2–6 teks), `other_option` (CHECK konsisten dengan jenis), `answers.other_text` VARCHAR(200), serta `settings.pagination_mode` dan `settings.questions_per_page`. Perubahan skema hanya lewat file migrasi bernomor baru; file lama tidak diedit.
 
-| Model (nama domain) | Tabel              | Catatan                                                                                                                   |
-| ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `AdminUser`         | `admin_users`      | email unik, `must_change_password`, `failed_login_count`, `locked_until`                                                  |
-| `Setting`           | `settings`         | satu baris (`id = 1`), default §15.1                                                                                      |
-| `AuditLog`          | `audit_logs`       | `id` BIGINT identity, `detail` JSONB                                                                                      |
-| `Question`          | `questions`        | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`)                                                  |
-| `Respondent`        | `respondents`      | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview` |
-| `Answer`            | `answers`          | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK)                                                                |
-| `Product`           | `products`         | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK)                                |
-| `ProductDisplay`    | `product_displays` | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                  |
-| `CartItem`          | `cart_items`       | unik (`respondent_id`, `product_id`), `add_seq`                                                                           |
-| `Order`             | `orders`           | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`                                             |
-| `OrderItem`         | `order_items`      | snapshot harga & atribut produk saat checkout                                                                             |
-| `BehaviorEvent`     | `behavior_events`  | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                               |
+| Model (nama domain) | Tabel              | Catatan                                                                                                                                                        |
+| ------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AdminUser`         | `admin_users`      | email unik, `must_change_password`, `failed_login_count`, `locked_until`                                                                                       |
+| `Setting`           | `settings`         | satu baris (`id = 1`), default §15.1                                                                                                                           |
+| `AuditLog`          | `audit_logs`       | `id` BIGINT identity, `detail` JSONB                                                                                                                           |
+| `Question`          | `questions`        | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10) |
+| `Respondent`        | `respondents`      | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`            |
+| `Answer`            | `answers`          | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                   |
+| `Product`           | `products`         | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK)                                                                     |
+| `ProductDisplay`    | `product_displays` | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                       |
+| `CartItem`          | `cart_items`       | unik (`respondent_id`, `product_id`), `add_seq`                                                                                                                |
+| `Order`             | `orders`           | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`                                                                                  |
+| `OrderItem`         | `order_items`      | snapshot harga & atribut produk saat checkout                                                                                                                  |
+| `BehaviorEvent`     | `behavior_events`  | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                                                                    |
 
 Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain **camelCase** (`saldo_awal` → `saldoAwal`) sehingga nama di PRD ini tetap berlaku. Semua waktu `TIMESTAMPTZ` (UTC), uang `INTEGER` Rupiah, `ON DELETE CASCADE` dari `respondents` ke seluruh data turunannya.
 
@@ -425,20 +488,20 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 ### 9.1 Publik (responden)
 
-| Method & Path                         | Fungsi                                                | Catatan                                                                                                                                                    |
-| ------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `gender`. Respon: profil + `resumeCode`; set cookie. 403 `SURVEY_CLOSED`. Rate limit 10/menit/IP                |
-| `POST /api/respondents/resume`        | Pulihkan sesi                                         | Body: `resumeCode`. 404 `INVALID_CODE`. Rate limit 5/menit/IP                                                                                              |
-| `GET /api/me`                         | Profil, status, `nextRoute`, progres                  | Dipakai guard halaman                                                                                                                                      |
-| `GET /api/survey/questions`           | Soal (urutan responden) + jawaban tersimpan + progres | Hanya status `SURVEYING`; mencatat `surveyStartedAt` pertama kali                                                                                          |
-| `PUT /api/survey/answers/:questionId` | Simpan/ubah jawaban                                   | Body `{value:1..6}`; idempoten; hanya `SURVEYING`                                                                                                          |
-| `POST /api/survey/submit`             | Selesaikan survei                                     | 422 `INCOMPLETE_SURVEY` + `details.missingQuestionIds`; sukses → `SHOPPING`, set `saldoAwal`, hitung `attentionPassed`                                     |
-| `GET /api/shop/catalog`               | Katalog responden                                     | Pertama kali: generate & simpan `ProductDisplay` (transaksi). Hanya `SHOPPING`                                                                             |
-| `GET /api/shop/cart`                  | Keranjang + ringkasan saldo                           |                                                                                                                                                            |
-| `PUT /api/shop/cart/items/:productId` | Set qty (0 = hapus)                                   | Body `{qty}`; 422 `INSUFFICIENT_BALANCE` / `QTY_EXCEEDS_LIMIT` / `PRODUCT_NOT_IN_CATALOG`                                                                  |
-| `POST /api/shop/checkout`             | Checkout                                              | Idempoten; 422 `EMPTY_CART`                                                                                                                                |
-| `GET /api/shop/receipt`               | Struk                                                 | Hanya `COMPLETED`                                                                                                                                          |
-| `POST /api/events`                    | Kirim batch event perilaku                            | Body `{events:[{type, productId?, qty?, durationMs?, meta?, clientTs}]}`, maks 50 per batch, divalidasi enum; diabaikan diam-diam jika status tidak sesuai |
+| Method & Path                         | Fungsi                                                | Catatan                                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `pendapatan`, `paylater` (strict; `gender` ditolak). Respon: profil (`id`, `nama`, `usia`, `status`) + `resumeCode`; set cookie `rid` (+ `sv_device` bila belum ada). 403 `SURVEY_CLOSED`. Rate limit 10/menit/perangkat + plafon per IP (env) |
+| `POST /api/respondents/resume`        | Pulihkan sesi                                         | Body: `resumeCode`. 404 `INVALID_CODE`. Rate limit 5/menit/perangkat + plafon per IP (env)                                                                                                                                                                                                |
+| `GET /api/me`                         | Profil, status, `nextRoute`, progres                  | Dipakai guard halaman                                                                                                                                                                                                                                                                     |
+| `GET /api/survey/questions`           | Soal (urutan responden) + jawaban tersimpan + progres | Hanya status `SURVEYING`; mencatat `surveyStartedAt` pertama kali. Soal memuat `type`, `section`, `options`, `otherOption`; jawaban `{value, otherText}`; `pagination {mode, perPage}`                                                                                                    |
+| `PUT /api/survey/answers/:questionId` | Simpan/ubah jawaban                                   | Body `{value:1..6, otherText?}`; idempoten; hanya `SURVEYING`. 400 `VALIDATION_ERROR` bila nilai > jumlah opsi atau `otherText` untuk opsi bukan "lain"                                                                                                                                   |
+| `POST /api/survey/submit`             | Selesaikan survei                                     | 422 `INCOMPLETE_SURVEY` + `details.missingQuestionIds`; sukses → `SHOPPING`, set `saldoAwal`, hitung `attentionPassed`                                                                                                                                                                    |
+| `GET /api/shop/catalog`               | Katalog responden                                     | Pertama kali: generate & simpan `ProductDisplay` (transaksi). Hanya `SHOPPING`                                                                                                                                                                                                            |
+| `GET /api/shop/cart`                  | Keranjang + ringkasan saldo                           |                                                                                                                                                                                                                                                                                           |
+| `PUT /api/shop/cart/items/:productId` | Set qty (0 = hapus)                                   | Body `{qty}`; 422 `INSUFFICIENT_BALANCE` / `QTY_EXCEEDS_LIMIT` / `PRODUCT_NOT_IN_CATALOG`                                                                                                                                                                                                 |
+| `POST /api/shop/checkout`             | Checkout                                              | Idempoten; 422 `EMPTY_CART`                                                                                                                                                                                                                                                               |
+| `GET /api/shop/receipt`               | Struk                                                 | Hanya `COMPLETED`                                                                                                                                                                                                                                                                         |
+| `POST /api/events`                    | Kirim batch event perilaku                            | Body `{events:[{type, productId?, qty?, durationMs?, meta?, clientTs}]}`, maks 50 per batch, divalidasi enum; diabaikan diam-diam jika status tidak sesuai                                                                                                                                |
 
 ### 9.2 Admin (`/api/admin/...`, wajib sesi admin)
 
@@ -448,6 +511,8 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/PUT settings`                                                            | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats`                                                                   | Statistik dashboard                                                                            |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`    | CRUD soal + versi + reorder                                                                    |
+| `POST/DELETE questions/:id/image`                                             | Unggah/lepas gambar soal (v1.10, versi baru bila soal berjawaban)                              |
+| `POST questions/images/preview`, `POST questions/images/commit`               | Unggah gambar soal massal (v1.10), pola sama dengan foto produk massal                         |
 | `GET/POST products`, `GET/PUT/DELETE products/:id`, `POST products/:id/photo` | CRUD produk + foto                                                                             |
 | `GET products/import/template`                                                | Unduh template                                                                                 |
 | `POST products/import/preview`                                                | Unggah & validasi (tanpa simpan), kembalikan `importToken` sementara                           |
@@ -460,25 +525,19 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 ---
 
-## 10. Algoritma Katalog (Gender 70:30, Deterministik)
+## 10. Algoritma Katalog (Seragam, Deterministik)
 
-**Input:** `respondent.gender`, `respondent.seed`, `Setting.catalogSize (N)`, `Setting.dominantRatio (R)`, daftar produk aktif.
+**Input:** `respondent.seed`, `Setting.randomizeCatalogOrder`, daftar produk aktif (`is_active = true`, belum dihapus).
 
-1. **Pool:**
-   - `dominantPool` = produk aktif dengan tag `UNISEX` + tag sesuai gender (laki-laki → `PRIA`; perempuan → `WANITA`).
-   - `oppositePool` = produk aktif dengan tag lawan.
-2. **Kuota:** `Qd = round(N × R / 100)`, `Qo = N − Qd`. Jika salah satu pool lebih kecil dari kuotanya, sisa kuota diambil dari pool lainnya dan dicatat peringatan di log server (`console.warn` terstruktur).
-3. **Pemilihan berbasis grup** (agar skenario "produk sama, penawaran berbeda" muncul): untuk tiap pool, kelompokkan produk per `grup`, acak urutan grup dengan PRNG ber-seed (`mulberry32(seed)`), lalu ambil grup berturut-turut sampai kuota terpenuhi:
-   - Ambil seluruh varian grup selama tidak melebihi sisa kuota.
-   - Jika sisa kuota lebih kecil dari ukuran grup, ambil sebagian varian (acak ber-seed) asalkan hasilnya ≥ 2 varian; jika sisa kuota = 1, ambil 1 produk dari grup yang paling sedikit terwakili.
-4. **Urutan tampil:** jika `randomizeCatalogOrder` aktif → acak seluruh produk terpilih (seed responden); jika tidak → urut sesuai `id` produk. Varian satu grup **tidak** dijajarkan berurutan (hindari "blok" yang mencolok), kecuali hanya ada satu grup.
-5. **Persist:** simpan ke `ProductDisplay` (`position`, `isDominant`, `snapshot`) dalam satu transaksi. Pemanggilan berikutnya hanya membaca.
-6. **Properti yang wajib terpenuhi (diuji unit):**
-   - Seed sama + data produk sama ⇒ katalog dan urutan identik.
-   - Jumlah produk = `min(N, total produk aktif)`.
-   - Proporsi dominan : lawan sesuai kuota (±0 bila pool cukup).
-   - Tidak ada produk duplikat.
-   - Setiap grup terpilih memuat ≥ 2 varian bila memungkinkan.
+1. **Isi:** setiap responden melihat **semua produk aktif**. Tidak ada pemilihan, kuota, maupun pembedaan antar-responden (keputusan pemilik v1.7).
+2. **Urutan kanonik:** produk diurutkan menurut `kode` lalu `id` (perbandingan code unit, tidak bergantung locale) sehingga hasil tidak bergantung pada urutan baris dari database.
+3. **Urutan tampil:** jika `randomizeCatalogOrder` aktif → urutan kanonik diacak dengan PRNG ber-seed responden (`mulberry32`), lalu diperbaiki agar dua varian satu `grup` **tidak** bersebelahan bila memungkinkan; jika tidak aktif → urutan kanonik.
+4. **Persist:** simpan ke `ProductDisplay` (`position`, `snapshot`) dalam satu transaksi pada kunjungan pertama ke katalog. Pemanggilan berikutnya hanya membaca (BR-07, BR-08). Produk yang dibuat atau diaktifkan **setelah** katalog seorang responden dibekukan tidak masuk katalognya.
+5. **Properti yang wajib terpenuhi (diuji unit):**
+   - Seed sama + data produk sama ⇒ urutan identik, berapa pun urutan input.
+   - Setiap produk aktif muncul **tepat sekali**; himpunan produk sama untuk semua responden.
+   - Seed berbeda ⇒ urutan (umumnya) berbeda; mode non-acak ⇒ urut `kode` dan sama untuk semua seed.
+   - Tidak ada dua varian satu grup bersebelahan bila susunan seperti itu mungkin.
 
 ---
 
@@ -488,16 +547,16 @@ File: `survei-konsumen_YYYYMMDD-HHmm.xlsx`. Waktu dalam WIB, format `YYYY-MM-DD 
 
 **Proteksi formula injection:** setiap sel string yang diawali `=`, `+`, `-`, `@`, tab, atau CR **wajib** diberi awalan `'` (atau ditulis sebagai string eksplisit) pada ekspor Excel maupun CSV.
 
-| #   | Nama sheet            | Isi / kolom                                                                                                                                                                                                                                           |
-| --- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `Data_Responden`      | `ID_Responden`, `Nama`, `Tanggal_Lahir`, `Usia`, `Gender`, `Status`, `Waktu_Mulai`, `Waktu_Selesai_Survei`, `Waktu_Selesai`, `Durasi_Menit`, `Durasi_Survei_Menit`, `Durasi_Belanja_Menit`, `Lulus_Attention_Check`, `Flag_Duplikat`                  |
-| 2   | `Jawaban_Likert`      | `ID_Responden`, `Soal_Q01`, `Soal_Q02`, … `Soal_Qn` (nilai 1–6 mentah; kosong bila tidak dijawab)                                                                                                                                                     |
-| 3   | `Transaksi_Belanja`   | `ID_Responden`, `Saldo_Awal`, `Total_Belanja`, `Sisa_Saldo`, `Jumlah_Item_Dibeli`, `Daftar_Produk_Dibeli` (format `Nama x qty; ...`), `Kategori_Dominan_Terbeli`, `Kriteria_Dominan_Terbeli`, `Jumlah_Notif_Saldo_Kurang`                             |
-| 4   | `Detail_Item_Belanja` | Satu baris per item: `ID_Responden`, `Kode_Produk`, `Grup_Produk`, `Nama_Produk`, `Kategori`, `Tag_Gender`, `Kriteria`, `Harga_Normal`, `Harga_Final`, `Qty`, `Subtotal`, `Urutan_Ditambah_Ke_Keranjang`, `Produk_Dominan_Untuk_Responden` (Ya/Tidak) |
-| 5   | `Log_Perilaku`        | `ID_Responden`, `Waktu`, `Tipe_Event`, `Kode_Produk`, `Qty`, `Durasi_Ms`, `Meta`                                                                                                                                                                      |
-| 6   | `Katalog_Ditampilkan` | `ID_Responden`, `Posisi`, `Kode_Produk`, `Grup_Produk`, `Tag_Gender`, `Kriteria`, `Dominan` (Ya/Tidak), `Harga_Normal`, `Harga_Diskon`, `Dilihat_Detail` (Ya/Tidak), `Dibeli` (Ya/Tidak)                                                              |
-| 7   | `Kamus_Soal`          | `Kode`, `Versi`, `Teks`, `Label_1..Label_6`, `Reverse_Coded`, `Attention_Check`, `Nilai_Diharapkan`, `Aktif`                                                                                                                                          |
-| 8   | `Kamus_Produk`        | `Kode_Produk`, `Grup`, `Nama`, `Kategori`, `Tag_Gender`, `Kriteria`, `Harga_Normal`, `Harga_Diskon`, `Rating`, `Jumlah_Terjual`, `Aktif`                                                                                                              |
+| #   | Nama sheet            | Isi / kolom                                                                                                                                                                                                                                                                                |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `Data_Responden`      | `ID_Responden`, `Nama`, `Tanggal_Lahir`, `Usia`, `Pendapatan_Per_Bulan` (label rentang), `PayLater` (teks opsi), `Status`, `Waktu_Mulai`, `Waktu_Selesai_Survei`, `Waktu_Selesai`, `Durasi_Menit`, `Durasi_Survei_Menit`, `Durasi_Belanja_Menit`, `Lulus_Attention_Check`, `Flag_Duplikat` |
+| 2   | `Jawaban_Survei`      | `ID_Responden`, `Soal_<kode>` per kode soal (Likert = angka 1–6 mentah, pilihan ganda = huruf A–F; kosong bila tidak dijawab) + `Soal_<kode>_Lain` setelah soal yang punya opsi "lain" (isian teks, aman formula injection). v1.9: dulu `Jawaban_Likert`                                   |
+| 3   | `Transaksi_Belanja`   | `ID_Responden`, `Saldo_Awal`, `Total_Belanja`, `Sisa_Saldo`, `Jumlah_Item_Dibeli`, `Daftar_Produk_Dibeli` (format `Nama x qty; ...`), `Kategori_Dominan_Terbeli`, `Kriteria_Dominan_Terbeli`, `Jumlah_Notif_Saldo_Kurang`                                                                  |
+| 4   | `Detail_Item_Belanja` | Satu baris per item: `ID_Responden`, `Kode_Produk`, `Grup_Produk`, `Nama_Produk`, `Kategori`, `Kriteria`, `Harga_Normal`, `Harga_Final`, `Qty`, `Subtotal`, `Urutan_Ditambah_Ke_Keranjang`                                                                                                 |
+| 5   | `Log_Perilaku`        | `ID_Responden`, `Waktu`, `Tipe_Event`, `Kode_Produk`, `Qty`, `Durasi_Ms`, `Meta`                                                                                                                                                                                                           |
+| 6   | `Katalog_Ditampilkan` | `ID_Responden`, `Posisi`, `Kode_Produk`, `Grup_Produk`, `Kriteria`, `Harga_Normal`, `Harga_Diskon`, `Dilihat_Detail` (Ya/Tidak), `Dibeli` (Ya/Tidak)                                                                                                                                       |
+| 7   | `Kamus_Soal`          | `Kode`, `Versi`, `Jenis`, `Bagian`, `Teks`, `Label_1..Label_6`, `Reverse_Coded`, `Attention_Check`, `Nilai_Diharapkan`, `Aktif`, `Opsi_A..Opsi_F`, `Opsi_Lain`, `Gambar`, `Gambar_Alt` (v1.10)                                                                                             |
+| 8   | `Kamus_Produk`        | `Kode_Produk`, `Grup`, `Nama`, `Kategori`, `Kriteria`, `Harga_Normal`, `Harga_Diskon`, `Rating`, `Jumlah_Terjual`, `Aktif`                                                                                                                                                                 |
 
 `ID_Responden` = `"R-" + seq` dengan padding 5 digit (mis. `R-00042`). Ekspor harus memakai _streaming/batch_ agar aman untuk ≥ 5.000 responden.
 
@@ -512,18 +571,18 @@ File: `survei-konsumen_YYYYMMDD-HHmm.xlsx`. Waktu dalam WIB, format `YYYY-MM-DD 
 - Desain modern: kartu `rounded-2xl`, bayangan lembut, ruang putih lega, satu warna aksen utama + warna semantik (sukses/peringatan/bahaya). **Halaman responden: mode terang saja** (mode gelap responden = backlog).
 - **Halaman admin (`/admin/**`) memakai tema gelap RetroWave** (v1.4): latar navy, aksen neon pink/ungu/biru, font Bebas Neue (judul) + Poppins (isi), dimuat hanya di layout admin. Warna disesuaikan agar lolos WCAG 2.1 AA (dicek otomatis oleh `e2e/theme.spec.ts`). Tema admin tidak boleh bocor ke halaman responden agar tampilan tidak membiaskan perilaku belanja.
 - Animasi halus (150–300 ms), dihormati `prefers-reduced-motion`.
-- Aksesibilitas WCAG 2.1 AA: kontras, fokus terlihat, label form, `aria-live` untuk toast & saldo, urutan tab logis.
+- Aksesibilitas WCAG 2.1 AA: kontras, fokus terlihat, label form, `aria-live` untuk toast & saldo, urutan tab logis. Dipindai otomatis dengan axe-core di e2e (360 & 1280 px) (v1.11).
 
 ### 12.2 Halaman responden
 
-| Rute       | Konten                                                                                                              |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| `/`        | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode" |
-| `/mulai`   | Form data diri (kartu tunggal, gender sebagai 2 kartu radio besar)                                                  |
-| `/survei`  | Kartu Likert, sticky progress, indikator "Tersimpan", kode lanjut                                                   |
-| `/belanja` | Header dompet sticky, grid katalog, quick view modal, keranjang, dialog konfirmasi                                  |
-| `/selesai` | Struk + ucapan terima kasih                                                                                         |
-| `/ditutup` | Survei ditutup                                                                                                      |
+| Rute       | Konten                                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`        | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode"                                  |
+| `/mulai`   | Form data diri (kartu tunggal: nama, tanggal lahir, dua dropdown pendapatan & PayLater)                                                              |
+| `/survei`  | Per halaman (tanpa judul bagian): kartu Likert/pilihan ganda (gambar opsional), isian "lain", sticky progress, Kembali/Lanjut, indikator "Tersimpan" |
+| `/belanja` | Header dompet sticky, grid katalog, quick view modal, keranjang, dialog konfirmasi                                                                   |
+| `/selesai` | Struk + ucapan terima kasih                                                                                                                          |
+| `/ditutup` | Survei ditutup                                                                                                                                       |
 
 Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/api/me`.
 
@@ -547,7 +606,7 @@ Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/ap
 1. Semua endpoint admin dilindungi sesi admin; uji otomatis memastikan 401 tanpa sesi.
 2. Validasi input Zod di setiap endpoint; tolak field tak dikenal (`strict`).
 3. Token sesi responden: 32 byte acak (CSPRNG); di DB hanya disimpan **hash SHA-256**. Cookie HttpOnly.
-4. Rate limiting: registrasi, resume, login admin, ekspor (maks 5/menit), impor.
+4. Rate limiting: registrasi, resume, login admin, ekspor (maks 5/menit), impor. Endpoint responden dibatasi **berlapis**: ketat per perangkat/sesi, plus plafon per IP yang longgar dan dapat diatur env, karena banyak responden bisa berbagi satu IP (NAT kantor). Endpoint tulis responden (autosave, submit, keranjang, checkout) dibatasi 300/menit per responden (v1.11).
 5. Header keamanan: CSP ketat, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options/ frame-ancestors`, HSTS (produksi).
 6. Upload: cek magic bytes, batas ukuran, nama acak, tidak mengeksekusi/menyajikan tipe selain gambar.
 7. Impor Excel: batas ukuran/baris, tanpa mengeksekusi makro/formula; nilai sel dibaca sebagai teks/angka.
@@ -558,8 +617,10 @@ Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/ap
 
 ### 13.2 Performa
 
-- LCP halaman responden < 2,5 dtk pada jaringan 4G (gambar produk lazy-load, `next/image`, ukuran responsif).
-- Endpoint publik p95 < 300 ms pada beban 50 responden bersamaan.
+- LCP halaman responden < 2,5 dtk pada jaringan 4G (gambar produk/soal lazy-load, ukuran responsif, aset build di-cache permanen).
+- Endpoint publik p95 < 300 ms pada beban 50 responden bersamaan; target R11: 500 responden bersamaan dari **satu IP**, p95 < 500 ms, tanpa 5xx, diverifikasi dengan `pnpm loadtest` (v1.11).
+- Pool PostgreSQL dapat diatur (`PG_POOL_MAX`, bawaan 20) dengan batas tunggu koneksi 10 dtk (gagal cepat, bukan menggantung).
+- Gambar `/uploads` di-cache browser permanen (`Cache-Control: public, max-age=31536000, immutable`); nama file acak dan tidak pernah ditimpa.
 - Event perilaku dikirim **batch** (tiap ≤ 5 dtk atau 20 event, plus `navigator.sendBeacon` saat `visibilitychange`/`pagehide`).
 - Indeks DB sesuai §8.1; query daftar responden server-side pagination.
 
@@ -607,16 +668,22 @@ Lapisan backend: `route → middleware → controller → service → repository
 DATABASE_URL="postgresql://survei:survei@localhost:5432/survei_v2"
 DATABASE_URL_TEST="postgresql://survei:survei@localhost:5432/survei_v2_test"
 SESSION_SECRET="ganti-dengan-string-acak-minimal-32-karakter"
-HASH_SALT="ganti-dengan-string-acak"
+HASH_SALT="ganti-dengan-string-acak-minimal-16-karakter"   # wajib (v1.11)
 ADMIN_EMAIL="admin@example.com"
 ADMIN_PASSWORD="ganti-saat-seed-minimal-10-karakter"
 APP_URL="http://localhost:5173"
+# APP_EXTRA_ORIGINS="http://192.168.1.10:5173"   # origin tambahan (dipisah koma)
+# DEV_HOST=localhost                            # 0.0.0.0 = buka Vite ke jaringan lokal
 PORT=3000
 UPLOAD_DIR="backend/uploads"
 TRUST_PROXY=false
+# PG_POOL_MAX=20
+# RATE_LIMIT_REGISTER_PER_IP=300
+# RATE_LIMIT_RESUME_PER_IP=60
+# RATE_LIMIT_EVENTS_PER_IP=5000
 ```
 
-Skrip root wajib: `dev`, `build`, `start`, `lint`, `test`, `test:e2e`, `format`, `db:up`, `db:migrate`, `db:reset`, `db:seed`, `db:seed:demo`.
+Skrip root wajib: `dev`, `dev:lan`, `build`, `start`, `lint`, `test`, `test:e2e`, `format`, `db:up`, `db:migrate`, `db:reset`, `db:seed`, `db:seed:demo`, `loadtest`.
 
 ---
 
@@ -626,9 +693,17 @@ Skrip root wajib: `dev`, `build`, `start`, `lint`, `test`, `test:e2e`, `format`,
 
 ### 15.1 Setting awal
 
-`saldoAwal 500000`, `catalogSize 20`, `dominantRatio 70`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`.
+`saldoAwal 500000`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`, `paginationMode SECTION`, `questionsPerPage 10`.
 
-### 15.2 Soal dummy (skala 1–6; label default)
+### 15.2 Soal seed: instrumen 60 soal (v1.9)
+
+Seed memakai instrumen asli (Draf Kuesioner Perilaku Belanja Online): 60 soal, 40 Likert (label 1–6 sesuai petunjuk instrumen) dan 20 pilihan ganda (opsi F = "lain"), dalam 6 bagian A–F, kode `V01_1` … `V20_3`, urutan 1–60. Daftar lengkap dan teks persisnya ada di `docs/instrumen/kuesioner-60.md`; `docs/instrumen/kuesioner-60.xlsx` berformat template impor untuk database yang sudah berisi soal lain. Keduanya dibangkitkan dari `backend/db/lib/instrument-60.js` (`pnpm instrumen:docs`). Instrumen tidak memuat attention check, sehingga `attentionPassed` bernilai kosong kecuali admin menambahkannya.
+
+Catatan metodologis instrumen: analisis pilihan ganda dan Likert dipisahkan (jangan dijumlahkan menjadi satu skor). Penyaringan responden tanpa pengalaman live shopping belum diputuskan (lihat §20).
+
+#### 15.2.1 Soal uji integrasi (bukan seed; v1.0–v1.8)
+
+Tes integrasi mekanika survei memakai 10 soal Likert berikut (`backend/src/tests/helpers/question-fixtures.js`).
 
 | Kode | Teks                                                                            | Catatan                                 |
 | ---- | ------------------------------------------------------------------------------- | --------------------------------------- |
@@ -645,7 +720,7 @@ Skrip root wajib: `dev`, `build`, `start`, `lint`, `test`, `test:e2e`, `format`,
 
 ### 15.3 Produk dummy (30 produk = 10 grup × 3 varian)
 
-Komposisi: `PRIA` 12, `WANITA` 12, `UNISEX` 6. Harga dalam Rupiah. Kolom _Diskon_ kosong = tidak ada diskon. Rating 1 desimal.
+Produk dummy lama (fashion/parfum) dipertahankan sebagai contoh; kolom _Gender_ di tabel ini historis dan **tidak** lagi disimpan (v1.7). Produk penelitian sebenarnya (komponen motor) diimpor admin lewat Excel. Harga dalam Rupiah. Kolom _Diskon_ kosong = tidak ada diskon. Rating 1 desimal.
 
 | Kode | Grup            | Nama                            | Kategori        | Gender | Normal | Diskon | Rating | Terjual | Kriteria                   |
 | ---- | --------------- | ------------------------------- | --------------- | ------ | -----: | -----: | -----: | ------: | -------------------------- |
@@ -748,11 +823,11 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 
 ### 17.1 Strategi
 
-| Tingkat                          | Cakupan wajib                                                                                                                                                                                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit (Vitest)                    | `age.ts`, `money.ts`, PRNG & algoritma katalog, penghitung dominan (BR-10), validator Zod, parser/validator impor, formula-injection escaper                                                         |
-| Integrasi API (Vitest + DB test) | Guard status, registrasi, autosave, submit tidak lengkap, saldo & kuantitas, checkout idempoten, konkurensi keranjang, 401 admin, rate limit                                                         |
-| E2E (Playwright)                 | Jalur bahagia laki-laki & perempuan (viewport mobile & desktop), refresh di tiap tahap, resume dengan kode, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
+| Tingkat                          | Cakupan wajib                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit (Vitest)                    | `age.ts`, `money.ts`, PRNG & algoritma katalog, penghitung dominan (BR-10), validator Zod, parser/validator impor, formula-injection escaper                                         |
+| Integrasi API (Vitest + DB test) | Guard status, registrasi, autosave, submit tidak lengkap, saldo & kuantitas, checkout idempoten, konkurensi keranjang, 401 admin, rate limit                                         |
+| E2E (Playwright)                 | Jalur bahagia penuh (viewport mobile & desktop), refresh di tiap tahap, resume dengan kode, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
 
 ### 17.2 Checklist Penerimaan
 
@@ -760,7 +835,7 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 - [ ] Usia terhitung benar dan tersimpan.
 - [ ] Jawaban Likert tersimpan otomatis per soal; refresh tidak menghilangkannya.
 - [ ] Submit dengan soal kosong membatalkan navigasi, menampilkan notifikasi, dan menggulir ke soal kosong pertama.
-- [ ] Katalog laki-laki ≈ 70% produk `PRIA`+`UNISEX` dan 30% `WANITA` (sesuai `catalogSize` & `dominantRatio`); katalog perempuan kebalikannya.
+- [ ] Setiap responden melihat semua produk aktif tepat sekali; urutan per responden deterministik (seed) dan tetap setelah refresh.
 - [ ] Produk dengan grup sama dan kriteria berbeda tampil bersama dalam katalog.
 - [ ] Katalog & urutan identik setelah refresh.
 - [ ] Saldo berkurang/bertambah real-time; melebihi saldo → toast dan produk tidak masuk keranjang; server menolak manipulasi.
@@ -797,16 +872,16 @@ _Prompt awal yang disarankan untuk agen:_
 
 ## 19. Risiko & Mitigasi
 
-| Risiko                                                      | Dampak                  | Mitigasi                                                  |
-| ----------------------------------------------------------- | ----------------------- | --------------------------------------------------------- |
-| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, kode lanjut, keranjang di server         |
-| Manipulasi saldo/harga dari client                          | Data tidak valid        | Validasi & hitung harga di server, transaksi + penguncian |
-| Admin mengubah soal/produk di tengah pengumpulan data       | Data tidak konsisten    | Versi soal, snapshot, soft delete, tombol tutup survei    |
-| Bias posisi produk di katalog                               | Hasil analisis bias     | Randomisasi seed, simpan posisi, tidak ada sorting        |
-| Responden asal-asalan mengisi                               | Data berkualitas rendah | Attention check, durasi per tahap, flag duplikat          |
-| File impor/ekspor berbahaya (formula injection, file palsu) | Keamanan pengguna Excel | Escape sel, validasi tipe/ukuran, parsing aman            |
-| Pengisian ganda oleh orang yang sama                        | Data ganda              | Flag `dupFlag` (tidak memblokir), tinjauan admin          |
-| Beban saat pengumpulan massal                               | Lambat/gagal            | Indeks DB, batching event, pagination, rate limit         |
+| Risiko                                                      | Dampak                  | Mitigasi                                                       |
+| ----------------------------------------------------------- | ----------------------- | -------------------------------------------------------------- |
+| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, kode lanjut, keranjang di server              |
+| Manipulasi saldo/harga dari client                          | Data tidak valid        | Validasi & hitung harga di server, transaksi + penguncian      |
+| Admin mengubah soal/produk di tengah pengumpulan data       | Data tidak konsisten    | Versi soal, snapshot, soft delete, tombol tutup survei         |
+| Bias posisi produk di katalog                               | Hasil analisis bias     | Randomisasi seed, simpan posisi, tidak ada sorting             |
+| Responden asal-asalan mengisi                               | Data berkualitas rendah | Attention check, durasi per tahap, flag duplikat               |
+| File impor/ekspor berbahaya (formula injection, file palsu) | Keamanan pengguna Excel | Escape sel, validasi tipe/ukuran, parsing aman                 |
+| Pengisian ganda oleh orang yang sama                        | Data ganda              | Flag `dupFlag` per perangkat (tidak memblokir), tinjauan admin |
+| Beban saat pengumpulan massal                               | Lambat/gagal            | Indeks DB, batching event, pagination, rate limit              |
 
 ---
 
@@ -818,8 +893,9 @@ _Prompt awal yang disarankan untuk agen:_
 4. Mode gelap, multi-bahasa.
 5. Beberapa admin dengan peran berbeda, beberapa survei/periode paralel, A/B test katalog.
 6. Penyimpanan gambar S3/Cloud, unduh gambar otomatis dari `foto_url`.
-7. Dashboard analitik (grafik pembelian per kriteria/gender) di dalam aplikasi.
+7. Dashboard analitik (grafik pembelian per kriteria/pendapatan/PayLater) di dalam aplikasi.
 8. Unggah foto produk massal via **ZIP** (ditunda; butuh pengamanan zip-bomb/path traversal, batas ukuran terkompresi/terekstrak, dan validasi isi sebelum ekstrak).
+9. Penyaringan atau alur khusus untuk responden tanpa pengalaman live shopping (catatan metodologis instrumen v1.9; menunggu keputusan pemilik).
 
 ---
 
@@ -827,18 +903,15 @@ _Prompt awal yang disarankan untuk agen:_
 
 ```mermaid
 flowchart TD
-    A([Mulai]) --> B[Isi data diri: nama, tgl lahir, gender]
+    A([Mulai]) --> B[Isi data diri: nama, tgl lahir, pendapatan, PayLater]
     B --> C{Data lengkap & valid?}
     C -- Belum --> B
     C -- Ya --> D[Buat sesi + kode lanjut]
     D --> E[Survei Likert 1-6 + autosave]
     E --> F{Semua soal terisi?}
     F -- Belum --> E
-    F -- Ya --> G{Gender?}
-    G -- Laki-laki --> H[Katalog 70% dominan pria/unisex + 30% wanita]
-    G -- Perempuan --> I[Katalog 70% dominan wanita/unisex + 30% pria]
+    F -- Ya --> H[Katalog: semua produk aktif, urutan ber-seed per responden]
     H --> J[Simulasi belanja: keranjang + saldo dummy]
-    I --> J
     J --> K{Saldo cukup?}
     K -- Tidak --> L[Notifikasi saldo kurang] --> J
     K -- Ya --> M[Klik Beli + konfirmasi]

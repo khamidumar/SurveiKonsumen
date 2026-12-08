@@ -1,17 +1,28 @@
 <script setup>
+import { isOtherSelected } from '@survei/shared/survey-pages.js';
+import { computed } from 'vue';
+
 import { cn } from '@/lib/utils.js';
 
+import ChoiceOptions from './ChoiceOptions.vue';
 import LikertPills from './LikertPills.vue';
+import OtherTextField from './OtherTextField.vue';
+import QuestionImage from './QuestionImage.vue';
 
 const props = defineProps({
   question: { type: Object, required: true },
-  value: { type: Number, default: undefined },
+  /** `{ value, otherText }` atau undefined bila belum dijawab. */
+  answer: { type: Object, default: undefined },
   missing: { type: Boolean, default: false },
   shaking: { type: Boolean, default: false },
   saveState: { type: String, default: undefined },
 });
-const emit = defineEmits(['select']);
+const emit = defineEmits(['select', 'other-text', 'other-blur']);
 const labelId = `q-label-${props.question.id}`;
+const isChoice = computed(() => props.question.type === 'CHOICE');
+const otherOpen = computed(() => isOtherSelected(props.question, props.answer));
+/** Kosong karena isian "lain" belum ditulis (pilihan sudah ada). */
+const otherMissing = computed(() => props.missing && otherOpen.value);
 </script>
 
 <template>
@@ -27,7 +38,9 @@ const labelId = `q-label-${props.question.id}`;
     "
   >
     <div class="flex items-start justify-between gap-3">
-      <p class="text-xs font-medium text-muted-foreground">Soal {{ question.number }}</p>
+      <p class="text-xs font-medium text-muted-foreground">
+        Soal {{ question.number }}<span v-if="isChoice"> · pilih satu</span>
+      </p>
       <div class="min-h-5 text-xs text-muted-foreground" aria-live="polite">
         <template v-if="saveState === 'saving'">Menyimpan...</template>
         <span v-else-if="saveState === 'saved'" class="text-emerald-700">Tersimpan</span>
@@ -36,17 +49,41 @@ const labelId = `q-label-${props.question.id}`;
     </div>
 
     <p :id="labelId" class="mt-2 text-base font-medium leading-relaxed">{{ question.text }}</p>
+    <QuestionImage
+      v-if="question.imageUrl"
+      :src="question.imageUrl"
+      :alt="question.imageAlt || `Gambar untuk soal ${question.number}`"
+    />
 
     <div class="mt-4">
+      <ChoiceOptions
+        v-if="isChoice"
+        :labelledby="labelId"
+        :options="question.options ?? []"
+        :model-value="answer?.value"
+        :invalid="missing && !otherMissing"
+        @select="emit('select', $event)"
+      />
       <LikertPills
+        v-else
         :labelledby="labelId"
         :labels="question.labels"
-        :model-value="value"
+        :model-value="answer?.value"
         :invalid="missing"
         @select="emit('select', $event)"
       />
+      <OtherTextField
+        v-if="otherOpen"
+        :question-id="question.id"
+        :model-value="answer?.otherText ?? ''"
+        :invalid="otherMissing"
+        @update:model-value="emit('other-text', $event)"
+        @blur="emit('other-blur')"
+      />
     </div>
 
-    <p v-if="missing" class="mt-3 text-xs text-destructive" role="status">Soal ini belum diisi.</p>
+    <p v-if="missing && !otherMissing" class="mt-3 text-xs text-destructive" role="status">
+      Soal ini belum diisi.
+    </p>
   </section>
 </template>

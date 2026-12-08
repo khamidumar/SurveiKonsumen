@@ -6,9 +6,11 @@ import { E2E_BASE_URL } from './helpers/e2e-env.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
+  fillRegistration,
   registerViaApi,
   setRespondentStatus,
 } from './helpers/respondent.js';
+import { completeSurveyViaUi } from './helpers/survey.js';
 
 const INSUFFICIENT = 'Maaf, sisa uang dummy Anda tidak mencukupi.';
 const created = [];
@@ -45,26 +47,13 @@ async function expectWallet(page, cart) {
     .toBe(cart.sisaSaldo);
 }
 
-async function registerThroughUi(page, nama, genderLabel) {
+async function registerThroughUi(page, nama, profile) {
   await page.goto('/mulai');
-  await page.getByLabel('Nama lengkap').fill(nama);
-  await page.getByLabel(genderLabel).check();
-  await page.getByLabel('Tanggal lahir').fill('1997-03-15');
+  await fillRegistration(page, { nama, ...profile });
   await page.getByRole('button', { name: /Lanjut ke survei/ }).click();
   await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
   await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
   await expect(page).toHaveURL(/\/survei$/);
-}
-
-async function answerAllQuestions(page) {
-  await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 15_000 });
-  const radios = page.getByRole('radio', { name: /^4\s*-/ });
-  const count = await radios.count();
-  for (let i = 0; i < count; i += 1) await radios.nth(i).click();
-  await expect(page.getByText('Semua soal sudah terjawab.')).toBeVisible();
-  await expect(page.getByText('Menyimpan...')).toHaveCount(0, { timeout: 10_000 });
-  await page.getByRole('button', { name: 'Lanjut ke simulasi belanja' }).click();
-  await page.waitForURL('**/belanja', { timeout: 15_000 });
 }
 
 test.describe('Simulasi belanja E2E', () => {
@@ -82,20 +71,29 @@ test.describe('Simulasi belanja E2E', () => {
   });
 
   const journeys = [
-    { vp: VIEWPORTS[0], gender: 'Laki-laki', nama: 'Uji Belanja Pria Ponsel' },
-    { vp: VIEWPORTS[1], gender: 'Perempuan', nama: 'Uji Belanja Wanita Desktop' },
+    {
+      vp: VIEWPORTS[0],
+      nama: 'Uji Belanja Ponsel',
+      profile: { pendapatan: '< Rp1 juta', paylater: 'Ya, dan masih sering menggunakannya.' },
+    },
+    {
+      vp: VIEWPORTS[1],
+      nama: 'Uji Belanja Desktop',
+      profile: {
+        pendapatan: '≥ Rp10 juta',
+        paylater: 'Belum pernah dan tidak tertarik menggunakannya.',
+      },
+    },
   ];
 
-  for (const { vp, gender, nama } of journeys) {
-    test(`jalur penuh ${gender} @ ${vp.name}: daftar → survei → belanja → struk`, async ({
-      page,
-    }) => {
+  for (const { vp, nama, profile } of journeys) {
+    test(`jalur penuh @ ${vp.name}: daftar → survei → belanja → struk`, async ({ page }) => {
       page.on('dialog', (dialog) => dialog.accept());
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
-      await registerThroughUi(page, nama, gender);
+      await registerThroughUi(page, nama, profile);
       created.push(await respondentIdByName(nama));
-      await answerAllQuestions(page);
+      await completeSurveyViaUi(page);
 
       await expect(page.getByRole('heading', { name: 'Simulasi Belanja' })).toBeVisible();
       await expect(page.getByText('Langkah 3 dari 3')).toBeVisible();

@@ -18,10 +18,12 @@ export default defineConfig(({ mode }) => {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     server: {
+      // DEV_HOST=0.0.0.0 membuka dev server ke jaringan lokal (coba dari HP). Bawaan: hanya laptop ini.
+      host: rootEnv.DEV_HOST || 'localhost',
       port: 5173,
       strictPort: true,
       proxy: {
-        // Browser hanya melihat satu origin (localhost:5173); Vite meneruskan ke Express.
+        // Browser hanya melihat satu origin (alamat Vite); Vite meneruskan ke Express.
         '/api': { target: backend, changeOrigin: false },
         '/uploads': { target: backend, changeOrigin: false },
       },

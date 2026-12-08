@@ -1,16 +1,23 @@
+import {
+  CHOICE_LETTERS,
+  INCOME_RANGE_LABEL,
+  PAYLATER_LABEL,
+  QUESTION_TYPE_LABEL,
+} from '@survei/shared/constants.js';
 import { formatRespondentId } from '@survei/shared/format.js';
 import { formatWibDateTime, minutesBetween } from '@survei/shared/time.js';
 
 import { jsonCell, numberCell, textCell } from './sanitize.js';
 
-/** Header tetap per sheet (PRD §11). `Jawaban_Likert` dibentuk dari kode soal. */
+/** Header tetap per sheet (PRD §11). `Jawaban_Survei` dibentuk dari kode soal. */
 export const SHEET_HEADERS = {
   Data_Responden: [
     'ID_Responden',
     'Nama',
     'Tanggal_Lahir',
     'Usia',
-    'Gender',
+    'Pendapatan_Per_Bulan',
+    'PayLater',
     'Status',
     'Waktu_Mulai',
     'Waktu_Selesai_Survei',
@@ -38,14 +45,12 @@ export const SHEET_HEADERS = {
     'Grup_Produk',
     'Nama_Produk',
     'Kategori',
-    'Tag_Gender',
     'Kriteria',
     'Harga_Normal',
     'Harga_Final',
     'Qty',
     'Subtotal',
     'Urutan_Ditambah_Ke_Keranjang',
-    'Produk_Dominan_Untuk_Responden',
   ],
   Log_Perilaku: ['ID_Responden', 'Waktu', 'Tipe_Event', 'Kode_Produk', 'Qty', 'Durasi_Ms', 'Meta'],
   Katalog_Ditampilkan: [
@@ -53,9 +58,7 @@ export const SHEET_HEADERS = {
     'Posisi',
     'Kode_Produk',
     'Grup_Produk',
-    'Tag_Gender',
     'Kriteria',
-    'Dominan',
     'Harga_Normal',
     'Harga_Diskon',
     'Dilihat_Detail',
@@ -64,6 +67,8 @@ export const SHEET_HEADERS = {
   Kamus_Soal: [
     'Kode',
     'Versi',
+    'Jenis',
+    'Bagian',
     'Teks',
     'Label_1',
     'Label_2',
@@ -75,13 +80,16 @@ export const SHEET_HEADERS = {
     'Attention_Check',
     'Nilai_Diharapkan',
     'Aktif',
+    ...CHOICE_LETTERS.map((l) => `Opsi_${l}`),
+    'Opsi_Lain',
+    'Gambar',
+    'Gambar_Alt',
   ],
   Kamus_Produk: [
     'Kode_Produk',
     'Grup',
     'Nama',
     'Kategori',
-    'Tag_Gender',
     'Kriteria',
     'Harga_Normal',
     'Harga_Diskon',
@@ -91,7 +99,20 @@ export const SHEET_HEADERS = {
   ],
 };
 
-export const answerHeaders = (codes) => ['ID_Responden', ...codes.map((c) => `Soal_${c}`)];
+/** `columns` = `[{ code, hasOther }]`; soal dengan opsi "lain" mendapat kolom `_Lain`. */
+export const answerHeaders = (columns) => [
+  'ID_Responden',
+  ...columns.flatMap((c) =>
+    c.hasOther ? [`Soal_${c.code}`, `Soal_${c.code}_Lain`] : [`Soal_${c.code}`],
+  ),
+];
+
+/** Huruf opsi (A–F) untuk pilihan ganda; angka mentah 1–6 untuk Likert (tidak dibalik). */
+function answerCell(answer) {
+  if (!answer) return null;
+  if (answer.type === 'CHOICE') return textCell(CHOICE_LETTERS[answer.value - 1] ?? null);
+  return numberCell(answer.value);
+}
 
 export function yesNo(value) {
   if (value === null || value === undefined) return null;
@@ -107,7 +128,8 @@ export function dataRespondenRow(r) {
     textCell(r.nama),
     textCell(r.tanggalLahir),
     numberCell(r.usia),
-    r.gender,
+    textCell(INCOME_RANGE_LABEL[r.pendapatan] ?? null),
+    textCell(PAYLATER_LABEL[r.paylater] ?? null),
     r.status,
     timeCell(r.startedAt),
     timeCell(r.surveyDoneAt),
@@ -120,10 +142,18 @@ export function dataRespondenRow(r) {
   ];
 }
 
-/** Nilai Likert mentah 1–6 per kode soal; kosong bila tidak dijawab (tidak pernah dibalik). */
-export function jawabanRow(idResponden, codes, answers = []) {
-  const byCode = new Map(answers.map((a) => [a.code, a.value]));
-  return [idResponden, ...codes.map((code) => numberCell(byCode.get(code) ?? null))];
+/**
+ * Satu baris `Jawaban_Survei`: Likert = angka 1–6, pilihan = huruf, kolom `_Lain` = isian
+ * teks (aman formula injection). Kosong bila tidak dijawab.
+ */
+export function jawabanRow(idResponden, columns, answers = []) {
+  const byCode = new Map(answers.map((a) => [a.code, a]));
+  const cells = columns.flatMap((c) => {
+    const answer = byCode.get(c.code);
+    const main = answerCell(answer);
+    return c.hasOther ? [main, textCell(answer?.otherText ?? null)] : [main];
+  });
+  return [idResponden, ...cells];
 }
 
 export function transaksiRow(idResponden, order, insufficientCount) {
@@ -141,23 +171,20 @@ export function transaksiRow(idResponden, order, insufficientCount) {
   ];
 }
 
-export function detailItemRows(idResponden, order, displays = []) {
+export function detailItemRows(idResponden, order) {
   if (!order) return [];
-  const dominant = new Map(displays.map((d) => [d.productId, d.isDominant]));
   return order.items.map((i) => [
     idResponden,
     textCell(i.kode),
     textCell(i.grup),
     textCell(i.nama),
     textCell(i.kategori),
-    textCell(i.genderTag),
     textCell(i.kriteria),
     numberCell(i.hargaNormal),
     numberCell(i.hargaFinal),
     numberCell(i.qty),
     numberCell(i.subtotal),
     numberCell(i.addSeq),
-    yesNo(dominant.get(i.productId) ?? false),
   ]);
 }
 
@@ -172,9 +199,7 @@ export function katalogRows(idResponden, displays = [], viewed = [], order = nul
       numberCell(d.position),
       textCell(s.kode ?? ''),
       textCell(s.grup ?? ''),
-      textCell(s.genderTag ?? ''),
       textCell(s.kriteria ?? ''),
-      yesNo(d.isDominant),
       intOrNull(s.hargaNormal),
       intOrNull(s.hargaDiskon),
       yesNo(viewedIds.has(d.productId)),
@@ -197,15 +222,22 @@ export function logRow(event) {
 
 export function kamusSoalRow(q) {
   const labels = q.labels && typeof q.labels === 'object' ? q.labels : {};
+  const options = Array.isArray(q.options) ? q.options : [];
   return [
     textCell(q.code),
     numberCell(q.version),
+    textCell(QUESTION_TYPE_LABEL[q.type] ?? q.type ?? null),
+    textCell(q.section ?? null),
     textCell(q.text),
     ...[1, 2, 3, 4, 5, 6].map((n) => textCell(labels[String(n)] ?? null)),
     yesNo(q.isReverseCoded),
     yesNo(q.isAttentionCheck),
     numberCell(q.expectedValue),
     yesNo(q.isActive),
+    ...CHOICE_LETTERS.map((_, i) => textCell(options[i] ?? null)),
+    textCell(q.otherOption ? CHOICE_LETTERS[q.otherOption - 1] : null),
+    textCell(q.imageUrl ?? null),
+    textCell(q.imageAlt ?? null),
   ];
 }
 
@@ -215,7 +247,6 @@ export function kamusProdukRow(p) {
     textCell(p.grup),
     textCell(p.nama),
     textCell(p.kategori),
-    textCell(p.genderTag),
     textCell(p.kriteria),
     numberCell(p.hargaNormal),
     numberCell(p.hargaDiskon),

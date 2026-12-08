@@ -1,5 +1,5 @@
 import { discountPercent } from '@survei/shared/format.js';
-import { GENDER_TAG_VALUES, PRODUCT_CRITERIA_VALUES } from '@survei/shared/constants.js';
+import { PRODUCT_CRITERIA_VALUES } from '@survei/shared/constants.js';
 
 import { getPool } from '../db/pool.js';
 import { apiError } from '../lib/api-error.js';
@@ -25,14 +25,12 @@ function parseBool(v) {
 /** Query string → filter. Nilai tak dikenal diabaikan (perilaku lama, tanpa 400). */
 export function parseProductQuery(query) {
   const str = (key) => (typeof query[key] === 'string' ? query[key].trim() : '');
-  const genderTag = str('genderTag').toUpperCase();
   const kriteria = str('kriteria').toUpperCase();
   return {
     filters: {
       q: str('q'),
       kategori: str('kategori'),
       grup: str('grup'),
-      genderTag: GENDER_TAG_VALUES.includes(genderTag) ? genderTag : '',
       kriteria: PRODUCT_CRITERIA_VALUES.includes(kriteria) ? kriteria : '',
       isActive: typeof query.isActive === 'string' ? parseBool(query.isActive) : undefined,
       includeDeleted: query.includeDeleted === 'true',

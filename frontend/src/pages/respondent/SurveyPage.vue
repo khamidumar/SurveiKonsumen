@@ -1,39 +1,42 @@
 <script setup>
+import { isOtherSelected } from '@survei/shared/survey-pages.js';
 import { useQueryClient } from '@tanstack/vue-query';
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { getSurveyQuestions, submitSurvey } from '@/api/survey.js';
 import QuestionCard from '@/components/survey/QuestionCard.vue';
-import { Button } from '@/components/ui/button';
+import SurveyPager from '@/components/survey/SurveyPager.vue';
+import SurveyProgress from '@/components/survey/SurveyProgress.vue';
 import { useAnswerAutosave } from '@/composables/useAnswerAutosave.js';
+import { useSurveyPages } from '@/composables/useSurveyPages.js';
 import { prefersReducedMotion } from '@/lib/likert.js';
+
+const OTHER_TEXT_DEBOUNCE_MS = 600;
 
 const router = useRouter();
 const queryClient = useQueryClient();
 const loading = ref(true);
 const loadError = ref(null);
 const questions = ref([]);
+const pagination = ref({ mode: 'SECTION', perPage: 10 });
 const answers = reactive({});
 const missingIds = ref(new Set());
 const submitting = ref(false);
 const toast = ref(null);
 const shakeId = ref(null);
+const pageHeading = ref(null);
+const textTimers = {};
+let advanceTimer = null;
 
-const { states: saveStates, save } = useAnswerAutosave({
+const {
+  states: saveStates,
+  save,
+  idle,
+} = useAnswerAutosave({
   onForbidden: (nextRoute) => router.replace(nextRoute),
 });
-
-const total = computed(() => questions.value.length);
-const answeredCount = computed(
-  () => questions.value.filter((q) => answers[q.id] !== undefined).length,
-);
-const progressPct = computed(() =>
-  total.value > 0 ? Math.round((answeredCount.value / total.value) * 100) : 0,
-);
-const currentNumber = computed(() =>
-  Math.min(answeredCount.value + (answeredCount.value < total.value ? 1 : 0), total.value),
-);
+const survey = useSurveyPages(questions, pagination, answers);
 
 /** Error status dari server: 401 → beranda, 403 → halaman tahap yang benar. */
 function redirectForStatus(error) {
@@ -52,71 +55,150 @@ onMounted(async () => {
   try {
     const data = await getSurveyQuestions();
     questions.value = data.questions;
+    if (data.pagination) pagination.value = data.pagination;
     Object.assign(answers, data.answers ?? {});
+    survey.restore();
   } catch (error) {
     if (redirectForStatus(error)) return;
     loadError.value =
       error.code === 'NETWORK_ERROR'
-        ? 'Gagal memuat soal. Coba muat ulang halaman.'
-        : (error.message ?? 'Gagal memuat soal.');
+        ? 'Soal gagal dimuat karena koneksi terputus. Muat ulang halaman untuk mencoba lagi.'
+        : (error.message ?? 'Soal gagal dimuat. Muat ulang halaman untuk mencoba lagi.');
   } finally {
     loading.value = false;
   }
 });
 
-function scrollToQuestion(questionId) {
-  const el = document.querySelector(`[data-question-id="${questionId}"]`);
-  el?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+onBeforeUnmount(() => {
+  Object.values(textTimers).forEach(clearTimeout);
+  clearTimeout(advanceTimer);
+});
+
+function clearMissing(questionId) {
+  if (!missingIds.value.has(questionId)) return;
+  const next = new Set(missingIds.value);
+  next.delete(questionId);
+  missingIds.value = next;
 }
 
-function onSelect(questionId, value) {
-  const index = questions.value.findIndex((q) => q.id === questionId);
-  // Soal kosong berikutnya dihitung sebelum jawaban ini masuk ke state.
-  const nextEmpty = questions.value.find((q, i) => i > index && answers[q.id] === undefined);
+/** Gulir ke soal lalu fokus kontrolnya (isian "lain" bila itu yang kosong). */
+function focusQuestion(questionId) {
+  // Gulir otomatis yang masih tertunda tidak boleh menimpa lompatan eksplisit ini.
+  clearTimeout(advanceTimer);
+  const el = document.querySelector(`[data-question-id="${questionId}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+  const target =
+    el.querySelector('[data-other-text]') ?? el.querySelector('[role="radio"][tabindex="0"]');
+  target?.focus({ preventScroll: true });
+}
 
-  answers[questionId] = value;
-  if (missingIds.value.has(questionId)) {
-    const next = new Set(missingIds.value);
-    next.delete(questionId);
-    missingIds.value = next;
+function onSelect(question, value) {
+  const list = survey.pageQuestions.value;
+  const index = list.findIndex((q) => q.id === question.id);
+  const nextEmpty = list.find((q, i) => i > index && answers[q.id] === undefined);
+  const previous = answers[question.id];
+  const answer = { value, otherText: value === previous?.value ? previous.otherText : null };
+  answers[question.id] = answer;
+  clearTimeout(textTimers[question.id]);
+  save(question.id, answer);
+
+  if (isOtherSelected(question, answer)) {
+    // Opsi "lain" butuh isian; arahkan ke kolom teks, bukan ke soal berikutnya.
+    nextTick(() => focusQuestion(question.id));
+    return;
   }
-  save(questionId, value);
-
+  clearMissing(question.id);
+  clearTimeout(advanceTimer);
   if (nextEmpty && !prefersReducedMotion()) {
-    setTimeout(() => scrollToQuestion(nextEmpty.id), 220);
+    advanceTimer = setTimeout(() => {
+      document
+        .querySelector(`[data-question-id="${nextEmpty.id}"]`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 220);
   }
+}
+
+function flushOtherText(questionId) {
+  if (!textTimers[questionId]) return;
+  clearTimeout(textTimers[questionId]);
+  delete textTimers[questionId];
+  save(questionId, { ...answers[questionId] });
+}
+
+function onOtherText(questionId, text) {
+  answers[questionId] = { ...answers[questionId], otherText: text };
+  if (text.trim()) clearMissing(questionId);
+  clearTimeout(textTimers[questionId]);
+  textTimers[questionId] = setTimeout(() => flushOtherText(questionId), OTHER_TEXT_DEBOUNCE_MS);
+}
+
+async function showMissing(ids, message) {
+  missingIds.value = new Set(ids);
+  toast.value = message;
+  const first = ids[0];
+  if (!first) return;
+  shakeId.value = first;
+  await nextTick();
+  focusQuestion(first);
+  setTimeout(() => {
+    shakeId.value = null;
+  }, 600);
+}
+
+/** Halaman lengkap? Bila belum, tandai soal kosong dan fokus ke yang pertama. */
+function pageReady() {
+  const missing = survey.pageMissing.value.map((q) => q.id);
+  if (missing.length === 0) return true;
+  showMissing(
+    missing,
+    missing.length === 1
+      ? 'Ada 1 soal di halaman ini yang belum diisi.'
+      : `Ada ${missing.length} soal di halaman ini yang belum diisi.`,
+  );
+  return false;
+}
+
+async function changePage(index) {
+  clearTimeout(advanceTimer);
+  Object.keys(textTimers).forEach(flushOtherText);
+  toast.value = null;
+  missingIds.value = new Set();
+  survey.goTo(index);
+  await nextTick();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+  pageHeading.value?.focus({ preventScroll: true });
+}
+
+function onNext() {
+  if (pageReady()) changePage(survey.pageIndex.value + 1);
 }
 
 async function onSubmit() {
+  if (!pageReady()) return;
   submitting.value = true;
   toast.value = null;
+  Object.keys(textTimers).forEach(flushOtherText);
+  await idle();
   try {
     const data = await submitSurvey();
     queryClient.removeQueries({ queryKey: ['me'] });
     await router.push(data?.nextRoute ?? '/belanja');
   } catch (error) {
+    submitting.value = false;
     if (error.status === 422 && error.code === 'INCOMPLETE_SURVEY') {
       const missing = error.details?.missingQuestionIds ?? [];
-      missingIds.value = new Set(missing);
-      toast.value = `Masih ada ${error.details?.missingCount ?? missing.length} soal yang belum diisi.`;
-      const first = questions.value.find((q) => missingIds.value.has(q.id));
-      if (first) {
-        shakeId.value = first.id;
-        await nextTick();
-        scrollToQuestion(first.id);
-        setTimeout(() => {
-          shakeId.value = null;
-        }, 600);
-      }
-      submitting.value = false;
+      const target = survey.pageOf(missing[0]);
+      if (target !== -1 && target !== survey.pageIndex.value) await changePage(target);
+      const count = error.details?.missingCount ?? missing.length;
+      await showMissing(missing, `Masih ada ${count} soal yang belum diisi.`);
       return;
     }
     if (redirectForStatus(error)) return;
     toast.value =
       error.code === 'NETWORK_ERROR'
-        ? 'Terjadi kesalahan jaringan. Coba lagi.'
-        : (error.message ?? 'Gagal mengirim jawaban. Coba lagi.');
-    submitting.value = false;
+        ? 'Jawaban belum terkirim karena koneksi terputus. Coba tekan tombolnya lagi.'
+        : (error.message ?? 'Jawaban belum terkirim. Coba tekan tombolnya lagi.');
   }
 }
 </script>
@@ -141,76 +223,57 @@ async function onSubmit() {
       {{ loadError }}
     </div>
 
-    <div v-else class="space-y-6">
-      <div
-        class="sticky top-[57px] z-10 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85"
-      >
-        <div class="flex items-center justify-between gap-3 text-sm">
-          <p class="font-medium" aria-live="polite">Soal {{ currentNumber }} dari {{ total }}</p>
-          <p class="text-muted-foreground">{{ answeredCount }}/{{ total }} terjawab</p>
-        </div>
-        <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div
-            class="h-full rounded-full bg-primary transition-[width] duration-300"
-            :style="{ width: `${progressPct}%` }"
-          />
-        </div>
-        <div class="sr-only" aria-live="polite">
-          {{ answeredCount }} dari {{ total }} soal terjawab
-        </div>
-      </div>
+    <p
+      v-else-if="questions.length === 0"
+      class="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+    >
+      Belum ada soal yang aktif. Hubungi penyelenggara survei.
+    </p>
+
+    <div v-else class="space-y-5">
+      <SurveyProgress
+        :page-number="survey.pageIndex.value + 1"
+        :page-count="survey.pageCount.value"
+        :answered="survey.answeredCount.value"
+        :total="questions.length"
+      />
+
+      <!-- Judul bagian sengaja tidak ditampilkan (PRD v1.12 FR-S-01). Heading tak terlihat ini
+           jadi target fokus setelah ganti halaman: pengguna keyboard/pembaca layar mulai dari soal
+           pertama; nomor halaman sudah diumumkan oleh aria-live di SurveyProgress. -->
+      <h2 ref="pageHeading" tabindex="-1" class="sr-only">Soal di halaman ini</h2>
 
       <div
         v-if="toast"
         class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
         role="alert"
-        aria-live="assertive"
       >
         {{ toast }}
       </div>
 
-      <p
-        v-if="total === 0"
-        class="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground"
-      >
-        Belum ada soal yang aktif.
-      </p>
-
       <div class="space-y-4">
         <QuestionCard
-          v-for="q in questions"
+          v-for="q in survey.pageQuestions.value"
           :key="q.id"
           :question="q"
-          :value="answers[q.id]"
+          :answer="answers[q.id]"
           :missing="missingIds.has(q.id)"
           :shaking="shakeId === q.id"
           :save-state="saveStates[q.id]"
-          @select="onSelect(q.id, $event)"
+          @select="onSelect(q, $event)"
+          @other-text="onOtherText(q.id, $event)"
+          @other-blur="flushOtherText(q.id)"
         />
       </div>
 
-      <div
-        class="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/85"
-      >
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p class="text-sm text-muted-foreground">
-            {{
-              answeredCount === total && total > 0
-                ? 'Semua soal sudah terjawab.'
-                : `Masih ada ${Math.max(0, total - answeredCount)} soal yang belum diisi.`
-            }}
-          </p>
-          <Button
-            type="button"
-            size="lg"
-            class="min-h-11 w-full sm:w-auto"
-            :disabled="submitting || total === 0"
-            @click="onSubmit"
-          >
-            {{ submitting ? 'Mengirim...' : 'Lanjut ke simulasi belanja' }}
-          </Button>
-        </div>
-      </div>
+      <SurveyPager
+        :can-go-back="survey.pageIndex.value > 0"
+        :is-last="survey.isLastPage.value"
+        :submitting="submitting"
+        @back="changePage(survey.pageIndex.value - 1)"
+        @next="onNext"
+        @submit="onSubmit"
+      />
     </div>
   </main>
 </template>

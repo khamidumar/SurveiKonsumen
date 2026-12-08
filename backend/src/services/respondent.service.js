@@ -7,6 +7,7 @@ import { formatResumeCode, isValidResumeCode, normalizeResumeCode } from '@surve
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
 import { apiError } from '../lib/api-error.js';
+import { hashDeviceId } from '../lib/device.js';
 import {
   generateResumeCode,
   generateSessionToken,
@@ -22,7 +23,7 @@ import { recordBehaviorEvent } from './behavior.service.js';
 const INVALID_CODE_MESSAGE = 'Kode lanjut tidak valid. Periksa kembali kode Anda.';
 
 function publicProfile(r) {
-  return { id: r.id, nama: r.nama, usia: r.usia, gender: r.gender, status: r.status };
+  return { id: r.id, nama: r.nama, usia: r.usia, status: r.status };
 }
 
 /** 403 SURVEY_CLOSED bila survei ditutup, kecuali sesi pratinjau admin. */
@@ -34,35 +35,37 @@ export async function assertRegistrationOpen({ isPreview }) {
 
 /**
  * Registrasi (PRD §5.1): usia dihitung server (Asia/Jakarta), saldo awal dari setting,
- * dupFlag untuk pasangan hash IP+UA yang sama (hanya antar-responden asli), event STAGE_ENTER.
+ * dupFlag bila perangkat yang sama (cookie `sv_device`) sudah pernah mendaftar (hanya antar-responden
+ * asli; PRD v1.8 §7), event STAGE_ENTER. Hash IP + UA tetap disimpan untuk audit, tidak untuk flag.
  */
-export async function register({ input, ip, userAgent, isPreview, saldoAwal }) {
+export async function register({ input, ip, userAgent, deviceId, isPreview, saldoAwal }) {
   const usia = calculateAge(new Date(`${input.tanggalLahir}T00:00:00Z`));
   const ipHash = hashWithSalt(ip);
   const uaHash = hashWithSalt(userAgent);
+  const deviceHash = hashDeviceId(deviceId);
   const sessionToken = generateSessionToken();
 
   const created = await withTransaction(async (client) => {
-    const duplicates = isPreview
-      ? 0
-      : await respondents.countDuplicates(client, { ipHash, uaHash });
+    const duplicates = isPreview ? 0 : await respondents.countDeviceDuplicates(client, deviceHash);
     const row = await respondents.insertRegistered(client, {
       nama: input.nama,
       tanggalLahir: input.tanggalLahir,
       usia,
-      gender: input.gender,
+      pendapatan: input.pendapatan,
+      paylater: input.paylater,
       saldoAwal,
       resumeCode: generateResumeCode(),
       tokenHash: hashSessionToken(sessionToken),
       ipHash,
       uaHash,
+      deviceHash,
       dupFlag: duplicates > 0,
       isPreview,
       // PRD §3: seed acak per responden (katalog & urutan soal reprodusibel per orang).
       seed: crypto.randomInt(1, 2 ** 31 - 1),
     });
     if (duplicates > 0) {
-      await respondents.flagDuplicates(client, { ipHash, uaHash, exceptId: row.id });
+      await respondents.flagDeviceDuplicates(client, { deviceHash, exceptId: row.id });
     }
     await recordBehaviorEvent(client, row.id, {
       type: 'STAGE_ENTER',

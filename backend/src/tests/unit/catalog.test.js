@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildCatalog, computeQuotas } from '../../lib/catalog/index.js';
+import { buildCatalog } from '../../lib/catalog/index.js';
 
-function p(id, grup, genderTag, extra = {}) {
+function p(id, grup, extra = {}) {
   return {
     id,
     kode: id.toUpperCase(),
     grup,
     nama: `Produk ${id}`,
-    kategori: 'Fashion',
-    genderTag,
+    kategori: 'Pengereman',
     hargaNormal: 100000,
     hargaDiskon: null,
     rating: 4.5,
@@ -21,25 +20,16 @@ function p(id, grup, genderTag, extra = {}) {
   };
 }
 
-/** 6 grup PRIA, 2 grup WANITA, 2 grup UNISEX; tiap grup 2 varian. */
+/** 10 grup × 2 varian. */
 function makeProducts() {
   const out = [];
-  const tagFor = (g) => {
-    if (g <= 6) return 'PRIA';
-    return g <= 8 ? 'WANITA' : 'UNISEX';
-  };
-  for (let g = 1; g <= 10; g += 1) {
-    out.push(p(`p${g}a`, `G${g}`, tagFor(g)), p(`p${g}b`, `G${g}`, tagFor(g)));
-  }
+  for (let g = 1; g <= 10; g += 1) out.push(p(`p${g}a`, `G${g}`), p(`p${g}b`, `G${g}`));
   return out;
 }
 
 const build = (overrides = {}) =>
   buildCatalog({
-    gender: 'LAKI_LAKI',
     seed: 12345,
-    catalogSize: 10,
-    dominantRatio: 70,
     randomizeCatalogOrder: true,
     products: makeProducts(),
     ...overrides,
@@ -47,61 +37,28 @@ const build = (overrides = {}) =>
 
 const ids = (r) => r.items.map((i) => i.productId);
 
-describe('buildCatalog (PRD §10)', () => {
-  it('seed sama + data sama ⇒ katalog & urutan identik', () => {
+describe('buildCatalog (PRD §10 v1.7: katalog seragam)', () => {
+  it('semua produk aktif tampil tepat sekali; posisi 1..n', () => {
+    for (let seed = 1; seed <= 30; seed += 1) {
+      const r = build({ seed });
+      expect([...ids(r)].sort()).toEqual(
+        makeProducts()
+          .map((x) => x.id)
+          .sort(),
+      );
+      expect(r.items.map((i) => i.position)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
+    }
+  });
+
+  it('seed sama + data sama ⇒ urutan identik, tidak bergantung urutan input', () => {
     expect(build()).toEqual(build());
-    // Urutan input produk tidak memengaruhi hasil.
     expect(ids(build({ products: makeProducts().reverse() }))).toEqual(ids(build()));
   });
 
-  it('seed berbeda ⇒ katalog berbeda (untuk banyak seed)', () => {
-    const results = new Set();
-    for (let seed = 1; seed <= 20; seed += 1) results.add(ids(build({ seed })).join(','));
-    expect(results.size).toBeGreaterThan(10);
-  });
-
-  it('jumlah produk = min(N, total produk aktif)', () => {
-    expect(build().items).toHaveLength(10);
-    expect(build({ catalogSize: 999 }).items).toHaveLength(20);
-    expect(build({ catalogSize: 0 }).items).toHaveLength(0);
-    expect(build({ products: [] }).items).toHaveLength(0);
-  });
-
-  it('proporsi dominan : lawan sesuai kuota untuk laki-laki dan perempuan', () => {
-    for (const [gender, dominantTags, opposite] of [
-      ['LAKI_LAKI', ['PRIA', 'UNISEX'], 'WANITA'],
-      ['PEREMPUAN', ['WANITA', 'UNISEX'], 'PRIA'],
-    ]) {
-      for (let seed = 1; seed <= 30; seed += 1) {
-        const r = build({ gender, seed });
-        expect(r.dominantCount).toBe(7);
-        expect(r.oppositeCount).toBe(3);
-        for (const item of r.items) {
-          if (item.isDominant) expect(dominantTags).toContain(item.snapshot.genderTag);
-          else expect(item.snapshot.genderTag).toBe(opposite);
-        }
-      }
-    }
-  });
-
-  it('tidak ada produk duplikat; posisi 1..n', () => {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      const r = build({ seed, catalogSize: 15 });
-      expect(new Set(ids(r)).size).toBe(15);
-      expect(r.items.map((i) => i.position)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
-    }
-  });
-
-  it('grup terpilih memuat ≥ 2 varian bila memungkinkan', () => {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      const r = build({ seed });
-      const counts = new Map();
-      for (const it of r.items)
-        counts.set(it.snapshot.grup, (counts.get(it.snapshot.grup) ?? 0) + 1);
-      const singletons = [...counts.values()].filter((c) => c === 1).length;
-      // Kuota ganjil per pool (7 & 3) dengan grup berisi 2 → paling banyak 1 grup tunggal per pool.
-      expect(singletons).toBeLessThanOrEqual(2);
-    }
+  it('seed berbeda ⇒ urutan berbeda (isi tetap sama)', () => {
+    const orders = new Set();
+    for (let seed = 1; seed <= 20; seed += 1) orders.add(ids(build({ seed })).join(','));
+    expect(orders.size).toBeGreaterThan(10);
   });
 
   it('varian satu grup tidak bersebelahan bila acak & ada lebih dari satu grup', () => {
@@ -111,62 +68,42 @@ describe('buildCatalog (PRD §10)', () => {
     }
   });
 
-  it('rasio 0 ⇒ semua lawan; rasio 100 ⇒ semua dominan', () => {
-    const zero = build({ catalogSize: 4, dominantRatio: 0 });
-    expect(zero).toMatchObject({ dominantCount: 0, oppositeCount: 4 });
-    const all = build({ dominantRatio: 100 });
-    expect(all).toMatchObject({ dominantCount: 10, oppositeCount: 0 });
+  it('randomizeCatalogOrder=false ⇒ urut kode, sama untuk semua seed', () => {
+    const a = build({ randomizeCatalogOrder: false, seed: 1 });
+    const b = build({ randomizeCatalogOrder: false, seed: 999 });
+    const kodes = a.items.map((i) => i.snapshot.kode);
+    expect(kodes).toEqual([...kodes].sort());
+    expect(ids(a)).toEqual(ids(b));
   });
 
-  it('pool lawan kurang ⇒ sisa diambil dari dominan + peringatan', () => {
-    const products = [
-      p('w1', 'GW', 'WANITA'),
-      ...Array.from({ length: 10 }, (_, i) => p(`m${i}`, `GM${Math.floor(i / 2)}`, 'PRIA')),
-    ];
-    const r = build({ seed: 5, products });
-    expect(r.items).toHaveLength(10);
-    expect(r).toMatchObject({ oppositeCount: 1, dominantCount: 9 });
-    expect(r.warnings.join(' ')).toMatch(/opposite pool kurang/);
+  it('produk ganda pada input hanya tampil sekali; tanpa produk ⇒ katalog kosong', () => {
+    const one = p('x1', 'G');
+    expect(build({ products: [one, { ...one }] }).items).toHaveLength(1);
+    expect(build({ products: [] }).items).toEqual([]);
   });
 
-  it('randomizeCatalogOrder=false ⇒ urut berdasarkan id', () => {
-    const r = build({ randomizeCatalogOrder: false });
-    expect(ids(r)).toEqual([...ids(r)].sort());
-  });
-
-  it('snapshot membekukan field produk', () => {
-    const r = build({ products: [p('x1', 'G', 'PRIA', { hargaDiskon: 80000, deskripsi: 'D' })] });
-    expect(r.items[0].snapshot).toEqual({
-      kode: 'X1',
-      grup: 'G',
-      nama: 'Produk x1',
-      kategori: 'Fashion',
-      genderTag: 'PRIA',
-      hargaNormal: 100000,
-      hargaDiskon: 80000,
-      rating: 4.5,
-      jumlahTerjual: 10,
-      kriteria: 'HARGA_NORMAL',
-      fotoUrl: null,
-      deskripsi: 'D',
+  it('snapshot membekukan field produk (tanpa atribut gender)', () => {
+    const r = build({ products: [p('x1', 'G', { hargaDiskon: 80000, deskripsi: 'D' })] });
+    expect(r.items[0]).toEqual({
+      productId: 'x1',
+      position: 1,
+      snapshot: {
+        kode: 'X1',
+        grup: 'G',
+        nama: 'Produk x1',
+        kategori: 'Pengereman',
+        hargaNormal: 100000,
+        hargaDiskon: 80000,
+        rating: 4.5,
+        jumlahTerjual: 10,
+        kriteria: 'HARGA_NORMAL',
+        fotoUrl: null,
+        deskripsi: 'D',
+      },
     });
   });
 
-  it('input tidak valid ditolak', () => {
-    expect(() => build({ catalogSize: -1 })).toThrow(RangeError);
-    expect(() => build({ dominantRatio: 101 })).toThrow(RangeError);
-  });
-});
-
-describe('computeQuotas', () => {
-  it('Qd = round(N×R/100), Qo = N − Qd', () => {
-    expect(computeQuotas(10, 70, 50, 50)).toMatchObject({ qd: 7, qo: 3 });
-    expect(computeQuotas(15, 70, 50, 50)).toMatchObject({ qd: 11, qo: 4 });
-  });
-
-  it('pool dominan kurang ⇒ sisa dari lawan', () => {
-    const r = computeQuotas(10, 70, 4, 50);
-    expect(r).toMatchObject({ qd: 4, qo: 6 });
-    expect(r.warnings).toHaveLength(1);
+  it('seed bukan integer ditolak', () => {
+    expect(() => build({ seed: 1.5 })).toThrow(RangeError);
   });
 });

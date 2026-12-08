@@ -29,7 +29,7 @@ export function useAdminDataFixtures() {
   beforeEach(async () => {
     resetLimits();
     await clearRespondents();
-    await setShopSettings({ catalogSize: 10, dominantRatio: 70, maxQtyPerProduct: 5 });
+    await setShopSettings({ maxQtyPerProduct: 5 });
   });
   afterEach(async () => {
     for (const p of prices) {
@@ -51,8 +51,8 @@ export function useAdminDataFixtures() {
  * Satu responden selesai lewat API asli (katalog → event → keranjang → saldo kurang →
  * checkout), nama berbahaya untuk uji formula injection, plus dua jawaban Likert (1 dan 2).
  */
-export async function completedShopper({ nama = '=SUM(A1)', gender = 'LAKI_LAKI' } = {}) {
-  const s = await shopper({ gender, saldoAwal: 100000 });
+export async function completedShopper({ nama = '=SUM(A1)', ...profile } = {}) {
+  const s = await shopper({ ...profile, saldoAwal: 100000 });
   await q('UPDATE respondents SET nama = $2 WHERE id = $1', [s.id, nama]);
   const { rows: questions } = await q(
     `SELECT id, code, text FROM questions WHERE code IN ${QUESTION_CODES} ORDER BY sort_order`,

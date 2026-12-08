@@ -1,5 +1,9 @@
+import { CHOICE_LETTERS, CHOICE_MIN_OPTIONS, OPTION_TEXT_MAX, SECTION_MAX } from '../constants.js';
+
 export const QUESTION_IMPORT_HEADERS = [
   'kode_soal',
+  'jenis',
+  'bagian',
   'teks_soal',
   'label_1',
   'label_2',
@@ -11,6 +15,13 @@ export const QUESTION_IMPORT_HEADERS = [
   'attention_check',
   'nilai_diharapkan',
   'aktif',
+  'opsi_a',
+  'opsi_b',
+  'opsi_c',
+  'opsi_d',
+  'opsi_e',
+  'opsi_f',
+  'opsi_lain',
 ];
 
 export const QUESTION_IMPORT_REQUIRED_HEADERS = ['teks_soal'];
@@ -31,6 +42,40 @@ function parseIntStrict(v) {
   return Number.isInteger(n) ? n : null;
 }
 
+function parseType(v) {
+  const s = v.trim().toLowerCase();
+  if (!s || s === 'likert') return 'LIKERT';
+  if (s === 'pilihan') return 'CHOICE';
+  return null;
+}
+
+/** Opsi A–F berurutan tanpa celah + huruf opsi "lain" (kolom `opsi_lain`). */
+function parseChoice(row, type, messages) {
+  const letters = CHOICE_LETTERS.map((l) => l.toLowerCase());
+  const raw = letters.map((l) => (row[`opsi_${l}`] ?? '').trim());
+  const otherRaw = (row.opsi_lain ?? '').trim().toUpperCase();
+  if (type !== 'CHOICE') {
+    if (raw.some(Boolean) || otherRaw) messages.push('Kolom opsi_* hanya untuk jenis pilihan.');
+    return { options: null, otherOption: null };
+  }
+  const count = raw.findLastIndex(Boolean) + 1;
+  if (raw.slice(0, count).some((v) => !v))
+    messages.push('Opsi harus terisi berurutan mulai opsi_a.');
+  if (count < CHOICE_MIN_OPTIONS)
+    messages.push(`Soal pilihan butuh minimal ${CHOICE_MIN_OPTIONS} opsi.`);
+  raw.forEach((v, i) => {
+    if (v.length > OPTION_TEXT_MAX)
+      messages.push(`opsi_${letters[i]} maksimal ${OPTION_TEXT_MAX} karakter.`);
+  });
+  let otherOption = null;
+  if (otherRaw) {
+    const idx = CHOICE_LETTERS.indexOf(otherRaw);
+    if (idx === -1 || idx >= count) messages.push('opsi_lain harus huruf opsi yang terisi (A–F).');
+    else otherOption = idx + 1;
+  }
+  return { options: raw.slice(0, count), otherOption };
+}
+
 /** Validasi satu baris impor soal. Hasil: `{ ok: true, data }` atau `{ ok: false, messages }`. */
 export function validateQuestionImportRow(row) {
   const messages = [];
@@ -41,6 +86,13 @@ export function validateQuestionImportRow(row) {
       messages.push('kode_soal tidak valid (huruf/angka/_/-, maks 20).');
     else kode = kodeRaw.toUpperCase();
   }
+
+  const type = parseType(row.jenis ?? '');
+  if (type === null) messages.push('jenis harus likert/pilihan.');
+  const section = (row.bagian ?? '').trim() || null;
+  if (section && section.length > SECTION_MAX)
+    messages.push(`bagian maksimal ${SECTION_MAX} karakter.`);
+  const { options, otherOption } = parseChoice(row, type, messages);
 
   const text = (row.teks_soal ?? '').trim();
   if (!text) messages.push('teks_soal wajib diisi.');
@@ -75,6 +127,9 @@ export function validateQuestionImportRow(row) {
     else expectedValue = n;
   }
 
+  if (type === 'CHOICE' && (reverse || attention))
+    messages.push('reverse_coded dan attention_check hanya untuk soal likert.');
+
   if (messages.length > 0 || reverse === null || attention === null || aktif === null) {
     return { ok: false, messages };
   }
@@ -83,8 +138,12 @@ export function validateQuestionImportRow(row) {
     ok: true,
     data: {
       kode,
+      type,
+      section,
+      options,
+      otherOption,
       text,
-      labels: Object.keys(labels).length > 0 ? labels : null,
+      labels: type === 'LIKERT' && Object.keys(labels).length > 0 ? labels : null,
       isReverseCoded: reverse,
       isAttentionCheck: attention,
       expectedValue,

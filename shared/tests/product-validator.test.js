@@ -7,7 +7,6 @@ const base = {
   grup: 'Kaos',
   nama: 'Kaos Polos',
   kategori: 'Fashion',
-  genderTag: 'UNISEX',
   hargaNormal: 100000,
   hargaDiskon: 80000,
   rating: 4.5,

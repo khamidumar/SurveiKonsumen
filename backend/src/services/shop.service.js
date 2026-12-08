@@ -42,14 +42,12 @@ async function ensureCatalog(respondentId) {
       shop.listCatalogCandidates(client),
     ]);
     const catalog = buildCatalog({
-      gender: locked.gender,
       seed: locked.seed,
-      catalogSize: settings.catalogSize,
-      dominantRatio: settings.dominantRatio,
       randomizeCatalogOrder: settings.randomizeCatalogOrder,
       products,
     });
-    for (const warning of catalog.warnings) getLogger().warn({ respondentId }, warning);
+    if (catalog.items.length === 0)
+      getLogger().warn({ respondentId }, '[catalog] tidak ada produk aktif');
     await shop.insertDisplays(client, respondentId, catalog.items);
     await shop.markShoppingStarted(client, respondentId);
     return shop.listDisplays(client, respondentId);

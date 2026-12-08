@@ -5,10 +5,10 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export function isAllowedOrigin(req) {
   const origin = req.get('origin');
-  return Boolean(origin) && origin === getEnv().APP_ORIGIN;
+  return Boolean(origin) && getEnv().ALLOWED_ORIGINS.includes(origin);
 }
 
-/** CSRF: request mutasi wajib ber-Origin sama dengan APP_URL. */
+/** CSRF: request mutasi wajib ber-Origin persis APP_URL atau salah satu APP_EXTRA_ORIGINS. */
 export function requireSameOrigin(message = 'Verifikasi Origin gagal.') {
   return (req, res, next) => {
     if (!MUTATING.has(req.method) || isAllowedOrigin(req)) return next();

@@ -83,3 +83,19 @@ adminImportsRouter.post(
   ctrl.commitPhotos,
 );
 adminImportsRouter.get('/products/photos/file', ctrl.photoFile);
+
+adminImportsRouter.post(
+  '/questions/images/preview',
+  requireSameOrigin(),
+  limit('admin-qimage-preview', GENERIC_MESSAGE),
+  photoFiles,
+  ctrl.previewQuestionImages,
+);
+adminImportsRouter.post(
+  '/questions/images/commit',
+  requireSameOrigin(),
+  limit('admin-qimage-commit', GENERIC_MESSAGE),
+  commitBody(photoCommitSchema),
+  ctrl.commitQuestionImages,
+);
+adminImportsRouter.get('/questions/images/file', ctrl.questionImageFile);

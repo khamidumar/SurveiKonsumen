@@ -177,15 +177,12 @@ async function remove(p) {
 
     <div v-if="summary" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div class="rounded-xl border bg-card p-4">
-        <p class="text-xs text-muted-foreground">Total produk (aktif+nonaktif, tidak terhapus)</p>
-        <p class="text-2xl font-semibold">{{ summary.totalActive }}</p>
+        <p class="text-xs text-muted-foreground">Total produk (aktif + nonaktif)</p>
+        <p class="text-2xl font-semibold">{{ summary.total }}</p>
       </div>
       <div class="rounded-xl border bg-card p-4">
-        <p class="text-xs text-muted-foreground">Per gender tag</p>
-        <p class="mt-1 text-sm">
-          PRIA: {{ summary.byGenderTag.PRIA ?? 0 }} · WANITA:
-          {{ summary.byGenderTag.WANITA ?? 0 }} · UNISEX: {{ summary.byGenderTag.UNISEX ?? 0 }}
-        </p>
+        <p class="text-xs text-muted-foreground">Aktif, tampil di katalog semua responden</p>
+        <p class="text-2xl font-semibold">{{ summary.totalActive }}</p>
       </div>
       <div class="rounded-xl border bg-card p-4 sm:col-span-2">
         <p class="text-xs text-muted-foreground">Per kriteria</p>

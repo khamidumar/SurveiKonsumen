@@ -28,3 +28,13 @@ export function photoPreviewUrl(token, name) {
   const sp = new URLSearchParams({ token, name });
   return `/api/admin/products/photos/file?${sp.toString()}`;
 }
+
+export const previewQuestionImageImport = (files) =>
+  http.post('/api/admin/questions/images/preview', fileForm('files', files));
+export const commitQuestionImageImport = (importToken, overwriteExisting) =>
+  http.post('/api/admin/questions/images/commit', { importToken, overwriteExisting });
+
+export function questionImagePreviewUrl(token, name) {
+  const sp = new URLSearchParams({ token, name });
+  return `/api/admin/questions/images/file?${sp.toString()}`;
+}

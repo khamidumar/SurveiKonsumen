@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { resetImportTokenStoreForTest } from '../../lib/excel/import-token.js';
@@ -155,6 +157,53 @@ describe('Impor soal', () => {
       code: 'INVALID_HEADERS',
       message: 'Kolom wajib tidak ditemukan: teks_soal.',
     });
+  });
+
+  it('soal pilihan: jenis, bagian, opsi, opsi lain; opsi berubah pada soal berjawaban → versi baru', async () => {
+    const choice = {
+      kode_soal: 'CH1',
+      jenis: 'pilihan',
+      bagian: 'Bagian Impor',
+      teks_soal: 'Pilih satu.',
+      opsi_a: 'Satu',
+      opsi_b: 'Dua',
+      opsi_c: 'Lainnya',
+      opsi_lain: 'C',
+    };
+    const first = await preview(await questionXlsx([row(choice)]));
+    expect(first.body.summary).toMatchObject({ newCount: 1, errorCount: 0 });
+    expect((await commit(first.body.importToken)).status).toBe(200);
+    const [v1] = await questionsByCode('CH1');
+    expect(v1).toMatchObject({
+      type: 'CHOICE',
+      section: 'Bagian Impor',
+      options: ['Satu', 'Dua', 'Lainnya'],
+      other_option: 3,
+      labels: null,
+    });
+
+    const r = await insertRespondent();
+    await q(
+      'INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 1, $3)',
+      [r.id, v1.id, v1.text],
+    );
+    const second = await preview(await questionXlsx([row({ ...choice, opsi_b: 'Dua (baru)' })]));
+    expect(second.body.summary).toMatchObject({ versionBumpCount: 1 });
+    await commit(second.body.importToken);
+    const versions = await questionsByCode('CH1');
+    expect(versions.map((v) => [v.version, v.is_current, v.options[1]])).toEqual([
+      [1, false, 'Dua'],
+      [2, true, 'Dua (baru)'],
+    ]);
+  });
+
+  it('docs/instrumen/kuesioner-60.xlsx lolos pratinjau impor: 60 soal, 0 error', async () => {
+    const file = await readFile(
+      new URL('../../../../docs/instrumen/kuesioner-60.xlsx', import.meta.url),
+    );
+    const res = await preview(file);
+    expect(res.status).toBe(200);
+    expect(res.body.summary).toMatchObject({ totalRows: 60, validCount: 60, errorCount: 0 });
   });
 
   it('template soal dapat diunduh', async () => {

@@ -132,12 +132,12 @@ describe('POST /api/admin/auth/login', () => {
 describe('PUT /api/admin/settings & AuditLog', () => {
   const payload = {
     saldoAwal: 750000,
-    catalogSize: 25,
-    dominantRatio: 60,
     maxQtyPerProduct: 10,
     surveyOpen: false,
     randomizeQuestionOrder: true,
     randomizeCatalogOrder: false,
+    paginationMode: 'FIXED',
+    questionsPerPage: 5,
   };
 
   it('memperbarui pengaturan dan mencatat audit nilai lama -> baru', async () => {
@@ -164,13 +164,24 @@ describe('PUT /api/admin/settings & AuditLog', () => {
       .set('Cookie', admin.cookie)
       .send({
         saldoAwal: before.saldoAwal,
-        catalogSize: before.catalogSize,
-        dominantRatio: before.dominantRatio,
         maxQtyPerProduct: before.maxQtyPerProduct,
         surveyOpen: before.surveyOpen,
         randomizeQuestionOrder: before.randomizeQuestionOrder,
         randomizeCatalogOrder: before.randomizeCatalogOrder,
+        paginationMode: before.paginationMode,
+        questionsPerPage: before.questionsPerPage,
       });
+  });
+
+  it('questionsPerPage di luar 5/10/15 dan paginationMode asing -> 400', async () => {
+    for (const bad of [{ questionsPerPage: 7 }, { paginationMode: 'ALL' }]) {
+      const res = await api()
+        .put('/api/admin/settings')
+        .set('Origin', ORIGIN())
+        .set('Cookie', admin.cookie)
+        .send({ ...payload, ...bad });
+      expect(res.status, JSON.stringify(bad)).toBe(400);
+    }
   });
 
   it('Origin salah -> 403, field asing -> 400', async () => {

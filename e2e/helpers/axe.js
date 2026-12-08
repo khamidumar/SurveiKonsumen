@@ -13,3 +13,14 @@ export async function expectNoContrastViolations(page) {
   );
   expect(summary, summary.join('\n')).toEqual([]);
 }
+
+/** WCAG 2.1 A/AA (AGENTS §5): semua aturan axe bertag tersebut, bukan hanya kontras. */
+export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+export async function expectNoAxeViolations(page) {
+  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const summary = result.violations.flatMap((v) =>
+    v.nodes.map((n) => `[${v.id}] ${n.target.join(' ')}: ${n.failureSummary ?? ''}`),
+  );
+  expect(summary, summary.join('\n')).toEqual([]);
+}

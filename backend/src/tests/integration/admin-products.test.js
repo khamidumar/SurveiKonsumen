@@ -21,7 +21,6 @@ const BODY = {
   grup: 'G1',
   nama: 'Produk Test 1',
   kategori: 'Fashion',
-  genderTag: 'UNISEX',
   hargaNormal: 100000,
   hargaDiskon: 80000,
   rating: 4.8,
@@ -105,13 +104,13 @@ describe('Admin produk CRUD', () => {
     ).toHaveLength(1);
   });
 
-  it('filter gender/kriteria/aktif dan paginasi', async () => {
-    await insertProduct('TPF1', { gender_tag: 'PRIA', kriteria: 'HARGA_MURAH' });
-    await insertProduct('TPF2', { gender_tag: 'WANITA', kriteria: 'HARGA_MURAH' });
-    await insertProduct('TPF3', { gender_tag: 'PRIA', kriteria: 'TERLARIS', is_active: false });
+  it('filter kriteria/aktif dan paginasi; genderTag lama diabaikan', async () => {
+    await insertProduct('TPF1', { kriteria: 'HARGA_MURAH' });
+    await insertProduct('TPF2', { kriteria: 'HARGA_MURAH' });
+    await insertProduct('TPF3', { kriteria: 'TERLARIS', is_active: false });
 
-    const pria = await get('/api/admin/products?q=TPF&genderTag=PRIA');
-    expect(pria.body.products.map((p) => p.kode).sort()).toEqual(['TPF1', 'TPF3']);
+    const legacy = await get('/api/admin/products?q=TPF&genderTag=PRIA');
+    expect(legacy.body.products).toHaveLength(3);
     const murah = await get('/api/admin/products?q=TPF&kriteria=harga_murah');
     expect(murah.body.products).toHaveLength(2);
     const aktif = await get('/api/admin/products?q=TPF&isActive=false');
@@ -223,5 +222,18 @@ describe('Upload foto produk', () => {
     expect((await api().get('/uploads/../.env')).status).toBe(404);
     expect((await api().get('/uploads/.tmp-import')).status).toBe(404);
     expect((await api().get('/uploads/abcdef12.svg')).status).toBe(404);
+  });
+
+  it('/uploads: nama sah tetapi file tidak ada = 404, bukan 500', async () => {
+    const res = await api().get('/uploads/0123456789abcdef0123456789abcdef.jpg');
+    expect(res.status).toBe(404);
+  });
+
+  it('/uploads di-cache permanen (immutable): nama file acak tidak pernah ditimpa', async () => {
+    const { id } = await insertProduct('TPP6');
+    const res = await uploadPhoto(id, await pngBuffer());
+    const served = await api().get(res.body.fotoUrl);
+    expect(served.status).toBe(200);
+    expect(served.headers['cache-control']).toBe('public, max-age=31536000, immutable');
   });
 });

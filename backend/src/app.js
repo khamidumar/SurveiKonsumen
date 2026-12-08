@@ -41,7 +41,15 @@ function mountUploads(app, dir) {
   app.use(
     '/uploads',
     (req, res, next) => (SAFE.test(req.path) ? next() : res.status(404).end()),
-    express.static(dir, { index: false, dotfiles: 'deny', fallthrough: false, maxAge: '7d' }),
+    // Nama file acak dan tidak pernah ditimpa (ganti foto = nama baru), jadi aman di-cache permanen:
+    // satu jaringan kantor tidak mengunduh ulang gambar katalog untuk setiap responden.
+    express.static(dir, {
+      index: false,
+      dotfiles: 'deny',
+      fallthrough: false,
+      maxAge: '365d',
+      immutable: true,
+    }),
   );
 }
 
@@ -49,6 +57,17 @@ function mountUploads(app, dir) {
 function mountFrontend(app) {
   const indexHtml = path.join(FRONTEND_DIST, 'index.html');
   if (!fs.existsSync(indexHtml)) return;
+  // Berkas build Vite bernama hash isi: aman di-cache setahun. index.html selalu dicek ulang
+  // sehingga rilis baru langsung memakai berkas baru.
+  app.use(
+    '/assets',
+    express.static(path.join(FRONTEND_DIST, 'assets'), {
+      index: false,
+      fallthrough: false,
+      maxAge: '365d',
+      immutable: true,
+    }),
+  );
   app.use(express.static(FRONTEND_DIST, { index: false, maxAge: '1h' }));
   app.get(/^(?!\/(api|uploads)\/).*/, (req, res) => {
     res.set('Cache-Control', 'no-cache');
