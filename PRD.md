@@ -3,11 +3,19 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.16** (revisi dari v1.15)                             |
-| Tanggal       | 8 Desember 2026                                          |
+| Versi dokumen | **1.17** (revisi dari v1.16)                             |
+| Tanggal       | 9 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.16 → v1.17
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Lupa password admin** (FR-A-06): tautan "Lupa password?" di `/admin/login` mengirim link sekali pakai (30 menit) ke email akun lewat SMTP (env `SMTP_*`, `MAIL_FROM`). Respons selalu sama agar keberadaan akun tidak bocor. Endpoint publik `POST auth/forgot-password`, `POST auth/reset-password/verify`, `POST auth/reset-password`.                         |
+| 2   | **Akses admin** (FR-A-07): beberapa akun admin **setara, tanpa peran**. Menu Akun, bagian Akses admin (`/admin/akun/akses`): daftar akun, tambah akun (email + password sementara, wajib ganti saat masuk pertama), atur password sementara, nonaktifkan/aktifkan. Akun tidak dihapus. Endpoint `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`. |
+| 3   | Sesi admin dicabut saat password direset/diatur ulang, akun dinonaktifkan, atau password sendiri diganti (perangkat lain keluar). Migrasi `007_admin_accounts_password_reset.sql`. Tanpa kode error baru.                                                                                                                                                          |
 
 ## Changelog v1.15 → v1.16
 
@@ -184,7 +192,7 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 - Pencarian/kurasi soal dan produk asli (memakai data dummy).
 - Pembayaran sungguhan, pilihan kurir/ongkir berbasis alamat, alamat, voucher, wishlist, review produk.
 - Pencarian teks dan pengurutan (sort) katalog bagi responden (menghindari bias perilaku). Filter kategori boleh (P1).
-- Multi-bahasa, multi-admin dengan peran berbeda, multi-survei paralel.
+- Multi-bahasa, admin dengan **peran berbeda** (sejak v1.17 sudah ada beberapa admin, tetapi semuanya setara), multi-survei paralel.
 - Aplikasi mobile native.
 
 ---
@@ -343,7 +351,9 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 - **FR-A-02** Login email + password. Setelah 5 kegagalan beruntun akun terkunci 15 menit (`lockedUntil`). Rate limit per IP.
 - **FR-A-03** **Admin seeder:** akun awal dibuat dari env `ADMIN_EMAIL` dan `ADMIN_PASSWORD` saat `pnpm db:seed`. **Dilarang** hardcode password default di repo. `mustChangePassword = true` memaksa ganti password pada login pertama.
 - **FR-A-04** Menu ganti password (minimal 10 karakter, validasi password lama).
-- **FR-A-05** Cookie sesi admin HttpOnly, Secure (produksi), SameSite=Lax, kedaluwarsa 8 jam. Semua request mutasi memverifikasi header `Origin` (proteksi CSRF).
+- **FR-A-05** Cookie sesi admin HttpOnly, Secure (produksi), SameSite=Lax, kedaluwarsa 8 jam. Semua request mutasi memverifikasi header `Origin` (proteksi CSRF). v1.17: JWT memuat `ver` = `admin_users.session_version`; versi dinaikkan untuk mencabut semua sesi akun (reset password, password sementara, nonaktif, ganti password sendiri; perangkat yang mengganti menerima cookie baru).
+- **FR-A-06** (v1.17) **Lupa password:** tautan "Lupa password?" di halaman login → `/admin/lupa-password` (isi email) → server membuat token 32 byte CSPRNG, menyimpan **hash SHA-256** saja, berlaku **30 menit**, sekali pakai; token lama akun itu dibatalkan. Link `APP_URL/admin/reset-password?token=…` dikirim lewat SMTP. Respons selalu sama (email terdaftar atau tidak, akun nonaktif tidak dikirimi). Rate limit 3 per 15 menit per IP dan per email; verifikasi/reset 10 per 15 menit per IP. Halaman reset memindahkan token dari URL ke `sessionStorage`, meminta password baru (min. 10) dua kali; sukses → semua sesi akun dicabut, `mustChangePassword = false`, kunci login dihapus, audit `ADMIN_RESET_PASSWORD`. Tanpa SMTP: di luar produksi link dicetak ke log server; di produksi dicatat sebagai error.
+- **FR-A-07** (v1.17) **Akses admin** (`/admin/akun/akses`): daftar semua akun (email, aktif/nonaktif, wajib ganti password, login terakhir, pembuat). Semua admin aktif **setara** dan boleh: menambah akun (email bebas, tidak harus alamat asli; password sementara min. 10; `mustChangePassword = true`), mengatur password sementara akun lain (jalur pemulihan untuk email palsu), menonaktifkan/mengaktifkan akun lain. Tidak bisa mengubah status/password akun sendiri dari sini (409 `CONFLICT`); admin aktif terakhir tidak bisa dinonaktifkan. Akun **tidak dihapus** agar `audit_logs.actor` tetap bermakna; akun nonaktif tidak bisa login dan sesinya langsung berakhir. Audit `ADMIN_CREATE_ADMIN`, `ADMIN_SET_TEMP_PASSWORD`, `ADMIN_DEACTIVATE_ADMIN`, `ADMIN_ACTIVATE_ADMIN`.
 
 ### 6.2 Dashboard ringkas
 
@@ -486,20 +496,21 @@ Kolom template impor:
 
 Skema awal ada di `backend/db/migrations/001_init.sql`; `002_registration_v2_catalog_uniform.sql` menghapus kolom gender/`gender_tag`/`is_dominant`, setting `catalog_size`/`dominant_ratio`, dan menambah `respondents.pendapatan` + `respondents.paylater` (TEXT dengan CHECK enam kode, NULL untuk data lama); `003_respondent_device.sql` menambah `respondents.device_hash`; `004_question_types_sections.sql` menambah `questions.type` (`LIKERT`/`CHOICE`), `section`, `options` JSONB (2–6 teks), `other_option` (CHECK konsisten dengan jenis), `answers.other_text` VARCHAR(200), serta `settings.pagination_mode` dan `settings.questions_per_page`. Perubahan skema hanya lewat file migrasi bernomor baru; file lama tidak diedit.
 
-| Model (nama domain) | Tabel              | Catatan                                                                                                                                                        |
-| ------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AdminUser`         | `admin_users`      | email unik, `must_change_password`, `failed_login_count`, `locked_until`                                                                                       |
-| `Setting`           | `settings`         | satu baris (`id = 1`), default §15.1                                                                                                                           |
-| `AuditLog`          | `audit_logs`       | `id` BIGINT identity, `detail` JSONB                                                                                                                           |
-| `Question`          | `questions`        | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10) |
-| `Respondent`        | `respondents`      | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`            |
-| `Answer`            | `answers`          | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                   |
-| `Product`           | `products`         | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK), `ongkir >= 0` (v1.14)                                              |
-| `ProductDisplay`    | `product_displays` | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                       |
-| `CartItem`          | `cart_items`       | unik (`respondent_id`, `product_id`), `add_seq`                                                                                                                |
-| `Order`             | `orders`           | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`, `total_ongkir` ≤ `total_belanja` (v1.14)                                        |
-| `OrderItem`         | `order_items`      | snapshot harga, ongkir & atribut produk saat checkout                                                                                                          |
-| `BehaviorEvent`     | `behavior_events`  | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                                                                    |
+| Model (nama domain)  | Tabel                   | Catatan                                                                                                                                                        |
+| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AdminUser`          | `admin_users`           | email unik, `must_change_password`, `failed_login_count`, `locked_until`; v1.17: `is_active`, `session_version`, `created_by`, `last_login_at`                 |
+| `AdminPasswordReset` | `admin_password_resets` | v1.17: `token_hash` (SHA-256, unik), `expires_at`, `used_at`                                                                                                   |
+| `Setting`            | `settings`              | satu baris (`id = 1`), default §15.1                                                                                                                           |
+| `AuditLog`           | `audit_logs`            | `id` BIGINT identity, `detail` JSONB                                                                                                                           |
+| `Question`           | `questions`             | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10) |
+| `Respondent`         | `respondents`           | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`            |
+| `Answer`             | `answers`               | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                   |
+| `Product`            | `products`              | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK), `ongkir >= 0` (v1.14)                                              |
+| `ProductDisplay`     | `product_displays`      | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                       |
+| `CartItem`           | `cart_items`            | unik (`respondent_id`, `product_id`), `add_seq`                                                                                                                |
+| `Order`              | `orders`                | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`, `total_ongkir` ≤ `total_belanja` (v1.14)                                        |
+| `OrderItem`          | `order_items`           | snapshot harga, ongkir & atribut produk saat checkout                                                                                                          |
+| `BehaviorEvent`      | `behavior_events`       | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                                                                    |
 
 Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain **camelCase** (`saldo_awal` → `saldoAwal`) sehingga nama di PRD ini tetap berlaku. Semua waktu `TIMESTAMPTZ` (UTC), uang `INTEGER` Rupiah, `ON DELETE CASCADE` dari `respondents` ke seluruh data turunannya.
 
@@ -542,24 +553,26 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 ### 9.2 Admin (`/api/admin/...`, wajib sesi admin)
 
-| Path                                                                          | Fungsi                                                                                         |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `POST auth/login`, `POST auth/logout`, `POST auth/change-password`            | Autentikasi                                                                                    |
-| `GET/PUT settings`                                                            | Baca/ubah pengaturan (+ audit)                                                                 |
-| `GET stats?days=14\|30`                                                       | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
-| `GET stats/shopping`                                                          | Ringkasan hasil belanja untuk dashboard (v1.15)                                                |
-| `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`    | CRUD soal + versi + reorder                                                                    |
-| `POST/DELETE questions/:id/image`                                             | Unggah/lepas gambar soal (v1.10, versi baru bila soal berjawaban)                              |
-| `POST questions/images/preview`, `POST questions/images/commit`               | Unggah gambar soal massal (v1.10), pola sama dengan foto produk massal                         |
-| `GET/POST products`, `GET/PUT/DELETE products/:id`, `POST products/:id/photo` | CRUD produk + foto                                                                             |
-| `GET products/import/template`                                                | Unduh template                                                                                 |
-| `POST products/import/preview`                                                | Unggah & validasi (tanpa simpan), kembalikan `importToken` sementara                           |
-| `POST products/import/commit`                                                 | Body `{importToken, mode:"all"\|"validOnly"}`                                                  |
-| `POST products/photos/preview`                                                | Unggah foto massal & pratinjau pencocokan (tanpa simpan), kembalikan `importToken` sementara   |
-| `POST products/photos/commit`                                                 | Body `{importToken, overwriteExisting:boolean}` (commit atomik tautan DB + cleanup file yatim) |
-| `GET respondents`, `GET respondents/:id`                                      | Daftar & detail                                                                                |
-| `GET export?scope=completed\|all&format=xlsx\|csv&sheet=...`                  | Ekspor                                                                                         |
-| `POST danger/purge-respondents`                                               | Hapus data uji coba (konfirmasi + password)                                                    |
+| Path                                                                                       | Fungsi                                                                                         |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `POST auth/login`, `POST auth/logout`, `POST auth/change-password`                         | Autentikasi                                                                                    |
+| `POST auth/forgot-password`, `POST auth/reset-password/verify`, `POST auth/reset-password` | Lupa password (v1.17, **tanpa sesi**; 400 `INVALID_TOKEN` untuk link tidak berlaku)            |
+| `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`                          | Akses admin (v1.17): daftar, tambah, aktif/nonaktif, password sementara                        |
+| `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
+| `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
+| `GET stats/shopping`                                                                       | Ringkasan hasil belanja untuk dashboard (v1.15)                                                |
+| `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |
+| `POST/DELETE questions/:id/image`                                                          | Unggah/lepas gambar soal (v1.10, versi baru bila soal berjawaban)                              |
+| `POST questions/images/preview`, `POST questions/images/commit`                            | Unggah gambar soal massal (v1.10), pola sama dengan foto produk massal                         |
+| `GET/POST products`, `GET/PUT/DELETE products/:id`, `POST products/:id/photo`              | CRUD produk + foto                                                                             |
+| `GET products/import/template`                                                             | Unduh template                                                                                 |
+| `POST products/import/preview`                                                             | Unggah & validasi (tanpa simpan), kembalikan `importToken` sementara                           |
+| `POST products/import/commit`                                                              | Body `{importToken, mode:"all"\|"validOnly"}`                                                  |
+| `POST products/photos/preview`                                                             | Unggah foto massal & pratinjau pencocokan (tanpa simpan), kembalikan `importToken` sementara   |
+| `POST products/photos/commit`                                                              | Body `{importToken, overwriteExisting:boolean}` (commit atomik tautan DB + cleanup file yatim) |
+| `GET respondents`, `GET respondents/:id`                                                   | Daftar & detail                                                                                |
+| `GET export?scope=completed\|all&format=xlsx\|csv&sheet=...`                               | Ekspor                                                                                         |
+| `POST danger/purge-respondents`                                                            | Hapus data uji coba (konfirmasi + password)                                                    |
 
 ---
 
@@ -626,7 +639,7 @@ Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/ap
 
 ### 12.3 Halaman admin
 
-`/admin/login`, `/admin` (dashboard), `/admin/pengaturan`, `/admin/soal`, `/admin/produk` (+ `/impor`), `/admin/responden` (+ detail), `/admin/akun` (ganti password). Layout sidebar, tabel dengan shadcn `DataTable`, dialog konfirmasi untuk aksi destruktif, toast sukses/gagal.
+`/admin/login`, `/admin` (dashboard), `/admin/pengaturan`, `/admin/soal`, `/admin/produk` (+ `/impor`), `/admin/responden` (+ detail), `/admin/akun` (ganti password), `/admin/akun/akses` (akses admin, v1.17), `/admin/lupa-password` dan `/admin/reset-password` (tanpa sesi, v1.17). Layout sidebar, tabel dengan shadcn `DataTable`, dialog konfirmasi untuk aksi destruktif, toast sukses/gagal.
 
 ### 12.4 Microcopy kunci
 
@@ -719,6 +732,12 @@ TRUST_PROXY=false
 # RATE_LIMIT_REGISTER_PER_IP=300
 # RATE_LIMIT_RESUME_PER_IP=60
 # RATE_LIMIT_EVENTS_PER_IP=5000
+# SMTP_HOST="smtp.gmail.com"                    # v1.17: email lupa password admin
+# SMTP_PORT=587
+# SMTP_SECURE=false
+# SMTP_USER="akun@gmail.com"
+# SMTP_PASS="app-password"
+# MAIL_FROM="Survei Konsumen <akun@gmail.com>"
 ```
 
 Skrip root wajib: `dev`, `dev:lan`, `build`, `start`, `lint`, `test`, `test:e2e`, `format`, `db:up`, `db:migrate`, `db:reset`, `db:seed`, `db:seed:demo`, `loadtest`.
@@ -929,7 +948,7 @@ _Prompt awal yang disarankan untuk agen:_
 2. Pencarian/kurasi soal & produk asli menggantikan data dummy; **Fase 0** finalisasi instrumen + pilot 5–10 orang.
 3. Mode satu-soal-per-layar (gaya Typeform) sebagai opsi tampilan survei.
 4. Mode gelap, multi-bahasa.
-5. Beberapa admin dengan peran berbeda, beberapa survei/periode paralel, A/B test katalog.
+5. Admin dengan peran berbeda (beberapa admin setara sudah ada sejak v1.17), beberapa survei/periode paralel, A/B test katalog.
 6. Penyimpanan gambar S3/Cloud, unduh gambar otomatis dari `foto_url`.
 7. ~~Dashboard analitik di dalam aplikasi~~ (dikerjakan v1.15, §6.2). Lanjutan yang masih ditunda: filter per tanggal/segmen dan uji statistik di dalam aplikasi.
 8. Unggah foto produk massal via **ZIP** (ditunda; butuh pengamanan zip-bomb/path traversal, batas ukuran terkompresi/terekstrak, dan validasi isi sebelum ekstrak).

@@ -25,6 +25,12 @@ Stack: Node 22+ (ES Modules, tanpa TypeScript), pnpm workspace (`backend/`, `fro
 
 Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD`, lalu sistem meminta ganti password.
 
+### Admin lain dan lupa password
+
+- Tambah akun admin di menu **Akun → Akses admin**: isi email (boleh alamat apa saja) dan password sementara. Semua admin punya hak yang sama, termasuk menonaktifkan admin lain. Akun tidak dihapus, hanya dinonaktifkan.
+- Tautan **Lupa password?** di halaman login mengirim link sekali pakai (berlaku 30 menit) ke email akun. Ini hanya berguna kalau emailnya asli. Untuk akun beremail palsu, minta admin lain memakai **Atur password sementara**.
+- Pengiriman email butuh SMTP di `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`; contoh Gmail ada di `.env.example`). Selama SMTP kosong di mesin dev, link reset dicetak ke log server.
+
 ## Perintah
 
 | Tujuan                                           | Perintah              |

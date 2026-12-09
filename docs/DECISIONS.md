@@ -587,3 +587,18 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   4. Audit `ADMIN_PREVIEW_START` mencatat `{ stage }`.
 - **Alasan:** Pilihan pemilik: tiga titik mulai, data diri otomatis tetap, survei dari halaman 1. Memakai alur dan halaman asli (FR-A-50) sehingga yang dicek sama dengan yang dialami responden.
 - **Dampak/Alternatif yang ditolak:** Titik mulai Struk (butuh order contoh otomatis), memilih halaman survei tertentu (butuh jawaban contoh), dan memilih profil pendapatan/PayLater sendiri tidak dikerjakan. Data pratinjau tetap dikecualikan dari dashboard, daftar, ekspor, dan duplikat.
+
+## 2026-12-09 — Lupa password admin lewat email dan beberapa admin setara (PRD v1.17)
+
+- **Konteks:** Hanya ada satu akun admin hasil seed dan tidak ada cara memulihkan password yang lupa. Pemilik meminta tautan "Lupa password?" yang mengirim link ke email, serta menu untuk melihat dan menambah akun yang bisa masuk `/admin`. PRD §2.2/§20 menunda "multi-admin dengan peran berbeda"; pemilik memilih **semua admin setara** (tanpa peran), akun baru dibuat dari menu admin dengan email bebas (tidak harus asli) dan password sementara, dan email via **SMTP umum**.
+- **Keputusan:**
+  1. Dependensi kecil baru `nodemailer` (backend) untuk SMTP apa saja (Gmail App Password, Brevo, Mailtrap, hosting). Env opsional `SMTP_HOST/PORT/SECURE/USER/PASS`, `MAIL_FROM`; string kosong = tidak diisi. Tanpa `SMTP_HOST`: link dicetak ke log di luar produksi, error di produksi. Di `NODE_ENV=test` tidak pernah mengirim keluar; tes memakai outbox memori (`setMailerForTesting`).
+  2. Token reset 32 byte `base64url`, DB hanya menyimpan SHA-256 (`admin_password_resets`), 30 menit, sekali pakai, token lama dibatalkan saat minta baru. Respons lupa password selalu `{ ok: true }` dan email dikirim di latar belakang agar waktu respons tidak membocorkan akun terdaftar.
+  3. Pencabutan sesi JWT lewat `admin_users.session_version` yang ikut di token (`ver`) dan dicek `requireAdmin`. Token lama tanpa `ver` ditolak (admin login ulang sekali setelah deploy). Ganti password sendiri juga menaikkan versi; perangkat yang mengganti menerima cookie baru.
+  4. Akun admin tidak dihapus, hanya `is_active = false`, agar `audit_logs.actor` (email) tetap terlacak. Admin tidak bisa menonaktifkan/mengatur password akunnya sendiri dari menu ini; admin aktif terakhir dikunci dengan `SELECT … FOR UPDATE` atas semua baris aktif.
+  5. "Atur password sementara" oleh admin lain sebagai jalur pemulihan akun beremail palsu (tidak bisa lupa password).
+  6. Halaman di bawah menu **Akun** (`/admin/akun` dan `/admin/akun/akses`, dua tab di atas halaman) agar menu bawah tetap 7 ikon di 360 px dan Akun tetap langsung membuka halaman. Rute rencana awal `/admin/pengguna` diganti agar penanda menu Akun aktif di kedua halaman.
+  7. Akun nonaktif yang login dengan password benar mendapat pesan "sudah dinonaktifkan" (dicek setelah password cocok, jadi tidak membocorkan status ke penebak).
+  8. Tidak ada kode error baru: `INVALID_TOKEN` (400), `CONFLICT` (409), `RATE_LIMITED`, `VALIDATION_ERROR`, `NOT_FOUND`.
+- **Alasan:** Mengikuti jawaban pemilik; memakai pola yang sudah ada (bcrypt cost 12, rate-limiter-flexible, audit log, Zod strict, `withTransaction`).
+- **Dampak/Alternatif yang ditolak:** Peran Pemilik vs Admin (ditolak pemilik); undangan via email untuk akun baru (pemilik ingin email tidak harus asli); hapus permanen akun (merusak jejak audit); tabel sesi di server (perubahan lebih besar dari `session_version`). Penonaktifan dan reset memaksa semua sesi akun itu keluar.

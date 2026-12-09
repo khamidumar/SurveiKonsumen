@@ -1,7 +1,7 @@
 # AGENTS.md — Panduan Kerja AI Agent
 
 Dokumen ini dibaca otomatis oleh AI coding agent (OpenCode, Codex, dan sejenisnya) di setiap sesi.
-Sumber kebenaran produk adalah **`PRD.md` (v1.16)**. Dokumen ini hanya mengatur **cara bekerja**.
+Sumber kebenaran produk adalah **`PRD.md` (v1.17)**. Dokumen ini hanya mengatur **cara bekerja**.
 
 > **Prioritas aturan:** instruksi eksplisit dari pemilik repo di sesi berjalan > `AGENTS.md` > `PRD.md` > kebiasaan umum.
 > Jika `AGENTS.md` dan `PRD.md` bertentangan soal perilaku produk, **`PRD.md` menang**. Soal cara kerja, **`AGENTS.md` menang**.
