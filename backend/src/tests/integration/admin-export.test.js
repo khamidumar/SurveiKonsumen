@@ -86,6 +86,7 @@ describe('GET /api/admin/export (xlsx)', () => {
       'Nama',
       'Tanggal_Lahir',
       'Usia',
+      'Jenis_Kelamin',
       'Pendapatan_Per_Bulan',
       'PayLater',
       'Status',
@@ -99,17 +100,18 @@ describe('GET /api/admin/export (xlsx)', () => {
       'Flag_Duplikat',
     ]);
     expect(data).toHaveLength(2); // header + 1 responden COMPLETED
-    expect(data[1].slice(0, 7)).toEqual([
+    expect(data[1].slice(0, 8)).toEqual([
       idR,
       "'=SUM(A1)",
       '2000-01-01',
       26,
+      'Laki-laki',
       'Rp3 juta - Rp4,9 juta',
       'Ya, tetapi hanya sesekali menggunakannya.',
       'COMPLETED',
     ]);
-    expect(data[1][9]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
-    expect(data[1][14]).toBe('Tidak');
+    expect(data[1][10]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    expect(data[1][15]).toBe('Tidak');
 
     const jawaban = sheetRows(wb, 'Jawaban_Survei');
     expect(jawaban[0]).toEqual(['ID_Responden', ...s.questions.map((x) => `Soal_${x.code}`)]);
@@ -167,7 +169,7 @@ describe('GET /api/admin/export (xlsx)', () => {
     expect(
       sheetRows(wb, 'Data_Responden')
         .slice(1)
-        .map((r) => r[6])
+        .map((r) => r[7])
         .sort(),
     ).toEqual(['REGISTERED', 'SURVEYING']);
   });
@@ -220,10 +222,10 @@ describe('GET /api/admin/export (csv)', () => {
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).split('\r\n');
     expect(lines[0]).toBe(
-      'ID_Responden,Nama,Tanggal_Lahir,Usia,Pendapatan_Per_Bulan,PayLater,Status,Waktu_Mulai,Waktu_Selesai_Survei,Waktu_Selesai,Durasi_Menit,Durasi_Survei_Menit,Durasi_Belanja_Menit,Lulus_Attention_Check,Flag_Duplikat',
+      'ID_Responden,Nama,Tanggal_Lahir,Usia,Jenis_Kelamin,Pendapatan_Per_Bulan,PayLater,Status,Waktu_Mulai,Waktu_Selesai_Survei,Waktu_Selesai,Durasi_Menit,Durasi_Survei_Menit,Durasi_Belanja_Menit,Lulus_Attention_Check,Flag_Duplikat',
     );
     expect(lines[1]).toContain(
-      `,"'+Budi, ""Santoso""",2000-01-01,26,"Rp3 juta - Rp4,9 juta","Ya, tetapi hanya sesekali menggunakannya.",COMPLETED,`,
+      `,"'+Budi, ""Santoso""",2000-01-01,26,Laki-laki,"Rp3 juta - Rp4,9 juta","Ya, tetapi hanya sesekali menggunakannya.",COMPLETED,`,
     );
     expect(lines).toHaveLength(3); // header, 1 baris, baris kosong setelah CRLF terakhir
   });

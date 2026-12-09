@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { RESPONDENT_STATUS_VALUES } from '../constants.js';
+import { GENDER_VALUES, RESPONDENT_STATUS_VALUES } from '../constants.js';
 
 const dateString = z
   .string()
@@ -31,6 +31,7 @@ export const RESPONDENT_SORT_FIELDS = [
 export const respondentFilterSchema = z
   .strictObject({
     status: z.preprocess(emptyToUndefined, z.enum(RESPONDENT_STATUS_VALUES).optional()),
+    gender: z.preprocess(emptyToUndefined, z.enum(GENDER_VALUES).optional()),
     dateFrom: z.preprocess(emptyToUndefined, dateString.optional()),
     dateTo: z.preprocess(emptyToUndefined, dateString.optional()),
     q: z.preprocess(

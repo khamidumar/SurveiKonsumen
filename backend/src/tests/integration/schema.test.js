@@ -125,13 +125,24 @@ describe('constraint unik skema', () => {
     await q('DELETE FROM respondents WHERE id = $1', [other.id]);
   });
 
-  it('kolom gender sudah dihapus dari skema (migrasi 002)', async () => {
+  it('CHECK constraint gender: hanya LAKI_LAKI, PEREMPUAN, atau NULL (data lama)', async () => {
+    const other = await insertRespondent();
+    for (const gender of ['LAKI_LAKI', 'PEREMPUAN', null]) {
+      await q('UPDATE respondents SET gender = $2 WHERE id = $1', [other.id, gender]);
+    }
+    await expect(
+      q("UPDATE respondents SET gender = 'LAINNYA' WHERE id = $1", [other.id]),
+    ).rejects.toMatchObject({ code: '23514' });
+    await q('DELETE FROM respondents WHERE id = $1', [other.id]);
+  });
+
+  it('kolom lama v1.7 tetap hilang; hanya respondents.gender yang kembali (migrasi 008)', async () => {
     const { rows } = await q(
       `SELECT table_name, column_name FROM information_schema.columns
         WHERE table_schema = 'public'
           AND column_name IN ('gender', 'gender_tag', 'is_dominant', 'dominant_ratio', 'catalog_size')`,
     );
-    expect(rows).toEqual([]);
+    expect(rows).toEqual([{ table_name: 'respondents', column_name: 'gender' }]);
   });
 });
 

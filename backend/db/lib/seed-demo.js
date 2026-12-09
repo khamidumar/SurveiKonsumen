@@ -1,3 +1,5 @@
+import { TENDENCY_CODES, TENDENCY_VARIABLES } from '@survei/shared/profile/config.js';
+
 import { computeDominantCriteria, computeDominantKategori } from '../../src/lib/order-dominance.js';
 import { assertResettableDatabase } from './guard.js';
 import {
@@ -34,8 +36,8 @@ async function insertRespondent(client, spec, i, t) {
   const { rows } = await client.query(
     `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan,
        status, seed, saldo_awal, attention_passed, dup_flag, ip_hash, ua_hash, started_at,
-       survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at, paylater)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+       survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at, paylater, gender)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
      RETURNING id`,
     [
       sha(`demo-token-${i}`),
@@ -58,6 +60,7 @@ async function insertRespondent(client, spec, i, t) {
       t.finishedAt,
       t.lastActiveAt,
       demoProfile(i).paylater,
+      demoProfile(i).gender,
     ],
   );
   return rows[0].id;
@@ -124,10 +127,18 @@ async function insertOrder(client, respondentId, spec, products, t) {
   return { id: orderId, totalBelanja: total, jumlahItem };
 }
 
-/** Nilai demo 1–6 yang sah untuk jenis soalnya (pilihan ganda: 1..jumlah opsi). */
-function demoValue(q, k) {
-  const max = q.type === 'CHOICE' ? q.options.length : 6;
-  return (k % max) + 1;
+/**
+ * Nilai demo 1–6 yang sah untuk jenis soalnya. Soal skala dari variabel penyusun kecenderungan
+ * "persona" responden (bergilir H, K, S, I, W, P per indeks) dijawab tinggi, sisanya rendah,
+ * supaya dashboard profil menampilkan tipe pembeli yang berbeda-beda. Pilihan ganda berputar.
+ */
+function demoValue(q, k, i) {
+  if (q.type !== 'CHOICE') {
+    const persona = TENDENCY_CODES[i % TENDENCY_CODES.length];
+    const high = TENDENCY_VARIABLES[persona].includes(String(q.code).split('_')[0]);
+    return high ? 5 + (k % 2) : 2 + (k % 2);
+  }
+  return (k % q.options.length) + 1;
 }
 
 async function seedOne(client, spec, i, products, questions) {
@@ -141,8 +152,8 @@ async function seedOne(client, spec, i, products, questions) {
       [
         id,
         q.id,
-        demoValue(q, i + n),
-        demoValue(q, i + n) === q.other_option ? 'Jawaban lain responden demo' : null,
+        demoValue(q, i + n, i),
+        demoValue(q, i + n, i) === q.other_option ? 'Jawaban lain responden demo' : null,
         spec.token && n === 0 ? `${spec.token}Soal demo ${q.code}` : q.text,
         minutes(t.surveyStartedAt ?? t.startedAt, n / 4),
       ],

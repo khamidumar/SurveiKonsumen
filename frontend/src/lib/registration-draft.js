@@ -1,10 +1,13 @@
 import { calculateAge, isAllowedAge } from '@survei/shared/age.js';
-import { INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
+import { GENDER_VALUES, INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
 import { z } from 'zod';
 
-/** v2 (PRD v1.7): gender diganti pendapatan + PayLater. Draft v1 lama sengaja diabaikan. */
+/**
+ * v2 (PRD v1.7): pendapatan + PayLater menggantikan gender; v1.18 menambah gender kembali.
+ * Kunci tetap v2: draft lama tanpa gender tetap terbaca (gender kosong, diisi ulang responden).
+ */
 export const DRAFT_KEY = 'survei.registrationDraft.v2';
-export const REGISTRATION_FIELDS = ['nama', 'tanggalLahir', 'pendapatan', 'paylater'];
+export const REGISTRATION_FIELDS = ['nama', 'tanggalLahir', 'gender', 'pendapatan', 'paylater'];
 
 const NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'-]+$/;
 
@@ -12,11 +15,18 @@ const NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'-]+$/;
 const draftSchema = z.object({
   nama: z.string().max(200).catch(''),
   tanggalLahir: z.string().max(10).catch(''),
+  gender: z.enum(GENDER_VALUES).or(z.literal('')).catch(''),
   pendapatan: z.enum(INCOME_RANGE_VALUES).or(z.literal('')).catch(''),
   paylater: z.enum(PAYLATER_VALUES).or(z.literal('')).catch(''),
 });
 
-export const EMPTY_DRAFT = { nama: '', tanggalLahir: '', pendapatan: '', paylater: '' };
+export const EMPTY_DRAFT = {
+  nama: '',
+  tanggalLahir: '',
+  gender: '',
+  pendapatan: '',
+  paylater: '',
+};
 
 export function readDraft(storage = globalThis.localStorage) {
   try {
@@ -72,6 +82,7 @@ export function validateRegistration(values, now = new Date()) {
   const birth = birthDateError(values.tanggalLahir, now);
   if (birth) errors.tanggalLahir = birth;
 
+  if (!GENDER_VALUES.includes(values.gender)) errors.gender = 'Pilih jenis kelamin.';
   if (!INCOME_RANGE_VALUES.includes(values.pendapatan))
     errors.pendapatan = 'Pilih rentang pendapatan.';
   if (!PAYLATER_VALUES.includes(values.paylater))
@@ -88,6 +99,7 @@ export function isRegistrationComplete(values) {
   return (
     values.nama.trim().length >= 2 &&
     Boolean(values.tanggalLahir) &&
+    Boolean(values.gender) &&
     Boolean(values.pendapatan) &&
     Boolean(values.paylater)
   );

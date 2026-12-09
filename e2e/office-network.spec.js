@@ -71,6 +71,7 @@ test.describe('Jaringan kantor: banyak responden, satu IP', () => {
         data: {
           nama: `${NAME_PREFIX} Massal ${String.fromCharCode(65 + i)}`,
           tanggalLahir: '1990-01-01',
+          gender: 'LAKI_LAKI',
           pendapatan: '5_7JT',
           paylater: 'BELUM_TERTARIK',
         },
@@ -88,6 +89,7 @@ test.describe('Jaringan kantor: banyak responden, satu IP', () => {
         data: {
           nama: `${NAME_PREFIX} ${suffix}`,
           tanggalLahir: '1990-01-01',
+          gender: 'PEREMPUAN',
           pendapatan: '1_3JT',
           paylater: 'SESEKALI',
         },

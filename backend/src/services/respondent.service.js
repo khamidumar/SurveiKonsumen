@@ -51,6 +51,7 @@ export async function register({ input, ip, userAgent, deviceId, isPreview, sald
       nama: input.nama,
       tanggalLahir: input.tanggalLahir,
       usia,
+      gender: input.gender,
       pendapatan: input.pendapatan,
       paylater: input.paylater,
       saldoAwal,

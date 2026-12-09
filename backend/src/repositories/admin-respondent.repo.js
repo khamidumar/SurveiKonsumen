@@ -21,6 +21,7 @@ function buildWhere(filter) {
     clauses.push(sql.replace('?', `$${params.length}`));
   };
   if (filter.status) add('status = ?', filter.status);
+  if (filter.gender) add('gender = ?', filter.gender);
   if (filter.q) add("nama ILIKE ? ESCAPE '\\'", likePattern(filter.q));
   if (filter.startedFrom) add('started_at >= ?', filter.startedFrom);
   if (filter.startedTo) add('started_at <= ?', filter.startedTo);
@@ -61,7 +62,7 @@ export async function listPreviewRespondents(db, { limit }) {
 export async function findRespondentDetail(db, id) {
   if (!isUuid(id)) return null;
   const { rows } = await db.query(
-    `SELECT id, seq, nama, tanggal_lahir, usia, pendapatan, paylater, status, saldo_awal, attention_passed,
+    `SELECT id, seq, nama, tanggal_lahir, usia, gender, pendapatan, paylater, status, saldo_awal, attention_passed,
             dup_flag, is_preview, started_at, survey_started_at, survey_done_at, shopping_start_at,
             finished_at, last_active_at
        FROM respondents WHERE id = $1`,
@@ -70,8 +71,8 @@ export async function findRespondentDetail(db, id) {
   if (!rows[0]) return null;
   const [answers, displays, cart, order, events] = await Promise.all([
     db.query(
-      `SELECT a.question_id, q.code, q.version, q.sort_order, q.type, q.options, a.question_text_snap,
-              a.value, a.other_text, a.answered_at
+      `SELECT a.question_id, q.code, q.version, q.sort_order, q.type, q.options, q.is_reverse_coded,
+              a.question_text_snap, a.value, a.other_text, a.answered_at
          FROM answers a JOIN questions q ON q.id = a.question_id
         WHERE a.respondent_id = $1 ORDER BY q.sort_order ASC, a.answered_at ASC`,
       [id],

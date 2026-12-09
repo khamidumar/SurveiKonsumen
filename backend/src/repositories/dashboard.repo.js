@@ -126,9 +126,13 @@ export async function shippingConversion(db) {
   return rows;
 }
 
-const PROFILE_GROUP = { pendapatan: 'r.pendapatan', paylater: 'r.paylater' };
+const PROFILE_GROUP = {
+  gender: 'r.gender',
+  pendapatan: 'r.pendapatan',
+  paylater: 'r.paylater',
+};
 
-/** Rata-rata total bayar per pendapatan atau PayLater (hanya yang checkout). */
+/** Rata-rata total bayar per jenis kelamin, pendapatan, atau PayLater (hanya yang checkout). */
 export async function spendBy(db, field) {
   const col = PROFILE_GROUP[field];
   if (!col) throw new Error(`Kolom profil tidak dikenal: ${field}`);

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
+import { GENDER_VALUES, INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
 
 /**
  * Data demo dev: 12 responden sintetis dengan keadaan beragam (selesai, drop-off, duplikat,
@@ -16,9 +16,10 @@ export const DEMO_CODE_PREFIX = 'DEMO';
 export const RESUME_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const SALDO = 500_000;
 
-/** Pendapatan & PayLater bervariasi per indeks (semua kode muncul di 12 responden demo). */
+/** Jenis kelamin, pendapatan & PayLater bervariasi per indeks (semua kode muncul di 12 responden demo). */
 export function demoProfile(i) {
   return {
+    gender: GENDER_VALUES[i % GENDER_VALUES.length],
     pendapatan: INCOME_RANGE_VALUES[i % INCOME_RANGE_VALUES.length],
     paylater: PAYLATER_VALUES[(i * 5) % PAYLATER_VALUES.length],
   };

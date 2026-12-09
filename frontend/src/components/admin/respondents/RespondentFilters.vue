@@ -1,4 +1,6 @@
 <script setup>
+import { GENDER_LABEL } from '@survei/shared/constants.js';
+
 import { Button } from '@/components/ui/button';
 
 import { STATUS_LABEL } from './respondent-format.js';
@@ -21,6 +23,15 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
         <select v-model="filters.status" :class="INPUT">
           <option value="">Semua</option>
           <option v-for="(label, value) in STATUS_LABEL" :key="value" :value="value">
+            {{ label }}
+          </option>
+        </select>
+      </label>
+      <label class="space-y-1 text-sm">
+        <span class="font-medium">Jenis kelamin</span>
+        <select v-model="filters.gender" :class="INPUT">
+          <option value="">Semua</option>
+          <option v-for="(label, value) in GENDER_LABEL" :key="value" :value="value">
             {{ label }}
           </option>
         </select>

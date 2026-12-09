@@ -1,7 +1,9 @@
 # Rencana lanjutan v2: R10 pratinjau, data diri tanpa gender + PayLater, instrumen 60 soal, soal per halaman
 
 ## Context
+
 Pemilik mengirim instrumen asli (PDF, 60 soal: 40 Likert 1–6, 20 pilihan ganda A–F, 6 bagian A–F, kode `V01_1`…`V20_3`) dan beberapa perubahan:
+
 - **Gender dihapus total** dari registrasi dan skema (dipilih pemilik: drop kolom). Katalog belanja **sama untuk semua**: semua produk aktif (produk kemungkinan komponen motor). Rasio 70:30, `dominantRatio`, `catalogSize`, `is_dominant`, `gender_tag` hilang.
 - Pengganti gender: **pertanyaan PayLater** (dropdown, 6 opsi). Pendapatan per bulan (rencana lama) tetap dipakai.
 - **Pagination survei: per bagian + batas N** (admin pilih N 5/10/15; bagian lebih panjang dipecah). Admin bisa beralih ke mode "N per halaman saja".
@@ -16,17 +18,21 @@ Tiap langkah: perbarui `PRD.md` (naik ke v1.7, v1.8, … dengan changelog) + `do
 ## Urutan kerja
 
 ### 0. Gerbang + commit R9 + simpan rencana
+
 - Jalankan `pnpm lint && pnpm test && pnpm test:e2e`. Bila hijau: salin rencana ini ke `docs/PLAN-NEXT.md`, commit `feat: data responden, ekspor 8 sheet, seed demo, hapus data uji coba (R9)`. Bila merah: berhenti dan laporkan.
 
 ### 0b. Skill anti-slop
+
 - `git clone --depth 1 https://github.com/miqdadbadjuber/anti-slop` ke folder kosong di scratchpad (tanpa `npx`, tanpa plugin/MCP launcher, tanpa menjalankan skrip).
 - Baca semua `SKILL.md` + berkas markdown rujukannya, lalu salin **hanya berkas markdown** folder `skills/antislop*` (7 skill: `antislop`, `-ui`, `-copywriting`, `-human`, `-layoutmobile`, `-code`, `-pixel`) ke `d:\konsumen\.claude\skills\`. Helper Python di `-human`/`-pixel` tidak disalin (catat).
 - Tambah aturan di `AGENTS.md` §5 UI/UX: "Setiap tugas UI/UX wajib memuat skill `antislop` (+ `antislop-ui`, `antislop-layoutmobile`) sebelum menulis komponen." Arah desain = token tema yang ada (admin RetroWave, responden terang), dicatat agar tidak memicu label "draft without direction" (R-37).
 - DECISIONS: sumber, lisensi MIT, berkas yang tidak disalin dan alasannya.
 
 ### 1. R10 Pratinjau responden (FR-A-50…54)
+
 Sudah ada: kolom `is_preview` + indeks, `REAL_RESPONDENT` di semua query, registrasi pratinjau saat survei tutup (`respondent.service.js:29-48`), `req.preview` dibaca di `respondent.controller.js:5-8` dan `public.routes.js:14`, `purgeRespondents(db,{onlyPreview})` di `admin-respondent.repo.js:116`, validator `shared/src/validators/admin-preview.js`, menu `nav-items.js:26`, badge di `RespondentDetailPage.vue`.
 Yang dibuat:
+
 - **Middleware** `backend/src/middleware/preview.js`: `req.preview = true` hanya bila cookie `preview_mode` **dan** sesi admin valid (pakai `getAdminSession` seperti `middleware/require-admin.js`). Dipasang sebelum router publik/responden di `routes/index.js`.
 - `routes/preview.routes.js`: `POST /api/preview/stop` (cek Origin, hapus `preview_mode` + `rid` lewat `lib/cookies.js`), sengaja di luar `/api/admin`.
 - `routes/admin/preview.routes.js` + `controllers/admin/preview.controller.js` + `services/preview.service.js` + query daftar di `admin-respondent.repo.js`:
@@ -37,6 +43,7 @@ Yang dibuat:
 - Tes: `admin-guard.test.js` (401 tiga route baru), integrasi `preview.test.js` (cookie pratinjau saja tanpa sesi admin = tidak berlaku; daftar saat survei tutup; tidak muncul di daftar/ekspor/statistik/dupFlag; stop menghapus cookie; purge hanya pratinjau + audit), e2e `e2e/preview.spec.js` @360/@1280 (alur mulai → survei → belanja → selesai, pill tidak menutupi kontrol, keluar kembali ke `/admin/pratinjau`).
 
 ### 2. Data diri v2 + katalog sama untuk semua (migrasi `002_registration_v2_catalog_uniform.sql`)
+
 - **Skema**: `ALTER TABLE respondents DROP COLUMN gender`, `products DROP COLUMN gender_tag` (+ `idx_product_gender`), `order_items DROP COLUMN gender_tag`, `product_displays DROP COLUMN is_dominant`, `settings DROP COLUMN dominant_ratio, DROP COLUMN catalog_size`, `DROP TYPE gender, gender_tag`. Tambah `respondents.pendapatan TEXT NULL CHECK (…6 kode…)` dan `respondents.paylater TEXT NULL CHECK (…6 kode…)` (nullable agar data lama sah; wajib di validator). Snapshot JSONB lama yang memuat `genderTag` dibiarkan (data historis).
   - Penyimpangan dari AGENTS §4.8 (data gender lama hilang permanen) atas keputusan eksplisit pemilik; dicatat di DECISIONS. AGENTS §1 "Inti penelitian" diperbarui (tanpa 70:30).
 - **Konstanta** `shared/src/constants.js`: hapus `GENDER_VALUES`, `GENDER_TAG_VALUES`; tambah `INCOME_RANGE_VALUES/LABEL` (`LT_1JT`, `1_3JT`, `3_5JT`, `5_7JT`, `7_10JT`, `GTE_10JT`; label "< Rp1 juta" … "≥ Rp10 juta") dan `PAYLATER_VALUES/LABEL` (`AKTIF_SERING`, `SESEKALI`, `PERNAH_BERHENTI`, `BELUM_TERTARIK`, `BELUM_TIDAK_TERTARIK`, `TIDAK_TAHU`; label = teks A–F dari pemilik).
@@ -49,9 +56,11 @@ Yang dibuat:
 - **Tes**: tulis ulang `catalog.test.js` (semua produk aktif muncul tepat sekali, deterministik per seed, urutan sesuai setting), `shop-api.test.js` (hapus uji 7/3, 6/4), validator registrasi (kosong/nilai asing ditolak, 6 kode diterima), integrasi registrasi 400 tanpa pendapatan/paylater dan dengan `gender` (strict), ekspor kolom baru, CHECK constraint, draft v2, helper `tests/helpers/*` dan `e2e/helpers/respondent.js`. E2E: `registration.spec.js` (dropdown, error + fokus, draft pulih setelah refresh) dan `shopping.spec.js` (satu jalur, bukan pria/wanita) @360/@1280.
 
 ### 3. Siap jaringan kantor (migrasi `003_respondent_device.sql`)
+
 Tidak berubah dari rencana lama: cookie `sv_device` (16 byte CSPRNG, HttpOnly, 1 tahun, Zod hex 32), `respondents.device_hash` + indeks, `dupFlag` per perangkat (pratinjau dikecualikan), rate limit berlapis (per perangkat: registrasi 10/menit, resume 5/menit; per IP lewat env `RATE_LIMIT_*_PER_IP`: 300/60/5.000), `PG_POOL_MAX` + `connectionTimeoutMillis` di `db/pool.js`, `Cache-Control: public, max-age=31536000, immutable` untuk `/uploads`, `.env.example`. Tes sesuai rencana lama (30 registrasi 1 IP beda perangkat → 201; ke-11 perangkat sama → 429; dupFlag perangkat sama; cookie rusak diganti).
 
 ### 4. Instrumen: jenis soal, bagian, soal per halaman (migrasi `004_question_types_sections.sql`)
+
 - **Skema**: `questions` + `type TEXT NOT NULL DEFAULT 'LIKERT' CHECK (type IN ('LIKERT','CHOICE'))`, `section VARCHAR(100) NULL` (judul bagian, mis. "Bagian A — Persepsi Produk dan Harga"), `options JSONB NULL` (array 2–6 teks, A–F), `other_option SMALLINT NULL` (nomor opsi "lain", 1–6). `answers` + `other_text VARCHAR(200) NULL`. `settings` + `pagination_mode TEXT DEFAULT 'SECTION' CHECK IN ('SECTION','FIXED')`, `questions_per_page SMALLINT DEFAULT 10 CHECK IN (5,10,15)`.
   - Nilai jawaban tetap integer 1–6 (CHECK lama tetap berlaku): Likert = skala, pilihan ganda = nomor opsi (A=1 … F=6). Maks 6 opsi; lebih dari itu butuh migrasi baru (catat).
 - **Validator** `shared/src/validators/question.js`, `survey.js` (`{ value, otherText? }` strict), `question-import.js` (kolom baru `jenis` likert/pilihan, `bagian`, `opsi_a`…`opsi_f`, `opsi_lain` huruf), `admin-settings.js`.
@@ -66,14 +75,18 @@ Tidak berubah dari rencana lama: cookie `sv_device` (16 byte CSPRNG, HttpOnly, 1
 - **Tes**: unit `buildPages`/`firstEmptyOnPage`, validator soal/jawaban/impor/settings; integrasi autosave per jenis (nilai di luar opsi 422, otherText pada opsi bukan-lain ditolak), submit pilihan-lain tanpa teks → `INCOMPLETE_SURVEY`, versi soal saat opsi berubah, acak dalam bagian, ekspor kolom huruf + `_Lain`; e2e @360/@1280: Lanjut terhalang soal kosong, refresh kembali ke halaman benar, pilih F + isi teks, submit akhir.
 
 ### 5. Gambar soal opsional (migrasi `005_question_image.sql`)
+
 Seperti rencana lama: `questions.image_path` ikut disalin ke versi baru, pipeline upload foto produk (magic bytes, 2 MB, jpg/png/webp, nama acak, sharp), upload/hapus di form soal + upload massal by kode soal (pola `ProductPhotoBulkPage.vue`), kolom `Gambar` di `Kamus_Soal`, tampil di `QuestionCard.vue` (`loading="lazy"`, rasio terkunci, `alt`), pas di 360 px.
 
 ### 6. R11 (paling akhir)
+
 Seperti rencana lama: uji beban `pnpm loadtest` (autocannon, 500 bersamaan dari satu IP, p95 < 500 ms, 0 5xx), `docs/DEPLOY.md` (satu instance Node, Nginx + `TRUST_PROXY=1`, PG 16+, backup, env, buka/tutup survei), hardening R11 dari PLAN-REBUILD.
 
 ## Catatan terbuka (tidak dikerjakan, dicatat di PLAN-NEXT)
+
 - PDF menyebut responden tanpa pengalaman live shopping perlu disaring/alur khusus. Belum diminta; tunggu keputusan pemilik.
 - Produk dummy seed masih fashion/parfum; ganti ke komponen motor bila pemilik mengirim daftar produk (lewat impor Excel).
 
 ## Verifikasi
+
 Tiap langkah: `pnpm db:migrate` (dev + test), `pnpm lint && pnpm test && pnpm test:e2e` hijau. Cek manual `pnpm dev`: pratinjau dari `/admin/pratinjau` sampai struk; form data diri 360 px dengan dua dropdown; katalog sama untuk dua responden; survei 60 soal per bagian (Bagian C terpecah 8+7 pada N=10), pilih F + teks; unduh ekspor dan periksa `Data_Responden` (Pendapatan, PayLater) serta `Jawaban_Survei` (huruf + `_Lain`).

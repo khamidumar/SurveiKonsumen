@@ -17,6 +17,7 @@ describe('Responden admin', () => {
     await q("UPDATE respondents SET nama = 'Budi', usia = 30 WHERE id = $1", [b.id]);
     await q("UPDATE respondents SET nama = 'Andi', usia = 20 WHERE id = $1", [c.id]);
     await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
+    await q("UPDATE respondents SET gender = 'PEREMPUAN' WHERE id = $1", [a.id]);
     const get = (query) =>
       api().get(`/api/admin/respondents?${query}`).set('Cookie', ctx.admin.cookie);
 
@@ -26,7 +27,13 @@ describe('Responden admin', () => {
     expect(all.body.items[0]).toMatchObject({ idResponden: expect.stringMatching(/^R-\d{5}$/) });
 
     expect((await get('status=COMPLETED')).body.items).toHaveLength(2);
-    expect((await get('gender=PEREMPUAN')).status).toBe(400); // filter gender sudah dihapus
+    expect((await get('gender=PEREMPUAN')).body.items.map((r) => r.id)).toEqual([a.id]);
+    expect((await get('gender=LAKI_LAKI')).body.items.map((r) => r.id).sort()).toEqual(
+      [b.id, c.id].sort(),
+    );
+    expect((await get('gender=PEREMPUAN&status=COMPLETED')).body.items).toHaveLength(0);
+    expect((await get('gender=')).body.items).toHaveLength(3); // kosong = semua
+    expect((await get('gender=LAINNYA')).status).toBe(400);
     expect((await get('q=100%25')).body.items.map((r) => r.id)).toEqual([a.id]);
     expect((await get('q=%25')).body.items.map((r) => r.id)).toEqual([a.id]); // % literal
     expect(
@@ -66,13 +73,13 @@ describe('Responden admin', () => {
       nama: 'Detail Uji',
       status: 'COMPLETED',
       tanggalLahir: '2000-01-01',
+      gender: 'LAKI_LAKI',
       pendapatan: '3_5JT',
       paylater: 'SESEKALI',
     });
     expect(body.respondent.durations).toHaveProperty('totalMinutes');
     expect(body.answers.map((a) => a.value)).toEqual([1, 2]);
     expect(body.catalog).toHaveLength(14);
-    expect(body.respondent).not.toHaveProperty('gender');
     expect(body.catalog.find((p) => p.productId === s.products[0].id)).toMatchObject({
       dilihatDetail: true,
       dibeli: true,

@@ -18,21 +18,43 @@ beforeEach(async () => {
 
 describe('POST /api/respondents (registrasi)', () => {
   it('menolak field kosong/tidak valid (400 VALIDATION_ERROR + fieldErrors)', async () => {
-    const res = await register({ nama: '', tanggalLahir: '', pendapatan: '', paylater: '' });
+    const res = await register({
+      nama: '',
+      tanggalLahir: '',
+      gender: '',
+      pendapatan: '',
+      paylater: '',
+    });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(res.body.error.message).toBe('Nama minimal 2 karakter.');
     expect(Object.keys(res.body.error.details)).toEqual(
-      expect.arrayContaining(['nama', 'tanggalLahir', 'pendapatan', 'paylater']),
+      expect.arrayContaining(['nama', 'tanggalLahir', 'gender', 'pendapatan', 'paylater']),
     );
   });
 
-  it('menolak field tambahan (skema strict), termasuk gender lama', async () => {
+  it('menolak field tambahan (skema strict)', async () => {
     const res = await register({ ...VALID_PERSON, saldoAwal: 999 });
     expect(res.status).toBe(400);
-    const legacy = await register({ ...VALID_PERSON, gender: 'LAKI_LAKI' });
-    expect(legacy.status).toBe(400);
-    expect(legacy.body.error.code).toBe('VALIDATION_ERROR');
+    const extra = await register({ ...VALID_PERSON, agama: 'X' });
+    expect(extra.status).toBe(400);
+    expect(extra.body.error.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('gender wajib dan harus kode yang dikenal; tidak ada baris tersimpan bila ditolak', async () => {
+    const cases = [
+      { ...VALID_PERSON, gender: undefined },
+      { ...VALID_PERSON, gender: '' },
+      { ...VALID_PERSON, gender: 'LAINNYA' },
+      { ...VALID_PERSON, gender: 'laki_laki' },
+    ];
+    for (const body of cases) {
+      const res = await register(body);
+      expect(res.status, String(body.gender)).toBe(400);
+      expect(res.body.error.details.gender).toContain('Pilih jenis kelamin.');
+    }
+    const { rows } = await q('SELECT count(*)::int AS n FROM respondents');
+    expect(rows[0].n).toBe(0);
   });
 
   it('pendapatan dan paylater wajib dan harus kode yang dikenal', async () => {
@@ -53,14 +75,22 @@ describe('POST /api/respondents (registrasi)', () => {
     expect(rows[0].n).toBe(0);
   });
 
-  it('menyimpan pendapatan dan paylater, tidak mengembalikannya di respons', async () => {
-    const { body } = await registerRespondent({ pendapatan: 'GTE_10JT', paylater: 'TIDAK_TAHU' });
+  it('menyimpan gender, pendapatan, dan paylater, tidak mengembalikannya di respons', async () => {
+    const { body } = await registerRespondent({
+      gender: 'PEREMPUAN',
+      pendapatan: 'GTE_10JT',
+      paylater: 'TIDAK_TAHU',
+    });
     expect(body.respondent).not.toHaveProperty('pendapatan');
     expect(body.respondent).not.toHaveProperty('gender');
-    const { rows } = await q('SELECT pendapatan, paylater FROM respondents WHERE id = $1', [
+    const { rows } = await q('SELECT gender, pendapatan, paylater FROM respondents WHERE id = $1', [
       body.respondent.id,
     ]);
-    expect(rows[0]).toEqual({ pendapatan: 'GTE_10JT', paylater: 'TIDAK_TAHU' });
+    expect(rows[0]).toEqual({
+      gender: 'PEREMPUAN',
+      pendapatan: 'GTE_10JT',
+      paylater: 'TIDAK_TAHU',
+    });
   });
 
   it('JSON rusak -> 400 INVALID_BODY', async () => {

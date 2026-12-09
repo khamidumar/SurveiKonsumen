@@ -3,7 +3,7 @@ import { camelRow } from '../db/rows.js';
 /** Satu-satunya klausa "hanya responden penelitian asli" (pratinjau dikecualikan). */
 export const REAL_RESPONDENT = 'is_preview = false';
 
-export const RESPONDENT_COLUMNS = `id, seq, token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan,
+export const RESPONDENT_COLUMNS = `id, seq, token_hash, resume_code, nama, tanggal_lahir, usia, gender, pendapatan,
   paylater, status, seed, saldo_awal, question_order, attention_passed, ip_hash, ua_hash, dup_flag, is_preview,
   started_at, survey_started_at, survey_done_at, shopping_start_at, finished_at, last_active_at`;
 
@@ -69,8 +69,8 @@ export async function insertRegistered(db, r) {
   const { rows } = await db.query(
     `INSERT INTO respondents (nama, tanggal_lahir, usia, pendapatan, paylater, status, seed,
                               saldo_awal, resume_code, token_hash, ip_hash, ua_hash, dup_flag,
-                              is_preview, device_hash)
-     VALUES ($1, $2, $3, $4, $13, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11, $14)
+                              is_preview, device_hash, gender)
+     VALUES ($1, $2, $3, $4, $13, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11, $14, $15)
      RETURNING id, nama, usia, status, resume_code`,
     [
       r.nama,
@@ -87,6 +87,7 @@ export async function insertRegistered(db, r) {
       r.seed,
       r.paylater,
       r.deviceHash,
+      r.gender,
     ],
   );
   return camelRow(rows[0]);

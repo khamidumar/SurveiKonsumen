@@ -614,3 +614,29 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   5. Teks: "Simpan dan lanjut", "Data tersimpan", "Halaman berikutnya", "Selesaikan pembelian", judul survei "Halo, {nama depan}", struk "Terima kasih, {nama depan}". Tes e2e disesuaikan.
 - **Alasan:** Mengikuti mock yang disetujui pemilik; perubahan hanya tampilan. Data, aturan bisnis, dan endpoint tidak berubah (saldo, harga, dan katalog tetap dari server).
 - **Dampak/Alternatif yang ditolak:** Bilah saldo yang menyusut saat digulir tidak dikerjakan (tinggi mengikuti mock). Dropdown PayLater tetap `<select>` bawaan (tidak diubah jadi daftar radio) agar alur data diri yang sudah teruji tidak berubah.
+
+## 2026-12-09 — Jenis kelamin responden kembali dikumpulkan (PRD v1.18)
+
+- **Konteks:** Pemilik mendapat arahan baru: tampilan responden harus kembali memuat jenis kelamin untuk kebutuhan data penelitian. Keputusan 2026-12-08 (PRD v1.7) sebelumnya menghapus gender dari skema. Pemilik menjawab tiga pilihan: opsi Laki-laki / Perempuan, kolom ekspor setelah Usia, dan tampil di detail responden, filter, serta grafik dashboard.
+- **Keputusan:**
+  1. Migrasi `008_respondent_gender.sql`: `respondents.gender TEXT` + CHECK (`LAKI_LAKI`, `PEREMPUAN`), **nullable**. Mengikuti pola `paylater`/`pendapatan` (migrasi 002): baris lama tetap sah, kewajiban diisi ditegakkan validator Zod strict. Migrasi lama tidak diedit.
+  2. **Data gender sebelum v1.7 tidak dipulihkan** (hilang permanen sejak migrasi 002, lihat entri 2026-12-08). Responden yang mendaftar sebelum v1.18 berisi NULL; ekspor menulis sel kosong, dashboard menampilkannya sebagai "Tidak diisi".
+  3. Yang kembali hanya jenis kelamin **responden**. `products.gender_tag`, produk dominan, dan kuota katalog tidak kembali: katalog tetap seragam (v1.7).
+  4. Form: `<select>` native "Jenis kelamin" tepat setelah tanggal lahir, memakai `RegistrationSelect` yang sama dengan pendapatan dan PayLater (label terlihat, tinggi ≥ 44 px). Dua opsi sebenarnya bisa berupa radio, tetapi satu komponen yang sama menjaga tampilan, aksesibilitas, dan tes e2e seragam. Kunci draft `localStorage` tetap `v2`: draft lama tanpa gender terbaca dengan gender kosong.
+  5. Ekspor `Data_Responden`: kolom `Jenis_Kelamin` disisipkan tepat setelah `Usia` sesuai permintaan pemilik, sehingga kolom sesudahnya bergeser satu. Skrip analisis yang membaca kolom berdasarkan posisi (bukan nama header) perlu disesuaikan.
+  6. Privasi: `gender` disamarkan di log (`*.gender`), tidak dikembalikan di respons registrasi (FR-R-07).
+  7. Admin: filter `gender` pada daftar responden (daftar putih Zod enum, parameter SQL), baris "Jenis kelamin" di detail, dan `byGender` pada `GET /api/admin/stats/shopping` (`spendBy` dengan kolom dari daftar putih).
+- **Alasan:** Kebutuhan analisis penelitian (arahan pemilik). Pola yang sama dengan field profil lain menjaga perubahan kecil dan teruji.
+- **Dampak/Alternatif yang ditolak:** Opsi ketiga "Tidak ingin menyebut" (ditolak pemilik, hanya dua nilai). Kolom ekspor di akhir sheet agar posisi kolom lama tidak bergeser (ditolak pemilik, memilih setelah Usia). Mengembalikan enum PostgreSQL `gender` seperti `001_init.sql` (TEXT + CHECK lebih mudah diubah lewat migrasi berikutnya, konsisten dengan `paylater`).
+
+## 2026-12-09 — Profil kecenderungan belanja dari 60 soal (PRD v1.19)
+
+- **Konteks:** Pemilik ingin jawaban 60 soal menjadi keluaran bermakna (tipe pembeli per responden dan diagram persen per jenis kelamin, pendapatan, usia di dashboard), berpondasi 20 jurnal di `docs/SURVEI PERILAKU KONSUMEN`. Jurnal memberi struktur konstruk dan ambang mutu, bukan rumus skor baku. Pemilik menyetujui: aturan disusun pengembang, kelompok usia <20/20-24/25-29/30-39/40+, tahap pertama detail responden + dashboard (ekspor Excel ditunda).
+- **Keputusan:**
+  1. Skor dihitung **saat dibaca** dari jawaban mentah (fungsi murni di `shared/src/profile/`), tanpa migrasi atau kolom baru. Konfigurasi berversi (`PROFILE_CONFIG_VERSION`).
+  2. Skor variabel = rata-rata 2 butir Likert diskalakan 0-100; enam kecenderungan = rata-rata variabel penyusun; tingkat memakai sepertiga skala; tipe utama = skor tertinggi, "Campuran" bila selisih < 5 poin. Pilihan ganda gaya keputusan (10 soal) hanya penanda konsistensi, 10 soal lain ditampilkan sebagai prioritas.
+  3. **Tidak ada balik skor**: tidak ada butir berarah terbalik pada instrumen. `questions.is_reverse_coded` tetap dihormati bila admin menandainya; data mentah tidak pernah diubah (AGENTS §4.9).
+  4. Dashboard mengecualikan respons bermasalah (duplikat, gagal cek perhatian, terlalu cepat) secara default; mutu skala (Cronbach α) tampil mulai 30 responden dengan ambang 0,7.
+  5. Seed demo memberi tiap responden demo "persona" kecenderungan bergilir agar tipe pembeli bervariasi.
+- **Alasan:** Tanpa migrasi, tidak ada data historis yang perlu dimigrasi dan aturan bisa direvisi lalu berlaku untuk seluruh data lama. Fungsi murni mudah diuji.
+- **Dampak/Alternatif yang ditolak:** **Bobot, ambang tingkat, selisih 5 poin, pemetaan variabel ke kecenderungan, dan tabel pilihan ke tag adalah interpretasi pengembang, bukan temuan jurnal; peneliti perlu meninjau `docs/instrumen/pemetaan-konstruk.md`.** Dengan hanya 2 butir skala per variabel, reliabilitas rendah wajar (karena itu ada panel mutu skala). Skor mencerminkan sikap yang dilaporkan sendiri pada skenario, bukan perilaku. Ditolak: menyimpan skor di tabel (menyulitkan revisi aturan), pustaka grafik baru (AGENTS §9), kolom ekspor baru sekarang.

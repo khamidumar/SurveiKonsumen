@@ -26,8 +26,16 @@ const setDuration = (id, seconds) =>
  */
 async function seedMix() {
   await q("UPDATE products SET ongkir = 5000 WHERE kode = 'SHPPC1'");
-  const slow = await completedShopper({ pendapatan: '3_5JT', paylater: 'SESEKALI' });
-  const fast = await completedShopper({ pendapatan: 'LT_1JT', paylater: 'TIDAK_TAHU' });
+  const slow = await completedShopper({
+    gender: 'LAKI_LAKI',
+    pendapatan: '3_5JT',
+    paylater: 'SESEKALI',
+  });
+  const fast = await completedShopper({
+    gender: 'PEREMPUAN',
+    pendapatan: 'LT_1JT',
+    paylater: 'TIDAK_TAHU',
+  });
   await setDuration(slow.id, 600);
   await setDuration(fast.id, 60);
   const surveying = await insertRespondent({ status: 'SURVEYING', attention_passed: false });
@@ -102,6 +110,7 @@ describe('GET /api/admin/stats/shopping', () => {
       byKriteria: [],
       topProducts: [],
       shipping: { free: { displayed: 0, purchased: 0 }, paid: { displayed: 0, purchased: 0 } },
+      byGender: [],
       byPendapatan: [],
     });
   });
@@ -130,6 +139,12 @@ describe('GET /api/admin/stats/shopping', () => {
     expect(paid.displayed).toBe(3);
     expect(free.purchased + paid.purchased).toBe(2);
 
+    expect(body.byGender.map((r) => r.key)).toEqual(['LAKI_LAKI', 'PEREMPUAN']);
+    expect(body.byGender[1]).toMatchObject({
+      label: 'Perempuan',
+      orders: 1,
+      avgTotalBelanja: fast.saldoAwal,
+    });
     expect(body.byPendapatan.map((r) => r.key)).toEqual(['LT_1JT', '3_5JT']);
     expect(body.byPendapatan[0]).toMatchObject({
       label: '< Rp1 juta',

@@ -35,7 +35,7 @@ export async function listAnsweredQuestionCodes(db) {
 
 export async function listRespondentBatch(db, scope, afterSeq, limit) {
   const { rows } = await db.query(
-    `SELECT r.id, r.seq, r.nama, r.tanggal_lahir, r.usia, r.pendapatan, r.paylater, r.status,
+    `SELECT r.id, r.seq, r.nama, r.tanggal_lahir, r.usia, r.gender, r.pendapatan, r.paylater, r.status,
             r.started_at,
             r.survey_started_at, r.survey_done_at, r.shopping_start_at, r.finished_at,
             r.attention_passed, r.dup_flag

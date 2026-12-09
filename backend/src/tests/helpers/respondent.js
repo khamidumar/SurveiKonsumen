@@ -45,6 +45,7 @@ export function ridCookie(res) {
 export const VALID_PERSON = {
   nama: 'Budi Santoso',
   tanggalLahir: '1995-06-15',
+  gender: 'LAKI_LAKI',
   pendapatan: '3_5JT',
   paylater: 'SESEKALI',
 };

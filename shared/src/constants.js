@@ -4,6 +4,13 @@ export const MAX_AGE = 100;
 
 export const SERVER_TIMEZONE = 'Asia/Jakarta';
 
+/** Jenis kelamin responden (PRD v1.18). Kode stabil disimpan di DB dan diekspor. */
+export const GENDER_LABEL = {
+  LAKI_LAKI: 'Laki-laki',
+  PEREMPUAN: 'Perempuan',
+};
+export const GENDER_VALUES = Object.keys(GENDER_LABEL);
+
 /** Pendapatan / uang saku per bulan (PRD §5.2). Kode stabil disimpan di DB dan diekspor. */
 export const INCOME_RANGE_LABEL = {
   LT_1JT: '< Rp1 juta',
@@ -35,6 +42,7 @@ export const PREVIEW_STAGES = ['START', 'SURVEY', 'SHOP'];
 export const PREVIEW_PROFILE = Object.freeze({
   nama: 'Pratinjau Admin',
   tanggalLahir: '2000-01-01',
+  gender: 'LAKI_LAKI',
   pendapatan: 'LT_1JT',
   paylater: 'AKTIF_SERING',
 });

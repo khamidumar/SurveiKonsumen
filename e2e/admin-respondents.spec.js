@@ -37,9 +37,14 @@ const countRespondents = () =>
 test.describe('Admin: data responden, ekspor, zona bahaya', () => {
   test.beforeAll(async ({ browser }) => {
     await withTestDb((db) => db.query('UPDATE settings SET survey_open = true WHERE id = 1'));
-    const a = await registerViaApi(browser, { nama: 'Ayu Adminuji', pendapatan: 'LT_1JT' });
+    const a = await registerViaApi(browser, {
+      nama: 'Ayu Adminuji',
+      gender: 'PEREMPUAN',
+      pendapatan: 'LT_1JT',
+    });
     const b = await registerViaApi(browser, {
       nama: 'Bima Adminuji',
+      gender: 'LAKI_LAKI',
       pendapatan: '7_10JT',
       paylater: 'BELUM_TERTARIK',
     });

@@ -6,6 +6,7 @@ import { getStats } from '@/api/admin/settings.js';
 import DailyChart from '@/components/admin/dashboard/DailyChart.vue';
 import ExportPanel from '@/components/admin/dashboard/ExportPanel.vue';
 import FunnelPanel from '@/components/admin/dashboard/FunnelPanel.vue';
+import ProfilePanel from '@/components/admin/dashboard/ProfilePanel.vue';
 import QualityPanel from '@/components/admin/dashboard/QualityPanel.vue';
 import ShoppingPanel from '@/components/admin/dashboard/ShoppingPanel.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
@@ -110,6 +111,8 @@ const facts = computed(() => [
     </div>
 
     <QualityPanel :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
+
+    <ProfilePanel />
 
     <ShoppingPanel />
 

@@ -20,6 +20,7 @@ export function durationLabel(minutes) {
 export const emptyRespondentFilters = () => ({
   q: '',
   status: '',
+  gender: '',
   dateFrom: '',
   dateTo: '',
   sort: 'startedAt',
@@ -29,7 +30,7 @@ export const emptyRespondentFilters = () => ({
 /** Parameter query API: hanya filter yang terisi. */
 export function respondentQuery(filters, page, pageSize = 20) {
   const params = { sort: filters.sort, order: filters.order, page, pageSize };
-  for (const key of ['status', 'dateFrom', 'dateTo']) {
+  for (const key of ['status', 'gender', 'dateFrom', 'dateTo']) {
     if (filters[key]) params[key] = filters[key];
   }
   if (filters.q.trim()) params.q = filters.q.trim();

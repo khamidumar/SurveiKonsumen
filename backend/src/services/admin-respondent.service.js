@@ -9,6 +9,7 @@ import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.j
 import * as repo from '../repositories/admin-respondent.repo.js';
 import { verifyAdminPassword } from './admin-auth.service.js';
 import { createAuditLog } from './audit.service.js';
+import { buildRespondentProfile } from './profile.service.js';
 
 /** Daftar responden asli (tanpa pratinjau) dengan filter, sortir, dan pagination server. */
 export async function listRespondents(filter) {
@@ -132,6 +133,10 @@ export async function getRespondentDetail(id) {
       otherText: a.otherText,
       answeredAt: a.answeredAt,
     })),
+    profile: buildRespondentProfile(
+      answers.map((a) => ({ code: a.code, value: a.value, reversed: a.isReverseCoded })),
+      order?.kriteriaDominan ?? null,
+    ),
     catalog: catalogView(displays, events, order),
     cart: cartView(cart, snapshots),
     order,

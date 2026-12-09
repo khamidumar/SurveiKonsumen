@@ -1,4 +1,6 @@
 import {
+  GENDER_LABEL,
+  GENDER_VALUES,
   INCOME_RANGE_LABEL,
   INCOME_RANGE_VALUES,
   PAYLATER_LABEL,
@@ -82,21 +84,24 @@ function presentShipping(rows) {
 
 export async function getShoppingStats() {
   const db = getPool();
-  const [averages, kriteria, kategori, top, shipping, pendapatan, paylater] = await Promise.all([
-    dashboard.orderAverages(db),
-    dashboard.itemsBy(db, 'kriteria'),
-    dashboard.itemsBy(db, 'kategori'),
-    dashboard.topProducts(db, 5),
-    dashboard.shippingConversion(db),
-    dashboard.spendBy(db, 'pendapatan'),
-    dashboard.spendBy(db, 'paylater'),
-  ]);
+  const [averages, kriteria, kategori, top, shipping, gender, pendapatan, paylater] =
+    await Promise.all([
+      dashboard.orderAverages(db),
+      dashboard.itemsBy(db, 'kriteria'),
+      dashboard.itemsBy(db, 'kategori'),
+      dashboard.topProducts(db, 5),
+      dashboard.shippingConversion(db),
+      dashboard.spendBy(db, 'gender'),
+      dashboard.spendBy(db, 'pendapatan'),
+      dashboard.spendBy(db, 'paylater'),
+    ]);
   return {
     ...averages,
     byKriteria: kriteria.map((r) => ({ ...r, label: PRODUCT_CRITERIA_LABEL[r.key] ?? r.key })),
     byKategori: kategori.map((r) => ({ ...r, label: r.key })),
     topProducts: top,
     shipping: presentShipping(shipping),
+    byGender: byProfile(gender, GENDER_VALUES, GENDER_LABEL),
     byPendapatan: byProfile(pendapatan, INCOME_RANGE_VALUES, INCOME_RANGE_LABEL),
     byPaylater: byProfile(paylater, PAYLATER_VALUES, PAYLATER_LABEL),
   };

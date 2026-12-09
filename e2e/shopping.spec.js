@@ -74,12 +74,17 @@ test.describe('Simulasi belanja E2E', () => {
     {
       vp: VIEWPORTS[0],
       nama: 'Uji Belanja Ponsel',
-      profile: { pendapatan: '< Rp1 juta', paylater: 'Ya, dan masih sering menggunakannya.' },
+      profile: {
+        gender: 'Perempuan',
+        pendapatan: '< Rp1 juta',
+        paylater: 'Ya, dan masih sering menggunakannya.',
+      },
     },
     {
       vp: VIEWPORTS[1],
       nama: 'Uji Belanja Desktop',
       profile: {
+        gender: 'Laki-laki',
         pendapatan: '≥ Rp10 juta',
         paylater: 'Belum pernah dan tidak tertarik menggunakannya.',
       },

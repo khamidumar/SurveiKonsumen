@@ -1,7 +1,7 @@
 # AGENTS.md — Panduan Kerja AI Agent
 
 Dokumen ini dibaca otomatis oleh AI coding agent (OpenCode, Codex, dan sejenisnya) di setiap sesi.
-Sumber kebenaran produk adalah **`PRD.md` (v1.17)**. Dokumen ini hanya mengatur **cara bekerja**.
+Sumber kebenaran produk adalah **`PRD.md` (v1.18)**. Dokumen ini hanya mengatur **cara bekerja**.
 
 > **Prioritas aturan:** instruksi eksplisit dari pemilik repo di sesi berjalan > `AGENTS.md` > `PRD.md` > kebiasaan umum.
 > Jika `AGENTS.md` dan `PRD.md` bertentangan soal perilaku produk, **`PRD.md` menang**. Soal cara kerja, **`AGENTS.md` menang**.
@@ -14,7 +14,7 @@ Web app survei konsumen untuk penelitian perilaku belanja marketplace.
 
 **Alur responden (tanpa login):** data diri (nama, tanggal lahir, pendapatan, PayLater) → survei Likert 1–6 → simulasi belanja dengan saldo dummy → struk.
 **Alur admin (`/admin`):** pengaturan, CRUD soal, CRUD produk + impor Excel, daftar responden, ekspor Excel 8 sheet.
-**Inti penelitian:** semua responden melihat katalog yang sama (semua produk aktif) dengan urutan acak ber-seed per responden; setiap produk punya `kriteria` serta `grup` untuk dianalisis. Data diri: nama, tanggal lahir, rentang pendapatan, pengalaman PayLater (gender dihapus sejak PRD v1.7).
+**Inti penelitian:** semua responden melihat katalog yang sama (semua produk aktif) dengan urutan acak ber-seed per responden; setiap produk punya `kriteria` serta `grup` untuk dianalisis. Data diri: nama, tanggal lahir, jenis kelamin, rentang pendapatan, pengalaman PayLater (gender dihapus di PRD v1.7, jenis kelamin responden kembali di PRD v1.18).
 
 **Stack final (jangan diganti tanpa alasan tertulis):**
 JavaScript (ES Modules, Node 22+, tanpa TypeScript) · pnpm workspace (`backend/`, `frontend/`, `shared/`) · Express 5 · PostgreSQL 16+ lewat `pg` tanpa ORM · Vue 3 + Vite · Vue Router 4 · Pinia · TanStack Vue Query · Tailwind 3.4 · shadcn-vue (Reka UI, mode JS) · vue-sonner · @lucide/vue · Zod · exceljs · Vitest + Supertest · Playwright.

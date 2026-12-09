@@ -5,6 +5,7 @@ import { withTestDb } from './helpers/db.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
+  GENDER_FIELD_LABEL,
   INCOME_LABEL,
   PAYLATER_LABEL_TEXT,
   registerViaApi,
@@ -40,22 +41,26 @@ test.describe('Registrasi & sesi responden', () => {
       const submit = page.getByRole('button', { name: /Simpan dan lanjut/ });
       await expect(submit).toBeDisabled();
 
-      // Tidak ada lagi pilihan gender; dua dropdown dimulai dari placeholder kosong.
-      await expect(page.getByLabel('Laki-laki')).toHaveCount(0);
+      // Tiga dropdown (jenis kelamin, pendapatan, PayLater) dimulai dari placeholder kosong.
+      const gender = page.getByLabel(GENDER_FIELD_LABEL);
+      await expect(gender).toHaveValue('');
+      await expect(gender.locator('option:not([disabled])')).toHaveCount(2);
       const income = page.getByLabel(INCOME_LABEL);
       const paylater = page.getByLabel(PAYLATER_LABEL_TEXT);
       await expect(income).toHaveValue('');
       await expect(paylater).toHaveValue('');
       await expect(paylater.locator('option:not([disabled])')).toHaveCount(6);
 
-      // Draft (nama + kedua dropdown) tersimpan dan kembali setelah refresh.
+      // Draft (nama + ketiga dropdown) tersimpan dan kembali setelah refresh.
       const nama = `Uji Daftar ${vp.width === 360 ? 'Ponsel' : 'Desktop'}`;
       await page.getByLabel('Nama lengkap').fill(nama);
+      await gender.selectOption({ label: 'Perempuan' });
       await income.selectOption({ label: '< Rp1 juta' });
       await paylater.selectOption({ label: 'Belum mengetahui atau memahami layanan PayLater.' });
       await assertNoHorizontalScroll(page, vp.width);
       await page.reload();
       await expect(page.getByLabel('Nama lengkap')).toHaveValue(nama);
+      await expect(gender).toHaveValue('PEREMPUAN');
       await expect(income).toHaveValue('LT_1JT');
       await expect(paylater).toHaveValue('TIDAK_TAHU');
       await expect(submit).toBeDisabled(); // tanggal lahir masih kosong
@@ -86,12 +91,16 @@ test.describe('Registrasi & sesi responden', () => {
       await expect(page.getByText('Data tersimpan')).toBeVisible();
       const stored = await withTestDb(async (db) => {
         const { rows } = await db.query(
-          'SELECT pendapatan, paylater FROM respondents WHERE nama = $1',
+          'SELECT gender, pendapatan, paylater FROM respondents WHERE nama = $1',
           [nama],
         );
         return rows[0];
       });
-      expect(stored).toEqual({ pendapatan: '1_3JT', paylater: 'TIDAK_TAHU' });
+      expect(stored).toEqual({
+        gender: 'PEREMPUAN',
+        pendapatan: '1_3JT',
+        paylater: 'TIDAK_TAHU',
+      });
       const code = (await page.locator('p.font-mono').textContent()).trim();
       expect(code).toMatch(CODE);
 

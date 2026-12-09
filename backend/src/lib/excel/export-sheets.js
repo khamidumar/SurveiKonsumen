@@ -1,5 +1,6 @@
 import {
   CHOICE_LETTERS,
+  GENDER_LABEL,
   INCOME_RANGE_LABEL,
   PAYLATER_LABEL,
   QUESTION_TYPE_LABEL,
@@ -16,6 +17,7 @@ export const SHEET_HEADERS = {
     'Nama',
     'Tanggal_Lahir',
     'Usia',
+    'Jenis_Kelamin',
     'Pendapatan_Per_Bulan',
     'PayLater',
     'Status',
@@ -135,6 +137,7 @@ export function dataRespondenRow(r) {
     textCell(r.nama),
     textCell(r.tanggalLahir),
     numberCell(r.usia),
+    textCell(GENDER_LABEL[r.gender] ?? null),
     textCell(INCOME_RANGE_LABEL[r.pendapatan] ?? null),
     textCell(PAYLATER_LABEL[r.paylater] ?? null),
     r.status,

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { calculateAge, isAllowedAge } from '../age.js';
-import { INCOME_RANGE_VALUES, PAYLATER_VALUES } from '../constants.js';
+import { GENDER_VALUES, INCOME_RANGE_VALUES, PAYLATER_VALUES } from '../constants.js';
 
 export const registrationSchema = z.strictObject({
   nama: z
@@ -30,6 +30,7 @@ export const registrationSchema = z.strictObject({
         ctx.addIssue({ code: 'custom', message: 'Usia tidak memenuhi syarat (10–100 tahun).' });
       }
     }),
+  gender: z.enum(GENDER_VALUES, { message: 'Pilih jenis kelamin.' }),
   pendapatan: z.enum(INCOME_RANGE_VALUES, { message: 'Pilih rentang pendapatan.' }),
   paylater: z.enum(PAYLATER_VALUES, { message: 'Pilih salah satu jawaban PayLater.' }),
 });

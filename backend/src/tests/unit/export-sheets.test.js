@@ -20,6 +20,7 @@ const respondent = {
   nama: '@Budi',
   tanggalLahir: '1999-05-01',
   usia: 27,
+  gender: 'PEREMPUAN',
   pendapatan: 'LT_1JT',
   paylater: 'TIDAK_TAHU',
   status: 'COMPLETED',
@@ -39,6 +40,7 @@ describe('baris ekspor', () => {
       "'@Budi",
       '1999-05-01',
       27,
+      'Perempuan',
       '< Rp1 juta',
       'Belum mengetahui atau memahami layanan PayLater.',
       'COMPLETED',
@@ -51,6 +53,14 @@ describe('baris ekspor', () => {
       'Tidak',
       'Ya',
     ]);
+  });
+
+  it('Data_Responden: gender kosong (responden sebelum v1.18) = sel kosong, kolom tetap setelah Usia', () => {
+    const row = dataRespondenRow({ ...respondent, gender: null });
+    expect(row[3]).toBe(27);
+    expect(row[4]).toBeNull();
+    expect(row).toHaveLength(SHEET_HEADERS.Data_Responden.length);
+    expect(SHEET_HEADERS.Data_Responden.slice(3, 5)).toEqual(['Usia', 'Jenis_Kelamin']);
   });
 
   it('Jawaban_Survei: nilai mentah per kode, kosong bila tidak dijawab', () => {

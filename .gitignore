@@ -21,6 +21,8 @@ backend/uploads/*
 coverage
 playwright-report
 test-results
+# screenshot & log dari Playwright MCP (pengecekan tampilan oleh agen)
+.playwright-mcp/
 
 # logs & OS
 *.log
@@ -34,3 +36,6 @@ Thumbs.db
 
 # agent lokal (skill, pengaturan Claude)
 .claude/
+
+# folder foto produk mentah untuk impor (tidak ikut repo)
+/produk/

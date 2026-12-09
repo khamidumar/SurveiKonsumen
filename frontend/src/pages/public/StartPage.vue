@@ -1,6 +1,11 @@
 <script setup>
 import { Check, Copy, Loader2 } from '@lucide/vue';
-import { INCOME_RANGE_LABEL, PAYLATER_LABEL, PAYLATER_QUESTION } from '@survei/shared/constants.js';
+import {
+  GENDER_LABEL,
+  INCOME_RANGE_LABEL,
+  PAYLATER_LABEL,
+  PAYLATER_QUESTION,
+} from '@survei/shared/constants.js';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
@@ -23,6 +28,7 @@ import {
 import { cn } from '@/lib/utils.js';
 
 const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
+const GENDER_OPTIONS = toOptions(GENDER_LABEL);
 const INCOME_OPTIONS = toOptions(INCOME_RANGE_LABEL);
 const PAYLATER_OPTIONS = toOptions(PAYLATER_LABEL);
 const INPUT_CLASS =
@@ -43,6 +49,7 @@ const today = new Date().toISOString().slice(0, 10);
 const fieldRefs = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, ref(null)]));
 const namaRef = fieldRefs.nama;
 const tanggalRef = fieldRefs.tanggalLahir;
+const genderRef = fieldRefs.gender;
 const pendapatanRef = fieldRefs.pendapatan;
 const paylaterRef = fieldRefs.paylater;
 
@@ -75,6 +82,7 @@ async function onSubmit() {
     const data = await registerRespondent({
       nama: values.nama.trim(),
       tanggalLahir: values.tanggalLahir,
+      gender: values.gender,
       pendapatan: values.pendapatan,
       paylater: values.paylater,
     });
@@ -214,6 +222,17 @@ async function onSubmit() {
             {{ errors.tanggalLahir }}
           </p>
         </div>
+
+        <RegistrationSelect
+          id="gender"
+          ref="genderRef"
+          label="Jenis kelamin"
+          placeholder="Pilih jenis kelamin"
+          :model-value="values.gender"
+          :options="GENDER_OPTIONS"
+          :error="errors.gender"
+          @update:model-value="setField('gender', $event)"
+        />
 
         <RegistrationSelect
           id="pendapatan"

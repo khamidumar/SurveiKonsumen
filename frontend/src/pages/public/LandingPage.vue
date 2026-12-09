@@ -14,7 +14,7 @@ const surveyOpen = computed(() => status.value?.surveyOpen ?? true);
 const FLOW = [
   {
     title: 'Data diri',
-    text: 'Nama, tanggal lahir, rentang pendapatan, dan satu pertanyaan PayLater. Tanpa akun.',
+    text: 'Nama, tanggal lahir, jenis kelamin, rentang pendapatan, dan satu pertanyaan PayLater. Tanpa akun.',
   },
   { title: 'Survei', text: 'Pilih jawaban yang paling sesuai. Jawaban tersimpan otomatis.' },
   { title: 'Simulasi belanja', text: 'Pilih produk dengan saldo dummy, lalu terima struknya.' },

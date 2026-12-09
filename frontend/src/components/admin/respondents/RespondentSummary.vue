@@ -1,5 +1,5 @@
 <script setup>
-import { INCOME_RANGE_LABEL, PAYLATER_LABEL } from '@survei/shared/constants.js';
+import { GENDER_LABEL, INCOME_RANGE_LABEL, PAYLATER_LABEL } from '@survei/shared/constants.js';
 import { formatRupiah } from '@survei/shared/money.js';
 import { formatWibDateTime } from '@survei/shared/time.js';
 import { computed } from 'vue';
@@ -15,6 +15,7 @@ const profile = computed(() => {
   const r = props.respondent;
   return [
     ['Usia', `${r.usia} tahun`],
+    ['Jenis kelamin', GENDER_LABEL[r.gender] ?? '-'],
     ['Pendapatan per bulan', INCOME_RANGE_LABEL[r.pendapatan] ?? '-'],
     ['PayLater', PAYLATER_LABEL[r.paylater] ?? '-'],
     ['Tanggal lahir', r.tanggalLahir],

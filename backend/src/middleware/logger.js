@@ -13,6 +13,7 @@ export const REDACT_PATHS = [
   '*.newPassword',
   '*.nama',
   '*.tanggalLahir',
+  '*.gender',
   '*.pendapatan',
   '*.paylater',
   '*.token',

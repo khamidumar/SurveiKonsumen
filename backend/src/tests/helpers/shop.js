@@ -76,6 +76,7 @@ export async function setShopSettings({ maxQtyPerProduct, randomize = true }) {
 export async function shopper({
   status = 'SHOPPING',
   saldoAwal = 100000,
+  gender = 'LAKI_LAKI',
   pendapatan = '3_5JT',
   paylater = 'SESEKALI',
 } = {}) {
@@ -83,6 +84,7 @@ export async function shopper({
   const { id } = await insertRespondent({
     token_hash: hashSessionToken(token),
     status,
+    gender,
     pendapatan,
     paylater,
     saldo_awal: ['SHOPPING', 'COMPLETED'].includes(status) ? saldoAwal : null,

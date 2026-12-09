@@ -1,3 +1,4 @@
+import * as profileService from '../../services/profile.service.js';
 import * as settingsService from '../../services/settings.service.js';
 import * as statsService from '../../services/stats.service.js';
 
@@ -18,4 +19,9 @@ export async function getStats(req, res) {
 export async function getShoppingStats(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json(await statsService.getShoppingStats());
+}
+
+export async function getProfileStats(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(await profileService.getProfileStats(req.valid.query));
 }

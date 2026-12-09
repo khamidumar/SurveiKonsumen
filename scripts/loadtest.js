@@ -149,6 +149,7 @@ const REGISTRATION_BODY = JSON.stringify({
   nama: LOADTEST_NAME,
   tanggalLahir: '1998-04-12',
   pendapatan: '3_5JT',
+  gender: 'PEREMPUAN',
   paylater: 'SESEKALI',
 });
 

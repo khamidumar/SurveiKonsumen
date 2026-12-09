@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  GENDER_LABEL,
+  GENDER_VALUES,
   INCOME_RANGE_LABEL,
   INCOME_RANGE_VALUES,
   PAYLATER_LABEL,
@@ -11,6 +13,7 @@ import { registrationSchema } from '../src/validators/respondent.js';
 const valid = {
   nama: 'Budi Santoso',
   tanggalLahir: '1995-06-15',
+  gender: 'PEREMPUAN',
   pendapatan: '3_5JT',
   paylater: 'SESEKALI',
 };
@@ -48,8 +51,23 @@ describe('registrationSchema (data diri v2)', () => {
     expect(fieldErrors({ ...valid, paylater: 'A' }).paylater).toBeDefined();
   });
 
-  it('field gender lama ditolak (skema strict)', () => {
-    const result = registrationSchema.safeParse({ ...valid, gender: 'LAKI_LAKI' });
+  it('menerima kedua kode jenis kelamin dan setiap kode punya label', () => {
+    expect(GENDER_VALUES).toEqual(['LAKI_LAKI', 'PEREMPUAN']);
+    for (const gender of GENDER_VALUES) {
+      expect(GENDER_LABEL[gender]).toBeTruthy();
+      expect(registrationSchema.safeParse({ ...valid, gender }).success, gender).toBe(true);
+    }
+  });
+
+  it('gender kosong, hilang, atau asing ditolak dengan pesan ramah', () => {
+    expect(fieldErrors({ ...valid, gender: '' }).gender).toEqual(['Pilih jenis kelamin.']);
+    expect(fieldErrors({ ...valid, gender: undefined }).gender).toEqual(['Pilih jenis kelamin.']);
+    expect(fieldErrors({ ...valid, gender: 'laki_laki' }).gender).toBeDefined();
+    expect(fieldErrors({ ...valid, gender: 'LAINNYA' }).gender).toBeDefined();
+  });
+
+  it('field tak dikenal tetap ditolak (skema strict)', () => {
+    const result = registrationSchema.safeParse({ ...valid, agama: 'X' });
     expect(result.success).toBe(false);
     expect(result.error.issues[0].code).toBe('unrecognized_keys');
   });

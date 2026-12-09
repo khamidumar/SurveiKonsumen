@@ -77,6 +77,12 @@ const blocks = computed(() => [
     max: Math.max(1, ...shipping.value.map((r) => r.value)),
   },
   {
+    id: 'gender',
+    title: 'Rata-rata total bayar per jenis kelamin',
+    items: spendItems(s.value.byGender),
+    format: formatRupiah,
+  },
+  {
     id: 'pendapatan',
     title: 'Rata-rata total bayar per pendapatan',
     items: spendItems(s.value.byPendapatan),

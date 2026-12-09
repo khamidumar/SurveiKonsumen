@@ -7,6 +7,7 @@ import { getRespondent } from '@/api/admin/respondents.js';
 import RespondentAnswers from '@/components/admin/respondents/RespondentAnswers.vue';
 import RespondentCartOrder from '@/components/admin/respondents/RespondentCartOrder.vue';
 import RespondentCatalog from '@/components/admin/respondents/RespondentCatalog.vue';
+import RespondentProfile from '@/components/admin/respondents/RespondentProfile.vue';
 import RespondentSummary from '@/components/admin/respondents/RespondentSummary.vue';
 import RespondentTimeline from '@/components/admin/respondents/RespondentTimeline.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
@@ -69,6 +70,7 @@ const BACK =
     </div>
 
     <RespondentSummary :respondent="data.respondent" />
+    <RespondentProfile :profile="data.profile" :answers="data.answers" />
     <RespondentAnswers :answers="data.answers" />
     <RespondentCatalog :catalog="data.catalog" />
     <RespondentCartOrder :cart="data.cart" :order="data.order" />
