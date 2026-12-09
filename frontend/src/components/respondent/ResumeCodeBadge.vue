@@ -12,7 +12,9 @@ const { copied, copy } = useClipboardCopy();
     class="flex shrink-0 items-center rounded-full border bg-surface pl-3 text-xs text-muted-foreground"
   >
     <span class="mr-1 hidden sm:inline">Kode lanjut</span>
-    <span class="font-mono font-semibold tracking-wider text-foreground">{{ props.code }}</span>
+    <span class="select-all font-mono font-semibold tracking-wider text-foreground">{{
+      props.code
+    }}</span>
     <!-- Ikon 16 px, tapi area sentuh 44 × 40 px. -->
     <button
       type="button"

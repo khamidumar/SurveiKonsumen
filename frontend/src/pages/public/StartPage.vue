@@ -128,7 +128,7 @@ async function onSubmit() {
         </p>
         <div class="mt-4 flex items-center gap-2">
           <p
-            class="flex min-h-12 flex-1 items-center rounded-md border border-dashed border-input bg-surface px-4 font-mono text-xl font-semibold tracking-[0.12em]"
+            class="flex min-h-12 flex-1 select-all items-center rounded-md border border-dashed border-input bg-surface px-4 font-mono text-xl font-semibold tracking-[0.12em]"
           >
             {{ resumeCode }}
           </p>

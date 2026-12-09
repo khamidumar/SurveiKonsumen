@@ -27,7 +27,9 @@ test.describe('Registrasi & sesi responden', () => {
   for (const vp of VIEWPORTS) {
     test(`landing → mulai: field kosong, draft saat refresh, daftar @ ${vp.name}`, async ({
       page,
+      context,
     }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
       await page.getByRole('link', { name: 'Mulai' }).click();
@@ -92,6 +94,11 @@ test.describe('Registrasi & sesi responden', () => {
       expect(stored).toEqual({ pendapatan: '1_3JT', paylater: 'TIDAK_TAHU' });
       const code = (await page.locator('p.font-mono').textContent()).trim();
       expect(code).toMatch(CODE);
+
+      // Tombol salin: kode masuk ke clipboard dan pengguna diberi tahu.
+      await page.getByRole('button', { name: 'Salin kode lanjut' }).click();
+      await expect(page.getByText('Kode disalin.')).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
       expect(await page.evaluate(() => localStorage.getItem('survei.registrationDraft.v2'))).toBe(
         null,
       );
