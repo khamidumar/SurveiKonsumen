@@ -22,6 +22,8 @@ export default defineConfig(({ mode }) => {
       host: rootEnv.DEV_HOST || 'localhost',
       port: 5173,
       strictPort: true,
+      // Izinkan akses lewat tunnel ngrok (`pnpm dev:ngrok`); Vite menolak Host asing secara bawaan.
+      allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.app', '.ngrok.io'],
       proxy: {
         // Browser hanya melihat satu origin (alamat Vite); Vite meneruskan ke Express.
         '/api': { target: backend, changeOrigin: false },

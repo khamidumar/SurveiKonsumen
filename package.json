@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @survei/backend --filter @survei/frontend dev",
     "dev:lan": "pnpm --parallel --filter @survei/backend --filter @survei/frontend dev:lan",
+    "dev:ngrok": "node scripts/dev-ngrok.js",
     "build": "pnpm --filter @survei/frontend build",
     "start": "node backend/src/server.js",
     "lint": "eslint .",
