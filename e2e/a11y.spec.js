@@ -14,7 +14,15 @@ import {
  * R11: axe WCAG 2.1 A/AA di semua halaman responden dan admin, pada 360 dan 1280 px.
  * Sebelumnya e2e hanya memeriksa aturan kontras.
  */
-const PUBLIC_ROUTES = ['/', '/mulai', '/lanjutkan', '/ditutup', '/admin/login'];
+const PUBLIC_ROUTES = [
+  '/',
+  '/mulai',
+  '/lanjutkan',
+  '/ditutup',
+  '/admin/login',
+  '/admin/lupa-password',
+  '/admin/reset-password',
+];
 const ADMIN_ROUTES = [
   '/admin',
   '/admin/soal',
@@ -26,6 +34,7 @@ const ADMIN_ROUTES = [
   '/admin/responden',
   '/admin/pengaturan',
   '/admin/akun',
+  '/admin/akun/akses',
   '/admin/pratinjau',
 ];
 

@@ -15,6 +15,7 @@ const ADMIN_ROUTES = [
   '/admin/responden',
   '/admin/pengaturan',
   '/admin/akun',
+  '/admin/akun/akses',
   '/admin/pratinjau',
 ];
 const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/lanjutkan', '/ditutup'];

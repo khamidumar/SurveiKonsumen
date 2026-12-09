@@ -57,6 +57,7 @@ export const http = {
   get: (url, opts) => request('GET', url, opts),
   post: (url, body, opts) => request('POST', url, { ...opts, body }),
   put: (url, body, opts) => request('PUT', url, { ...opts, body }),
+  patch: (url, body, opts) => request('PATCH', url, { ...opts, body }),
   delete: (url, opts) => request('DELETE', url, opts),
 };
 

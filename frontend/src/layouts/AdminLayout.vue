@@ -13,7 +13,7 @@ import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 const route = useRoute();
 const ui = useAdminUiStore();
-const isLogin = computed(() => route.path === '/admin/login');
+const isLogin = computed(() => route.meta.adminPublic === true);
 
 // Warna bilah browser HP mengikuti latar tema admin.
 const THEME_COLOR = { light: '#F6F5F1', dark: '#161513' };

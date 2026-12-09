@@ -11,6 +11,7 @@ const adminChildren = [
   { path: '', component: () => import('../pages/admin/DashboardPage.vue') },
   { path: 'pengaturan', component: () => import('../pages/admin/SettingsPage.vue') },
   { path: 'akun', component: () => import('../pages/admin/AccountPage.vue') },
+  { path: 'akun/akses', component: () => import('../pages/admin/AdminAccessPage.vue') },
   { path: 'soal', component: () => import('../pages/admin/QuestionsPage.vue') },
   { path: 'soal/impor', component: () => import('../pages/admin/QuestionImportPage.vue') },
   {
@@ -67,7 +68,22 @@ export const routes = [
     path: '/admin',
     component: AdminLayout,
     children: [
-      { path: 'login', component: () => import('../pages/admin/LoginPage.vue') },
+      // Halaman tanpa sesi: tampil tanpa sidebar/header admin (meta.adminPublic).
+      {
+        path: 'login',
+        component: () => import('../pages/admin/LoginPage.vue'),
+        meta: { adminPublic: true },
+      },
+      {
+        path: 'lupa-password',
+        component: () => import('../pages/admin/ForgotPasswordPage.vue'),
+        meta: { adminPublic: true },
+      },
+      {
+        path: 'reset-password',
+        component: () => import('../pages/admin/ResetPasswordPage.vue'),
+        meta: { adminPublic: true },
+      },
       ...adminChildren,
     ],
   },

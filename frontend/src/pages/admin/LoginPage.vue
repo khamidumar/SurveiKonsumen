@@ -1,19 +1,24 @@
 <script setup>
 import { useQueryClient } from '@tanstack/vue-query';
 import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import { login } from '@/api/admin/auth.js';
+import AuthCard from '@/components/admin/auth/AuthCard.vue';
+import FormAlert from '@/components/admin/auth/FormAlert.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
+const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
 const email = ref('');
 const password = ref('');
 const error = ref(null);
 const loading = ref(false);
+// Diisi ResetPasswordPage setelah password baru tersimpan.
+const passwordReset = route.query.reset === '1';
 
 async function onSubmit() {
   error.value = null;
@@ -33,52 +38,49 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="flex min-h-dvh flex-col items-center justify-center overflow-x-hidden px-4 py-10">
-    <div class="w-full max-w-sm">
-      <p class="mb-6 text-base font-bold tracking-tight">Survei Konsumen</p>
-      <div class="space-y-6 rounded-xl border bg-card p-6">
-        <div class="space-y-1.5">
-          <h1>Login Admin</h1>
-          <p class="text-sm text-muted-foreground">
-            Masuk untuk mengelola soal, produk, dan data responden.
-          </p>
-        </div>
+  <AuthCard
+    title="Login Admin"
+    description="Masuk untuk mengelola soal, produk, dan data responden."
+  >
+    <FormAlert v-if="error">{{ error }}</FormAlert>
+    <FormAlert v-else-if="passwordReset" tone="success">
+      Password baru sudah tersimpan. Silakan masuk dengan password itu.
+    </FormAlert>
 
-        <div
-          v-if="error"
-          class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-          role="alert"
-        >
-          {{ error }}
-        </div>
-
-        <form class="space-y-4" @submit.prevent="onSubmit">
-          <div class="space-y-2">
-            <Label for="email">Email</Label>
-            <Input
-              id="email"
-              v-model="email"
-              type="email"
-              required
-              autocomplete="username"
-              placeholder="email@contoh.com"
-            />
-          </div>
-          <div class="space-y-2">
-            <Label for="password">Password</Label>
-            <Input
-              id="password"
-              v-model="password"
-              type="password"
-              required
-              autocomplete="current-password"
-            />
-          </div>
-          <Button type="submit" class="w-full" :disabled="loading">
-            {{ loading ? 'Memeriksa...' : 'Masuk' }}
-          </Button>
-        </form>
+    <form class="space-y-4" @submit.prevent="onSubmit">
+      <div class="space-y-2">
+        <Label for="email">Email</Label>
+        <Input
+          id="email"
+          v-model="email"
+          type="email"
+          required
+          autocomplete="username"
+          placeholder="email@contoh.com"
+        />
       </div>
+      <div class="space-y-2">
+        <Label for="password">Password</Label>
+        <Input
+          id="password"
+          v-model="password"
+          type="password"
+          required
+          autocomplete="current-password"
+        />
+      </div>
+      <Button type="submit" class="w-full" :disabled="loading">
+        {{ loading ? 'Memeriksa...' : 'Masuk' }}
+      </Button>
+    </form>
+
+    <div class="-my-2 text-center">
+      <RouterLink
+        to="/admin/lupa-password"
+        class="inline-flex min-h-touch items-center rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+      >
+        Lupa password?
+      </RouterLink>
     </div>
-  </div>
+  </AuthCard>
 </template>

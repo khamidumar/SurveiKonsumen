@@ -30,6 +30,7 @@ export const ADMIN_NAV_ITEMS = [
   { href: '/admin/responden', label: 'Responden', icon: Users },
   { href: '/admin/pratinjau', label: 'Pratinjau', icon: Eye },
   { href: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, group: 'Sistem' },
+  // Akun membuka Password saya; Akses admin (/admin/akun/akses) lewat tab di halaman itu.
   { href: '/admin/akun', label: 'Akun', icon: KeyRound },
 ];
 
