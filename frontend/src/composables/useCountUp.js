@@ -9,9 +9,15 @@ import { prefersReducedMotion } from '@/lib/likert.js';
 export function useCountUp(source, { duration = 300 } = {}) {
   const display = ref(source.value ?? 0);
   let frame = null;
+  let settle = null;
+
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(settle);
+  };
 
   watch(source, (to, from) => {
-    cancelAnimationFrame(frame);
+    stop();
     if (to === undefined || to === null) return;
     if (prefersReducedMotion() || from === undefined || from === null) {
       display.value = to;
@@ -25,8 +31,13 @@ export function useCountUp(source, { duration = 300 } = {}) {
       if (t < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
+    // Browser bisa menahan rAF (tab di latar, jendela tertutup): nilai akhir tetap dipasang.
+    settle = setTimeout(() => {
+      cancelAnimationFrame(frame);
+      display.value = to;
+    }, duration + 50);
   });
 
-  onBeforeUnmount(() => cancelAnimationFrame(frame));
+  onBeforeUnmount(stop);
   return display;
 }
