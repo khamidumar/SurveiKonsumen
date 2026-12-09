@@ -13,7 +13,7 @@ const SELECT = 'flex h-11 w-full rounded-lg border border-input bg-background px
 <template>
   <section class="rounded-xl border bg-card p-5" aria-labelledby="export-title">
     <h2 id="export-title" class="font-semibold">Ekspor data</h2>
-    <p class="mt-1 text-sm text-muted-foreground">
+    <p class="mt-1 max-w-3xl text-sm text-muted-foreground">
       Excel berisi 8 sheet. CSV mengekspor satu sheet (UTF-8). Responden pratinjau tidak ikut.
     </p>
     <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">

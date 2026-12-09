@@ -51,7 +51,7 @@ const fotoRows = computed(() => {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Impor Massal Produk</h1>
-        <p class="text-sm text-muted-foreground">
+        <p class="max-w-3xl text-sm text-muted-foreground">
           Unggah file Excel (.xlsx) atau CSV untuk menambah atau memperbarui produk secara massal.
         </p>
       </div>

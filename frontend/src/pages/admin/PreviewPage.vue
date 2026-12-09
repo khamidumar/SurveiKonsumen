@@ -65,7 +65,7 @@ async function onPurge() {
   <div class="space-y-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight">Pratinjau Responden</h1>
-      <p class="text-sm text-muted-foreground">
+      <p class="max-w-3xl text-sm text-muted-foreground">
         Coba alur responden yang asli (data diri, survei, belanja, struk) sebelum survei dibuka.
         Data pratinjau tidak masuk dashboard, daftar responden, maupun ekspor.
       </p>
@@ -79,7 +79,7 @@ async function onPurge() {
         <li>Jalankan pratinjau dan periksa setiap tahap.</li>
         <li>Buka survei kembali.</li>
       </ol>
-      <p class="mt-3 text-sm text-muted-foreground">
+      <p class="mt-3 max-w-3xl text-sm text-muted-foreground">
         Pratinjau berlaku 2 jam di browser ini dan tetap bisa dipakai walau survei ditutup. Tombol
         <strong class="text-foreground">Keluar</strong> di tepi kiri layar responden membawa Anda
         kembali ke sini.
@@ -170,7 +170,7 @@ async function onPurge() {
       <h2 id="preview-purge" class="text-lg font-semibold text-destructive">
         Hapus data pratinjau
       </h2>
-      <p class="mt-2 text-sm text-muted-foreground">
+      <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
         Menghapus semua responden pratinjau beserta jawaban, katalog, keranjang, dan log-nya. Data
         responden asli tidak tersentuh.
       </p>

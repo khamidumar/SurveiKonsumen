@@ -168,7 +168,7 @@ function onDrop(targetId) {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">Manajemen Soal</h1>
-        <p class="text-sm text-muted-foreground">
+        <p class="max-w-3xl text-sm text-muted-foreground">
           Kelola soal skala Likert 1–6 dan pilihan ganda, bagian, urutan, dan status aktif.
         </p>
       </div>

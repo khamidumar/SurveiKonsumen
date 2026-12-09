@@ -41,7 +41,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
   <div class="space-y-6">
     <div>
       <h1 class="text-2xl font-bold tracking-tight">Data Responden</h1>
-      <p class="text-sm text-muted-foreground">
+      <p class="max-w-3xl text-sm text-muted-foreground">
         Pantau progres responden dan buka detail jawaban, katalog, transaksi, serta log perilaku.
       </p>
     </div>

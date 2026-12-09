@@ -92,52 +92,63 @@ async function onSave() {
       Pengaturan berhasil disimpan dan tercatat di audit log.
     </p>
 
-    <div class="rounded-xl border bg-card p-6">
-      <div class="grid gap-6 sm:grid-cols-2">
-        <div v-for="f in NUMBER_FIELDS" :key="f.key" class="space-y-2">
-          <Label :for="f.key">{{ f.label }}</Label>
-          <Input :id="f.key" v-model.number="form[f.key]" type="number" :min="f.min" :max="f.max" />
+    <!-- Dua kolom di layar lebar: pengaturan di kiri, zona bahaya di kanan. -->
+    <div class="grid gap-6 xl:grid-cols-2 xl:items-start">
+      <div class="rounded-xl border bg-card p-6">
+        <div class="grid gap-6 sm:grid-cols-2">
+          <div v-for="f in NUMBER_FIELDS" :key="f.key" class="space-y-2">
+            <Label :for="f.key">{{ f.label }}</Label>
+            <Input
+              :id="f.key"
+              v-model.number="form[f.key]"
+              type="number"
+              :min="f.min"
+              :max="f.max"
+            />
+          </div>
+        </div>
+
+        <fieldset class="mt-6 grid gap-6 sm:grid-cols-2">
+          <legend class="mb-3 text-sm font-semibold">Halaman survei</legend>
+          <div class="space-y-2">
+            <Label for="paginationMode">Pembagian halaman</Label>
+            <select id="paginationMode" v-model="form.paginationMode" :class="SELECT_CLASS">
+              <option v-for="mode in PAGINATION_MODE_VALUES" :key="mode" :value="mode">
+                {{ PAGINATION_MODE_LABEL[mode] }}
+              </option>
+            </select>
+          </div>
+          <div class="space-y-2">
+            <Label for="questionsPerPage">Maks soal per halaman</Label>
+            <select
+              id="questionsPerPage"
+              v-model.number="form.questionsPerPage"
+              :class="SELECT_CLASS"
+            >
+              <option v-for="n in QUESTIONS_PER_PAGE_VALUES" :key="n" :value="n">
+                {{ n }} soal
+              </option>
+            </select>
+          </div>
+          <p class="text-xs text-muted-foreground sm:col-span-2">
+            Berlaku untuk responden yang membuka survei setelah disimpan. Mode per bagian memecah
+            bagian yang lebih panjang dari batas ini secara rata.
+          </p>
+        </fieldset>
+
+        <div class="mt-6 flex flex-wrap gap-6">
+          <div v-for="f in SWITCH_FIELDS" :key="f.key" class="flex items-center gap-3">
+            <Switch :id="f.key" v-model="form[f.key]" />
+            <Label :for="f.key" class="text-sm font-medium">{{ f.label }}</Label>
+          </div>
+        </div>
+
+        <div class="mt-6">
+          <Button :disabled="saving" @click="onSave">Simpan</Button>
         </div>
       </div>
 
-      <fieldset class="mt-6 grid gap-6 sm:grid-cols-2">
-        <legend class="mb-3 text-sm font-semibold">Halaman survei</legend>
-        <div class="space-y-2">
-          <Label for="paginationMode">Pembagian halaman</Label>
-          <select id="paginationMode" v-model="form.paginationMode" :class="SELECT_CLASS">
-            <option v-for="mode in PAGINATION_MODE_VALUES" :key="mode" :value="mode">
-              {{ PAGINATION_MODE_LABEL[mode] }}
-            </option>
-          </select>
-        </div>
-        <div class="space-y-2">
-          <Label for="questionsPerPage">Maks soal per halaman</Label>
-          <select
-            id="questionsPerPage"
-            v-model.number="form.questionsPerPage"
-            :class="SELECT_CLASS"
-          >
-            <option v-for="n in QUESTIONS_PER_PAGE_VALUES" :key="n" :value="n">{{ n }} soal</option>
-          </select>
-        </div>
-        <p class="text-xs text-muted-foreground sm:col-span-2">
-          Berlaku untuk responden yang membuka survei setelah disimpan. Mode per bagian memecah
-          bagian yang lebih panjang dari batas ini secara rata.
-        </p>
-      </fieldset>
-
-      <div class="mt-6 flex flex-wrap gap-6">
-        <div v-for="f in SWITCH_FIELDS" :key="f.key" class="flex items-center gap-3">
-          <Switch :id="f.key" v-model="form[f.key]" />
-          <Label :for="f.key" class="text-sm font-medium">{{ f.label }}</Label>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <Button :disabled="saving" @click="onSave">Simpan</Button>
-      </div>
+      <DangerZone />
     </div>
-
-    <DangerZone />
   </div>
 </template>

@@ -23,7 +23,7 @@ function onFile(event) {
 </script>
 
 <template>
-  <div class="rounded-xl border bg-card p-5">
+  <div class="max-w-4xl rounded-xl border bg-card p-5">
     <h2 class="text-lg font-semibold">{{ editing ? 'Edit produk' : 'Tambah produk' }}</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       <label v-if="!editing" class="space-y-1 text-sm">

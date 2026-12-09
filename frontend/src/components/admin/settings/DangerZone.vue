@@ -46,7 +46,7 @@ async function onPurge() {
     aria-labelledby="danger-zone-title"
   >
     <h2 id="danger-zone-title" class="text-lg font-semibold text-destructive">Zona bahaya</h2>
-    <p class="mt-2 text-sm text-muted-foreground">
+    <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
       Hapus semua data uji coba (responden, jawaban, katalog, keranjang, order, event). Soal,
       produk, pengaturan, dan akun admin tidak akan dihapus.
     </p>

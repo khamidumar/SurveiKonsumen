@@ -82,7 +82,7 @@ async function runCommit() {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold tracking-tight">{{ text.title }}</h1>
-        <p class="text-sm text-muted-foreground">
+        <p class="max-w-3xl text-sm text-muted-foreground">
           Cocokkan nama file dengan <span class="font-mono">{{ text.codeName }}</span>. Pratinjau
           dulu, lalu konfirmasi. Tidak ada yang disimpan sebelum konfirmasi.
         </p>
