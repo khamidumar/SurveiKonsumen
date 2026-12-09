@@ -141,3 +141,26 @@ export async function purgeRespondents(db, { onlyPreview }) {
   await db.query(`DELETE FROM respondents ${filter}`);
   return camelRow(rows[0]);
 }
+
+/**
+ * Hapus responden asli (bukan pratinjau) menurut id beserta turunannya (ON DELETE CASCADE).
+ * Jumlah dihitung sebelum DELETE dalam transaksi yang sama; id yang tidak ada diabaikan.
+ */
+export async function deleteRespondentsByIds(db, ids) {
+  const sub = `SELECT id FROM respondents WHERE id = ANY($1::uuid[]) AND ${REAL_RESPONDENT}`;
+  const { rows } = await db.query(
+    `SELECT (SELECT count(*)::int FROM (${sub}) r) AS respondents,
+            (SELECT count(*)::int FROM answers WHERE respondent_id IN (${sub})) AS answers,
+            (SELECT count(*)::int FROM product_displays WHERE respondent_id IN (${sub}))
+              AS product_displays,
+            (SELECT count(*)::int FROM cart_items WHERE respondent_id IN (${sub})) AS cart_items,
+            (SELECT count(*)::int FROM orders WHERE respondent_id IN (${sub})) AS orders,
+            (SELECT count(*)::int FROM behavior_events WHERE respondent_id IN (${sub}))
+              AS behavior_events`,
+    [ids],
+  );
+  await db.query(`DELETE FROM respondents WHERE id = ANY($1::uuid[]) AND ${REAL_RESPONDENT}`, [
+    ids,
+  ]);
+  return camelRow(rows[0]);
+}

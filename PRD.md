@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.19** (revisi dari v1.18)                             |
+| Versi dokumen | **1.20** (revisi dari v1.19)                             |
 | Tanggal       | 9 Desember 2026                                          |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.19 → v1.20
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Hapus responden terpilih** (arahan pemilik 9 Des 2026): kotak centang di Data Responden + "Hapus terpilih", dan tombol "Hapus responden ini" di detail. Konfirmasi ketik `HAPUS` + password admin; audit log `ADMIN_DELETE_RESPONDENTS` memuat ID responden saja. API: `POST /api/admin/respondents/delete` (1-100 id). Responden pratinjau tidak tersentuh. Tanpa kode error baru. |
 
 ## Changelog v1.18 → v1.19
 
@@ -478,6 +484,7 @@ Kolom template impor:
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
 - **FR-A-42** Tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dengan opsi filter (hanya `COMPLETED` / semua) dan **CSV per sheet** (`?format=csv&sheet=...`) sebagai P1.
 - **FR-A-44** (v1.19) Detail responden memuat kartu profil kecenderungan belanja (tipe utama, skor enam kecenderungan, prioritas, kriteria dominan belanja); "Belum cukup data" bila soal skala belum terjawab.
+- **FR-A-45** (v1.20) Hapus responden terpilih: centang baris di daftar (atau tombol di detail), dialog konfirmasi `HAPUS` + password admin, maks 100 id sekali hapus. Menghapus responden + turunannya; soal, produk, pengaturan tidak tersentuh. Dicatat di `AuditLog` dengan ID saja.
 - **FR-A-43** **Zona bahaya:** "Hapus data uji coba" — menghapus responden dan seluruh data turunannya (jawaban, katalog, keranjang, order, event). Memerlukan mengetik kata `HAPUS` dan password admin. Dicatat di `AuditLog`. Tidak menghapus soal/produk/setting.
 
 ### 6.7 Pratinjau Responden (v1.5)
@@ -580,6 +587,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
 | `GET stats/shopping`                                                                       | Ringkasan hasil belanja untuk dashboard (v1.15)                                                |
+| `POST respondents/delete`                                                                  | Hapus responden terpilih + turunannya (HAPUS + password, audit; v1.20)                         |
 | `GET stats/profile`                                                                        | Kecenderungan belanja per kelompok untuk dashboard (v1.19)                                     |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |
 | `POST/DELETE questions/:id/image`                                                          | Unggah/lepas gambar soal (v1.10, versi baru bila soal berjawaban)                              |

@@ -1,8 +1,9 @@
 <script setup>
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import { listRespondents } from '@/api/admin/respondents.js';
+import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
 import RespondentFilters from '@/components/admin/respondents/RespondentFilters.vue';
 import RespondentTable from '@/components/admin/respondents/RespondentTable.vue';
 import {
@@ -24,6 +25,16 @@ const items = computed(() => data.value?.items ?? []);
 const page = computed(() => applied.value.page);
 const total = computed(() => data.value?.pagination.total ?? 0);
 const totalPages = computed(() => data.value?.pagination.totalPages ?? 1);
+
+const selected = ref([]);
+const deleteOpen = ref(false);
+// Pilihan hanya berlaku untuk halaman, filter, dan sortir yang sedang tampil.
+watch(applied, () => (selected.value = []));
+const deleteTargets = computed(() =>
+  items.value
+    .filter((r) => selected.value.includes(r.id))
+    .map((r) => ({ id: r.id, label: r.idResponden })),
+);
 
 const applyFilters = () => (applied.value = respondentQuery(filters.value, 1));
 function resetFilters() {
@@ -56,6 +67,18 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
       {{ error.message ?? 'Gagal memuat responden.' }}
     </div>
 
+    <div
+      v-if="selected.length > 0"
+      class="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm"
+      data-testid="selection-bar"
+    >
+      <span aria-live="polite" class="font-medium">{{ selected.length }} dipilih</span>
+      <Button variant="destructive" class="min-h-11" @click="deleteOpen = true">
+        Hapus terpilih
+      </Button>
+      <Button variant="ghost" class="min-h-11" @click="selected = []">Batal pilih</Button>
+    </div>
+
     <div class="rounded-xl border bg-card">
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground" role="status">
         Memuat responden...
@@ -65,6 +88,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
       </p>
       <RespondentTable
         v-else
+        v-model:selected="selected"
         :items="items"
         :sort="applied.sort"
         :order="applied.order"
@@ -93,5 +117,10 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
         </div>
       </div>
     </div>
+    <DeleteRespondentsDialog
+      v-model:open="deleteOpen"
+      :targets="deleteTargets"
+      @deleted="selected = []"
+    />
   </div>
 </template>

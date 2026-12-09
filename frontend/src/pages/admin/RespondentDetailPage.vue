@@ -1,9 +1,10 @@
 <script setup>
 import { useQuery } from '@tanstack/vue-query';
-import { computed } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { computed, ref } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import { getRespondent } from '@/api/admin/respondents.js';
+import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
 import RespondentAnswers from '@/components/admin/respondents/RespondentAnswers.vue';
 import RespondentCartOrder from '@/components/admin/respondents/RespondentCartOrder.vue';
 import RespondentCatalog from '@/components/admin/respondents/RespondentCatalog.vue';
@@ -12,8 +13,11 @@ import RespondentSummary from '@/components/admin/respondents/RespondentSummary.
 import RespondentTimeline from '@/components/admin/respondents/RespondentTimeline.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
 import LoadingState from '@/components/common/LoadingState.vue';
+import { Button } from '@/components/ui/button';
 
 const route = useRoute();
+const router = useRouter();
+const deleteOpen = ref(false);
 const id = computed(() => String(route.params.id));
 const { data, isPending, error } = useQuery({
   queryKey: computed(() => ['admin-respondent', id.value]),
@@ -66,7 +70,12 @@ const BACK =
           </span>
         </div>
       </div>
-      <RouterLink to="/admin/responden" :class="BACK">Kembali</RouterLink>
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" class="min-h-11 text-destructive" @click="deleteOpen = true">
+          Hapus responden ini
+        </Button>
+        <RouterLink to="/admin/responden" :class="BACK">Kembali</RouterLink>
+      </div>
     </div>
 
     <RespondentSummary :respondent="data.respondent" />
@@ -75,5 +84,10 @@ const BACK =
     <RespondentCatalog :catalog="data.catalog" />
     <RespondentCartOrder :cart="data.cart" :order="data.order" />
     <RespondentTimeline :events="data.events" />
+    <DeleteRespondentsDialog
+      v-model:open="deleteOpen"
+      :targets="[{ id: data.respondent.id, label: data.respondent.idResponden }]"
+      @deleted="router.push('/admin/responden')"
+    />
   </div>
 </template>

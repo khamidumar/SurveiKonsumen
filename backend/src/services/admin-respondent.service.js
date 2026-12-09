@@ -162,3 +162,20 @@ export async function purgeAllRespondents(admin, password) {
   await createAuditLog(admin.email, 'ADMIN_PURGE_RESPONDENTS', { confirmation: 'HAPUS', deleted });
   return { ok: true, deleted };
 }
+
+/**
+ * Hapus responden terpilih (bukan pratinjau) beserta turunannya. Password admin wajib benar;
+ * audit log mencatat ID responden saja, tanpa nama atau tanggal lahir.
+ */
+export async function deleteRespondents(admin, { ids, password }) {
+  if (!(await verifyAdminPassword(admin, password))) {
+    throw apiError('UNAUTHORIZED', 'Password admin salah.');
+  }
+  const deleted = await withTransaction((client) => repo.deleteRespondentsByIds(client, ids));
+  await createAuditLog(admin.email, 'ADMIN_DELETE_RESPONDENTS', {
+    confirmation: 'HAPUS',
+    ids,
+    deleted,
+  });
+  return { ok: true, deleted };
+}

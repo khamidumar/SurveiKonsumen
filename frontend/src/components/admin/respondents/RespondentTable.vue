@@ -1,5 +1,6 @@
 <script setup>
 import { formatWibDateTime } from '@survei/shared/time.js';
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { durationLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
@@ -11,6 +12,20 @@ const props = defineProps({
   order: { type: String, required: true },
 });
 const emit = defineEmits(['sort']);
+/** id responden yang dicentang (dikelola halaman induk). */
+const selected = defineModel('selected', { type: Array, default: () => [] });
+
+const allChecked = computed(
+  () => props.items.length > 0 && props.items.every((r) => selected.value.includes(r.id)),
+);
+const someChecked = computed(() => !allChecked.value && selected.value.length > 0);
+function toggleAll(event) {
+  selected.value = event.target.checked ? props.items.map((r) => r.id) : [];
+}
+function toggleOne(id, checked) {
+  selected.value = checked ? [...selected.value, id] : selected.value.filter((x) => x !== id);
+}
+const CHECKBOX = 'size-5 cursor-pointer';
 
 const SORTABLE = [
   ['nama', 'Nama'],
@@ -27,9 +42,19 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
 
 <template>
   <ScrollRegion label="Tabel responden">
-    <table class="w-full min-w-[900px] text-sm">
+    <table class="w-full min-w-[960px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
+          <th class="w-12 p-3">
+            <input
+              type="checkbox"
+              :class="CHECKBOX"
+              :checked="allChecked"
+              :indeterminate="someChecked"
+              aria-label="Pilih semua responden di halaman ini"
+              @change="toggleAll"
+            />
+          </th>
           <th class="p-3 font-medium">ID</th>
           <template v-for="col in ['nama', 'usia']" :key="col">
             <th class="p-3 font-medium" :aria-sort="ariaSort(col)">
@@ -52,6 +77,15 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
       </thead>
       <tbody>
         <tr v-for="row in items" :key="row.id" class="border-t align-top">
+          <td class="p-3">
+            <input
+              type="checkbox"
+              :class="CHECKBOX"
+              :checked="selected.includes(row.id)"
+              :aria-label="`Pilih ${row.idResponden}`"
+              @change="toggleOne(row.id, $event.target.checked)"
+            />
+          </td>
           <td class="p-3 font-mono text-xs">{{ row.idResponden }}</td>
           <td class="p-3 font-medium">{{ row.nama }}</td>
           <td class="p-3">{{ row.usia }}</td>

@@ -640,3 +640,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   5. Seed demo memberi tiap responden demo "persona" kecenderungan bergilir agar tipe pembeli bervariasi.
 - **Alasan:** Tanpa migrasi, tidak ada data historis yang perlu dimigrasi dan aturan bisa direvisi lalu berlaku untuk seluruh data lama. Fungsi murni mudah diuji.
 - **Dampak/Alternatif yang ditolak:** **Bobot, ambang tingkat, selisih 5 poin, pemetaan variabel ke kecenderungan, dan tabel pilihan ke tag adalah interpretasi pengembang, bukan temuan jurnal; peneliti perlu meninjau `docs/instrumen/pemetaan-konstruk.md`.** Dengan hanya 2 butir skala per variabel, reliabilitas rendah wajar (karena itu ada panel mutu skala). Skor mencerminkan sikap yang dilaporkan sendiri pada skenario, bukan perilaku. Ditolak: menyimpan skor di tabel (menyulitkan revisi aturan), pustaka grafik baru (AGENTS §9), kolom ekspor baru sekarang.
+
+## 2026-12-09 — Hapus responden terpilih (PRD v1.20)
+
+- **Konteks:** "Hapus data uji coba" di Zona bahaya hanya bisa menghapus semua responden. Pemilik ingin memilih responden yang dihapus. AGENTS §4.8 membatasi penghapusan data penelitian pada fitur berpengaman (HAPUS + password + audit).
+- **Keputusan:** `POST /api/admin/respondents/delete` (`ids` 1-100 unik, `confirmation: 'HAPUS'`, `password`). Pemilihan lewat kotak centang di daftar (pilih semua per halaman) dan tombol di detail. Pengaman sama dengan hapus semua; audit `ADMIN_DELETE_RESPONDENTS` mencatat ID dan jumlah per tabel, tanpa nama/tanggal lahir. Hanya responden asli (bukan pratinjau); id yang tidak ada diabaikan.
+- **Alasan:** Kebutuhan membersihkan data uji coba tertentu tanpa menghapus semuanya; pola route, validator, dan audit mengikuti purge yang sudah ada.
+- **Dampak/Alternatif yang ditolak:** Dialog konfirmasi tanpa password (ditolak: data penelitian asli bisa ikut terhapus). Hapus per baris saja (lambat untuk pembersihan banyak data). Soft delete responden (di luar PRD; penghapusan tetap permanen seperti zona bahaya).

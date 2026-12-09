@@ -48,7 +48,8 @@ async function onPurge() {
     <h2 id="danger-zone-title" class="text-lg font-semibold text-destructive">Zona bahaya</h2>
     <p class="mt-2 max-w-3xl text-sm text-muted-foreground">
       Hapus semua data uji coba (responden, jawaban, katalog, keranjang, order, event). Soal,
-      produk, pengaturan, dan akun admin tidak akan dihapus.
+      produk, pengaturan, dan akun admin tidak akan dihapus. Untuk menghapus responden tertentu
+      saja, centang barisnya di halaman Data Responden.
     </p>
 
     <p v-if="error" class="mt-4 text-sm text-destructive" role="alert">{{ error }}</p>

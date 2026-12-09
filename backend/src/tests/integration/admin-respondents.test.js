@@ -149,3 +149,69 @@ describe('POST /api/admin/danger/purge-respondents', () => {
     expect(audit[0].detail.deleted.respondents).toBe(1);
   });
 });
+
+describe('POST /api/admin/respondents/delete', () => {
+  const del = (body, origin = ORIGIN()) =>
+    api()
+      .post('/api/admin/respondents/delete')
+      .set('Cookie', ctx.admin.cookie)
+      .set('Origin', origin)
+      .send(body);
+  const count = async () => (await q('SELECT count(*)::int AS n FROM respondents')).rows[0].n;
+
+  it('menolak Origin asing, konfirmasi salah, ids tidak sah, dan password salah', async () => {
+    const a = await shopper();
+    const body = { ids: [a.id], confirmation: 'HAPUS', password: ctx.admin.password };
+    expect((await del(body, 'https://jahat.test')).status).toBe(403);
+    expect((await del({ ...body, confirmation: 'hapus' })).status).toBe(400);
+    expect((await del({ ...body, ids: [] })).status).toBe(400);
+    expect((await del({ ...body, ids: ['x'] })).status).toBe(400);
+    const wrong = await del({ ...body, password: 'salah-sekali' });
+    expect(wrong.status).toBe(401);
+    expect(await count()).toBe(1);
+  });
+
+  it('hanya menghapus responden terpilih beserta turunannya; audit tanpa nama', async () => {
+    const a = await completedShopper();
+    const b = await shopper({ status: 'SURVEYING' });
+    const c = await shopper({ status: 'SURVEYING' });
+    const before = await q(
+      'SELECT (SELECT count(*) FROM questions)::int AS q, (SELECT count(*) FROM products)::int AS p',
+    );
+    const res = await del({
+      ids: [a.id, b.id, '00000000-0000-4000-8000-000000000000'],
+      confirmation: 'HAPUS',
+      password: ctx.admin.password,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.deleted).toMatchObject({ respondents: 2, orders: 1 });
+    const left = await q('SELECT id FROM respondents');
+    expect(left.rows.map((r) => r.id)).toEqual([c.id]);
+    const orphans = await q(
+      `SELECT (SELECT count(*) FROM answers WHERE respondent_id IN ($1, $2))::int AS a,
+              (SELECT count(*) FROM behavior_events WHERE respondent_id IN ($1, $2))::int AS e,
+              (SELECT count(*) FROM questions)::int AS q, (SELECT count(*) FROM products)::int AS p`,
+      [a.id, b.id],
+    );
+    expect(orphans.rows[0]).toEqual({ a: 0, e: 0, q: before.rows[0].q, p: before.rows[0].p });
+    const { rows: audit } = await q(
+      "SELECT actor, detail FROM audit_logs WHERE action = 'ADMIN_DELETE_RESPONDENTS' ORDER BY id DESC LIMIT 1",
+    );
+    expect(audit[0].actor).toBe(ctx.admin.email);
+    expect(audit[0].detail.ids).toEqual(expect.arrayContaining([a.id, b.id]));
+    expect(JSON.stringify(audit[0].detail)).not.toMatch(/nama/i);
+  });
+
+  it('tidak menyentuh responden pratinjau', async () => {
+    const preview = await shopper();
+    await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
+    const res = await del({
+      ids: [preview.id],
+      confirmation: 'HAPUS',
+      password: ctx.admin.password,
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.deleted.respondents).toBe(0);
+    expect(await count()).toBe(1);
+  });
+});

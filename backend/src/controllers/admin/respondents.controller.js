@@ -17,6 +17,10 @@ export async function purge(req, res) {
   res.json(await respondents.purgeAllRespondents(req.admin, req.valid.body.password));
 }
 
+export async function deleteSelected(req, res) {
+  res.json(await respondents.deleteRespondents(req.admin, req.valid.body));
+}
+
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**

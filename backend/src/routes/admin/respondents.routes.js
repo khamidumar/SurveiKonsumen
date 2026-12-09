@@ -1,7 +1,10 @@
 import { Router } from 'express';
 
 import { exportQuerySchema } from '@survei/shared/validators/admin-export.js';
-import { purgeRespondentsSchema } from '@survei/shared/validators/admin-purge.js';
+import {
+  deleteRespondentsSchema,
+  purgeRespondentsSchema,
+} from '@survei/shared/validators/admin-purge.js';
 import { respondentFilterSchema } from '@survei/shared/validators/respondent-filter.js';
 
 import * as ctrl from '../../controllers/admin/respondents.controller.js';
@@ -18,6 +21,14 @@ adminRespondentsRouter.get(
   ctrl.list,
 );
 adminRespondentsRouter.get('/respondents/:id', ctrl.detail);
+
+adminRespondentsRouter.post(
+  '/respondents/delete',
+  requireSameOrigin(),
+  rejectInvalidJson,
+  validate({ body: deleteRespondentsSchema }, 'Konfirmasi penghapusan tidak valid.'),
+  ctrl.deleteSelected,
+);
 
 adminRespondentsRouter.get(
   '/export',
