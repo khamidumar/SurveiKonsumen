@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { loginAdminCookies } from './helpers/admin-session.js';
+import { goToLastQuestionPage } from './helpers/admin-questions.js';
 import { withTestDb } from './helpers/db.js';
 import { E2E_BASE_URL } from './helpers/e2e-env.js';
 import {
@@ -71,6 +72,7 @@ test.describe('Gambar soal (PRD v1.10)', () => {
       test(`unggah, beri teks alternatif, lepas gambar @ ${vp.width}`, async ({ page }) => {
         await page.setViewportSize(vp);
         await page.goto('/admin/soal');
+        await goToLastQuestionPage(page);
         await page.getByRole('button', { name: `Edit ${CODE}` }).click();
         await expect(page.getByText('Teks alternatif gambar')).toHaveCount(0);
 

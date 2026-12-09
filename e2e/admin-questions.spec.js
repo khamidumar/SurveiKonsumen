@@ -10,6 +10,10 @@ async function cleanup() {
 }
 
 test.describe('Admin: manajemen soal', () => {
+  // Berurutan: tes saling menambah/menghapus soal di DB yang sama, sedangkan tes pagination
+  // mengandalkan jumlah soal instrumen (60).
+  test.describe.configure({ mode: 'serial' });
+
   test.beforeAll(cleanup);
   test.afterAll(async () => {
     await cleanup();
@@ -56,6 +60,9 @@ test.describe('Admin: manajemen soal', () => {
       // Naikkan satu posisi: tersimpan di server.
       await page.getByRole('button', { name: `Naikkan ${vp.code}` }).click();
       await page.reload();
+      // Daftar dibuka di halaman 1; soal di urutan #60 ada di halaman 3 (20 soal per halaman).
+      await page.getByRole('button', { name: 'Berikutnya' }).click();
+      await page.getByRole('button', { name: 'Berikutnya' }).click();
       const items = page.locator('li', { hasText: vp.code });
       await expect(items.getByText(/#\d+/)).toHaveText('#60');
       await assertNoHorizontalScroll(page, vp.width);
@@ -65,6 +72,36 @@ test.describe('Admin: manajemen soal', () => {
       await page.getByRole('button', { name: 'Hapus', exact: true }).click();
       await expect(page.getByText(`Soal ${vp.code} dinonaktifkan.`)).toBeVisible();
       await expect(page.getByText(vp.code, { exact: true })).toHaveCount(0);
+    });
+
+    test(`pagination 20 soal per halaman @ ${vp.width}`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.goto('/admin/soal');
+      const rows = page.locator('ul.divide-y > li');
+      const prev = page.getByRole('button', { name: 'Sebelumnya' });
+      const next = page.getByRole('button', { name: 'Berikutnya' });
+
+      await expect(rows).toHaveCount(20);
+      await expect(page.getByText('Menampilkan 1–20 dari 60 soal')).toBeVisible();
+      await expect(page.getByText('Hal 1/3')).toBeVisible();
+      await expect(prev).toBeDisabled();
+      await expect(page.getByText('V01_1', { exact: true })).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await next.click();
+      await expect(page.getByText('Menampilkan 21–40 dari 60 soal')).toBeVisible();
+      await expect(rows).toHaveCount(20);
+      await expect(page.getByText('V01_1', { exact: true })).toHaveCount(0);
+
+      await next.click();
+      await expect(page.getByText('Hal 3/3')).toBeVisible();
+      await expect(page.getByText('Menampilkan 41–60 dari 60 soal')).toBeVisible();
+      await expect(rows).toHaveCount(20);
+      await expect(next).toBeDisabled();
+      await assertNoHorizontalScroll(page, vp.width);
+
+      await prev.click();
+      await expect(page.getByText('Hal 2/3')).toBeVisible();
     });
 
     test(`soal pilihan ganda dengan opsi lain @ ${vp.width}`, async ({ page }) => {

@@ -1,7 +1,7 @@
 <script setup>
 import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import {
@@ -11,6 +11,7 @@ import {
   reorderQuestions,
   updateQuestion,
 } from '@/api/admin/questions.js';
+import QuestionPager from '@/components/admin/questions/QuestionPager.vue';
 import QuestionForm from '@/components/admin/questions/QuestionForm.vue';
 import QuestionSummary from '@/components/admin/questions/QuestionSummary.vue';
 import {
@@ -23,6 +24,9 @@ import {
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/composables/useConfirmDialog.js';
+import { paginate } from '@/lib/paginate.js';
+
+const QUESTIONS_PAGE_SIZE = 20;
 
 const queryClient = useQueryClient();
 const {
@@ -37,6 +41,15 @@ const { state: confirmState, confirm, settle } = useConfirmDialog();
 
 const questions = ref([]);
 watch(data, (value) => (questions.value = value?.questions ?? []), { immediate: true });
+const page = ref(1);
+// Daftar lengkap tetap di `questions` (urutan dikirim utuh ke server); hanya tampilan yang dipecah.
+const pager = computed(() => paginate(questions.value, page.value, QUESTIONS_PAGE_SIZE));
+const listTop = ref(null);
+async function goToPage(next) {
+  page.value = next;
+  await nextTick();
+  listTop.value?.scrollIntoView({ block: 'start' });
+}
 const activeRespondentCount = computed(() => data.value?.activeRespondentCount ?? 0);
 
 const error = ref(null);
@@ -107,8 +120,11 @@ async function save() {
     notice.value = result.versioned
       ? 'Isi soal berubah dan soal sudah punya jawaban: versi baru dibuat, jawaban lama tetap aman.'
       : 'Soal berhasil disimpan.';
+    const created = !editingId.value;
     closeForm();
     await reload();
+    // Soal baru ada di urutan terakhir: buka halaman terakhir agar langsung terlihat.
+    if (created) page.value = paginate(questions.value, Infinity, QUESTIONS_PAGE_SIZE).page;
   } catch (err) {
     error.value = err.message ?? 'Gagal menyimpan soal.';
   } finally {
@@ -148,7 +164,9 @@ async function persistOrder(next) {
   await reload();
 }
 
-function move(index, dir) {
+/** `localIndex` = posisi di halaman; diubah ke posisi global agar soal yang benar ikut pindah. */
+function move(localIndex, dir) {
+  const index = pager.value.offset + localIndex;
   const target = index + dir;
   if (target < 0 || target >= questions.value.length) return;
   persistOrder(moveItem(questions.value, index, target));
@@ -229,14 +247,14 @@ function onDrop(targetId) {
       @image-changed="onImageChanged"
     />
 
-    <div class="rounded-xl border bg-card">
+    <div ref="listTop" class="scroll-mt-20 rounded-xl border bg-card">
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground">Memuat soal...</p>
       <p v-else-if="questions.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada soal.
       </p>
       <ul v-else class="divide-y">
         <li
-          v-for="(q, index) in questions"
+          v-for="(q, index) in pager.items"
           :key="q.id"
           class="flex gap-3 p-4"
           draggable="true"
@@ -250,7 +268,7 @@ function onDrop(targetId) {
               type="button"
               class="rounded p-1 hover:bg-muted"
               :aria-label="`Naikkan ${q.code}`"
-              :disabled="index === 0"
+              :disabled="pager.offset + index === 0"
               @click="move(index, -1)"
             >
               <ChevronUp class="size-4" />
@@ -259,7 +277,7 @@ function onDrop(targetId) {
               type="button"
               class="rounded p-1 hover:bg-muted"
               :aria-label="`Turunkan ${q.code}`"
-              :disabled="index === questions.length - 1"
+              :disabled="pager.offset + index === questions.length - 1"
               @click="move(index, 1)"
             >
               <ChevronDown class="size-4" />
@@ -289,6 +307,8 @@ function onDrop(targetId) {
         </li>
       </ul>
     </div>
+
+    <QuestionPager :pager="pager" @go="goToPage" />
 
     <ConfirmDialog :state="confirmState" @settle="settle" />
   </div>

@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { PRODUCT_IMPORT_HEADERS } from '../shared/src/validators/product-import.js';
 import { QUESTION_IMPORT_HEADERS } from '../shared/src/validators/question-import.js';
 import { loginAdminCookies } from './helpers/admin-session.js';
+import { goToLastQuestionPage } from './helpers/admin-questions.js';
 import { withTestDb } from './helpers/db.js';
 import { assertNoHorizontalScroll } from './helpers/respondent.js';
 
@@ -191,6 +192,7 @@ test.describe('Admin: produk & impor', () => {
       await page.getByRole('button', { name: 'Simpan Semua Baris Valid' }).click();
       await expect(page.getByText(/Impor soal berhasil! Baru: 1/)).toBeVisible();
       await page.goto('/admin/soal');
+      await goToLastQuestionPage(page);
       await expect(page.getByText(`Soal impor uji ${vp.width}`)).toBeVisible();
     });
 
