@@ -31,7 +31,7 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
     <SheetContent
       :side="side"
       class="flex flex-col gap-0 p-0"
-      :class="isDesktop ? 'w-full sm:max-w-md' : 'max-h-[88dvh] rounded-t-2xl'"
+      :class="isDesktop ? 'w-full sm:max-w-md' : 'max-h-[88dvh] rounded-t-xl'"
     >
       <SheetHeader class="border-b p-4 pr-14 text-left">
         <SheetTitle>Keranjang</SheetTitle>
@@ -39,16 +39,16 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
       </SheetHeader>
       <div class="flex-1 overflow-y-auto p-4">
         <p v-if="cart.items.length === 0" class="text-sm text-muted-foreground">
-          Keranjang masih kosong.
+          Keranjang masih kosong. Tekan Tambah pada produk untuk memasukkannya.
         </p>
         <ul v-else class="space-y-3">
           <li
             v-for="item in cart.items"
             :key="item.productId"
-            class="flex gap-3 rounded-xl border p-3"
+            class="flex gap-3 border-b pb-3 last:border-b-0 last:pb-0"
             :data-cart-kode="item.kode"
           >
-            <div class="size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+            <div class="size-14 shrink-0 overflow-hidden rounded-md bg-muted">
               <img
                 v-if="item.fotoUrl"
                 :src="item.fotoUrl"
@@ -60,7 +60,9 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
             <div class="min-w-0 flex-1">
               <div class="flex items-start justify-between gap-2">
                 <p class="truncate text-sm font-medium">{{ item.nama }}</p>
-                <p class="text-sm font-semibold tabular-nums">{{ formatRupiah(item.subtotal) }}</p>
+                <p class="whitespace-nowrap text-sm font-semibold tabular-nums">
+                  {{ formatRupiah(item.subtotal) }}
+                </p>
               </div>
               <p class="text-xs tabular-nums text-muted-foreground">
                 {{ formatRupiah(item.hargaSatuan) }}
@@ -98,9 +100,9 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
             {{ cart.totalOngkir === 0 ? 'Gratis' : formatRupiah(cart.totalOngkir) }}
           </span>
         </div>
-        <div class="flex justify-between text-sm">
-          <span class="font-medium">Total bayar</span>
-          <span class="font-semibold tabular-nums">{{ formatRupiah(cart.totalBelanja) }}</span>
+        <div class="flex justify-between border-t border-dashed border-input pt-2 text-base">
+          <span class="font-bold">Total bayar</span>
+          <span class="font-bold tabular-nums">{{ formatRupiah(cart.totalBelanja) }}</span>
         </div>
         <div class="flex justify-between text-sm">
           <span>Sisa saldo</span>
@@ -108,11 +110,12 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
         </div>
         <Button
           type="button"
-          class="min-h-11 w-full"
+          size="lg"
+          class="mt-1 w-full"
           :disabled="cart.items.length === 0 || syncing"
           @click="emit('checkout')"
         >
-          Beli / Selesaikan Pembelian
+          Selesaikan pembelian
         </Button>
       </div>
     </SheetContent>

@@ -76,8 +76,8 @@ test.describe('Pratinjau responden (R10)', () => {
       await page.waitForURL('**/mulai');
       await expectPillCoversNothing(page);
       await fillRegistration(page, { nama });
-      await page.getByRole('button', { name: /Lanjut ke survei/ }).click();
-      await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
+      await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
+      await expect(page.getByText('Data tersimpan')).toBeVisible();
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
 
       // Survei.
@@ -92,16 +92,16 @@ test.describe('Pratinjau responden (R10)', () => {
       await expectPillCoversNothing(page);
       await cards
         .first()
-        .getByRole('button', { name: /^\+ Keranjang/ })
+        .getByRole('button', { name: /^Tambah/ })
         .click();
-      await page.getByRole('button', { name: /^Keranjang, 1 barang/ }).click();
+      await page.getByRole('button', { name: /^Keranjang 1 barang/ }).click();
       const sheet = page.getByRole('dialog', { name: 'Keranjang' });
-      await sheet.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }).click();
+      await sheet.getByRole('button', { name: 'Selesaikan pembelian' }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Ya, selesaikan' }).click();
 
       // Struk.
       await page.waitForURL('**/selesai', { timeout: 15_000 });
-      await expect(page.getByRole('heading', { name: 'Terima Kasih!' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Terima kasih/, level: 1 })).toBeVisible();
       await expectPillCoversNothing(page);
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
@@ -152,7 +152,7 @@ test.describe('Pratinjau responden (R10)', () => {
       await expectNoContrastViolations(page);
       await page.getByRole('button', { name: 'Mulai pratinjau', exact: true }).click();
       await page.waitForURL('**/survei');
-      await expect(page.getByRole('heading', { name: 'Survei', level: 1 })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Halo, Pratinjau', level: 1 })).toBeVisible();
       await expectPillCoversNothing(page);
       await exitPreview(page, vp);
 

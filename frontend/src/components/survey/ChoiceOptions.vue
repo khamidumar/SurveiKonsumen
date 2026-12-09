@@ -59,11 +59,11 @@ function onKeydown(event) {
       :tabindex="isTabStop(index + 1) ? 0 : -1"
       :class="
         cn(
-          'flex min-h-12 w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left text-sm leading-snug transition-colors',
+          'flex min-h-12 w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left text-[0.9375rem] leading-snug transition-colors',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           modelValue === index + 1
-            ? 'border-primary bg-primary/10 text-foreground'
-            : 'border-input bg-background text-foreground hover:bg-muted active:bg-muted/70',
+            ? 'border-primary bg-accent text-foreground'
+            : 'border-border bg-background text-foreground hover:border-input hover:bg-surface active:bg-muted',
         )
       "
       @click="emit('select', index + 1)"
@@ -75,13 +75,13 @@ function onKeydown(event) {
             'flex size-7 shrink-0 items-center justify-center rounded-md border text-xs font-semibold',
             modelValue === index + 1
               ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-muted text-muted-foreground',
+              : 'border-input bg-background text-muted-foreground',
           )
         "
       >
         {{ CHOICE_LETTERS[index] }}
       </span>
-      <span class="pt-1">
+      <span class="pt-[3px]">
         <span class="sr-only">{{ CHOICE_LETTERS[index] }}. </span>{{ text }}
       </span>
     </button>

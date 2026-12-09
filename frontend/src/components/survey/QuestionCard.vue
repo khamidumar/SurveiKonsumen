@@ -31,8 +31,8 @@ const otherMissing = computed(() => props.missing && otherOpen.value);
     :aria-labelledby="labelId"
     :class="
       cn(
-        'rounded-2xl border bg-card p-4 shadow-sm transition-colors sm:p-5',
-        missing ? 'border-destructive ring-2 ring-destructive/30' : 'border-border',
+        'rounded-lg border bg-card p-4 transition-colors sm:px-6 sm:py-5',
+        missing ? 'border-destructive ring-1 ring-destructive' : 'border-border',
         shaking && 'animate-[shake_0.35s_ease-in-out]',
       )
     "
@@ -48,14 +48,14 @@ const otherMissing = computed(() => props.missing && otherOpen.value);
       </div>
     </div>
 
-    <p :id="labelId" class="mt-2 text-base font-medium leading-relaxed">{{ question.text }}</p>
+    <p :id="labelId" class="mt-1.5 text-base font-semibold leading-normal">{{ question.text }}</p>
     <QuestionImage
       v-if="question.imageUrl"
       :src="question.imageUrl"
       :alt="question.imageAlt || `Gambar untuk soal ${question.number}`"
     />
 
-    <div class="mt-4">
+    <div class="mt-3.5">
       <ChoiceOptions
         v-if="isChoice"
         :labelledby="labelId"

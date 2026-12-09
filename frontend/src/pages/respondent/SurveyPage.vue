@@ -1,9 +1,10 @@
 <script setup>
 import { isOtherSelected } from '@survei/shared/survey-pages.js';
-import { useQueryClient } from '@tanstack/vue-query';
-import { nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { getMe } from '@/api/respondent.js';
 import { getSurveyQuestions, submitSurvey } from '@/api/survey.js';
 import QuestionCard from '@/components/survey/QuestionCard.vue';
 import SurveyPager from '@/components/survey/SurveyPager.vue';
@@ -16,6 +17,9 @@ const OTHER_TEXT_DEBOUNCE_MS = 600;
 
 const router = useRouter();
 const queryClient = useQueryClient();
+// Guard router sudah memuat ['me']; hanya membaca cache untuk sapaan.
+const { data: me } = useQuery({ queryKey: ['me'], queryFn: getMe });
+const firstName = computed(() => me.value?.respondent.nama.split(' ')[0] ?? '');
 const loading = ref(true);
 const loadError = ref(null);
 const questions = ref([]);
@@ -204,20 +208,29 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:py-8">
-    <div class="space-y-2">
-      <p class="text-sm font-medium text-primary">Langkah 2 dari 3</p>
-      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Survei</h1>
-      <p class="text-sm text-muted-foreground">
-        Pilih jawaban yang paling sesuai. Jawaban Anda tersimpan otomatis.
+  <main class="mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-6">
+    <SurveyProgress
+      v-if="!loading && !loadError && questions.length > 0"
+      :page-number="survey.pageIndex.value + 1"
+      :page-count="survey.pageCount.value"
+      :answered="survey.answeredCount.value"
+      :total="questions.length"
+    />
+
+    <div class="pt-5">
+      <h1 class="text-2xl font-bold tracking-tight">
+        {{ firstName ? `Halo, ${firstName}` : 'Survei' }}
+      </h1>
+      <p class="mt-1 text-[0.9375rem] text-muted-foreground">
+        Pilih jawaban yang paling sesuai dengan kebiasaan Anda. Jawaban tersimpan otomatis.
       </p>
     </div>
 
-    <p v-if="loading" class="text-sm text-muted-foreground" role="status">Memuat soal...</p>
+    <p v-if="loading" class="mt-6 text-sm text-muted-foreground" role="status">Memuat soal...</p>
 
     <div
       v-else-if="loadError"
-      class="rounded-2xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+      class="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
       role="alert"
     >
       {{ loadError }}
@@ -225,19 +238,12 @@ async function onSubmit() {
 
     <p
       v-else-if="questions.length === 0"
-      class="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground"
+      class="mt-6 rounded-lg border border-dashed bg-card p-6 text-center text-sm text-muted-foreground"
     >
       Belum ada soal yang aktif. Hubungi penyelenggara survei.
     </p>
 
-    <div v-else class="space-y-5">
-      <SurveyProgress
-        :page-number="survey.pageIndex.value + 1"
-        :page-count="survey.pageCount.value"
-        :answered="survey.answeredCount.value"
-        :total="questions.length"
-      />
-
+    <template v-else>
       <!-- Judul bagian sengaja tidak ditampilkan (PRD v1.12 FR-S-01). Heading tak terlihat ini
            jadi target fokus setelah ganti halaman: pengguna keyboard/pembaca layar mulai dari soal
            pertama; nomor halaman sudah diumumkan oleh aria-live di SurveyProgress. -->
@@ -245,13 +251,13 @@ async function onSubmit() {
 
       <div
         v-if="toast"
-        class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+        class="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
         role="alert"
       >
         {{ toast }}
       </div>
 
-      <div class="space-y-4">
+      <div class="mt-4 space-y-3">
         <QuestionCard
           v-for="q in survey.pageQuestions.value"
           :key="q.id"
@@ -274,6 +280,6 @@ async function onSubmit() {
         @next="onNext"
         @submit="onSubmit"
       />
-    </div>
+    </template>
   </main>
 </template>

@@ -602,3 +602,15 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   8. Tidak ada kode error baru: `INVALID_TOKEN` (400), `CONFLICT` (409), `RATE_LIMITED`, `VALIDATION_ERROR`, `NOT_FOUND`.
 - **Alasan:** Mengikuti jawaban pemilik; memakai pola yang sudah ada (bcrypt cost 12, rate-limiter-flexible, audit log, Zod strict, `withTransaction`).
 - **Dampak/Alternatif yang ditolak:** Peran Pemilik vs Admin (ditolak pemilik); undangan via email untuk akun baru (pemilik ingin email tidak harus asli); hapus permanen akun (merusak jejak audit); tabel sesi di server (perubahan lebih besar dari `session_version`). Penonaktifan dan reset memaksa semua sesi akun itu keluar.
+
+## 2026-12-09 — Merapikan tampilan responden (mock `mock/responden-rapi.html`)
+
+- **Konteks:** Tampilan responden sudah berfungsi tetapi belum rapi: lebar header tidak sama dengan halaman belanja, chip kode lanjut terlalu tinggi, bilah progres survei menempel dengan celah, saldo pecah dua baris di 360 px, warna hover tertinggal setelah diketuk di HP, dan semua elemen membulat 16 px dengan bayangan. Pemilik menyetujui mock `mock/responden-rapi.html` beserta empat tambahan: teks tombol baru, bilah keranjang di bawah layar HP, teks "Pilihan Anda" pada Likert, dan tinggi kotak saldo seperti di mock.
+- **Keputusan:**
+  1. Token tema responden: `--radius` 0,75rem, `--surface` (latar halaman abu sangat muda) untuk kartu putih tanpa bayangan, `--muted-foreground` digelapkan ke 216 14% 42% agar tetap 4,5:1 di atas `--surface`/`--muted`. Varian tombol `lg` memakai radius bersama (sebelumnya `rounded-xl`); admin tidak memakai `lg` dan memakai token sendiri di `.theme-admin`.
+  2. `future.hoverOnlyWhenSupported` di Tailwind: semua `hover:` hanya aktif di perangkat yang punya hover (berlaku juga untuk admin; di desktop tidak ada perubahan).
+  3. Komponen `StepRail` (Data diri → Survei → Belanja) menggantikan teks "Langkah X dari 3" di header semua tahap; header responden tinggi tetap 56 px dan selebar konten halaman, bilah progres survei menempel di `top-14`.
+  4. Belanja: sisa saldo jadi angka utama dengan meter "Terpakai … dari …" (test id `total-belanja` pindah ke angka terpakai), kategori digeser horizontal di HP, kartu produk tanpa bayangan dengan tombol "Tambah"/"Tambah lagi (n)", bilah "Lihat keranjang" di bawah layar HP (< 768 px) saat keranjang berisi. Tombol keranjang di atas tetap ber-`aria-label` "Keranjang, n barang".
+  5. Teks: "Simpan dan lanjut", "Data tersimpan", "Halaman berikutnya", "Selesaikan pembelian", judul survei "Halo, {nama depan}", struk "Terima kasih, {nama depan}". Tes e2e disesuaikan.
+- **Alasan:** Mengikuti mock yang disetujui pemilik; perubahan hanya tampilan. Data, aturan bisnis, dan endpoint tidak berubah (saldo, harga, dan katalog tetap dari server).
+- **Dampak/Alternatif yang ditolak:** Bilah saldo yang menyusut saat digulir tidak dikerjakan (tinggi mengikuti mock). Dropdown PayLater tetap `<select>` bawaan (tidak diubah jadi daftar radio) agar alur data diri yang sudah teruji tidak berubah.

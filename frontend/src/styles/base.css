@@ -27,6 +27,7 @@
     --font-sans: 'Plus Jakarta Sans';
 
     --background: 0 0% 100%;
+    --surface: 216 33% 97%;
     --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
@@ -39,7 +40,8 @@
     --secondary-foreground: 222 47% 11%;
 
     --muted: 214 32% 96%;
-    --muted-foreground: 215 16% 47%;
+    /* 216 14% 42% (#5b6779): 5,2:1 di atas --muted, 5,4:1 di atas --surface. */
+    --muted-foreground: 216 14% 42%;
 
     --accent: 214 95% 93%;
     --accent-foreground: 221 83% 40%;
@@ -60,7 +62,7 @@
     --input: 214 32% 91%;
     --ring: 221 83% 53%;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
   }
 
   * {

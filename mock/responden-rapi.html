@@ -1,0 +1,1794 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock: tampilan responden dirapikan</title>
+    <style>
+      /* Font sama dengan aplikasi (main.js memuat Plus Jakarta Sans dari @fontsource). */
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-weight: 400;
+        src: url('../frontend/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-weight: 500;
+        src: url('../frontend/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-weight: 600;
+        src: url('../frontend/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2')
+          format('woff2');
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-weight: 700;
+        src: url('../frontend/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2')
+          format('woff2');
+      }
+
+      /*
+       * Token = base.css responden yang sekarang. Perubahan hanya:
+       * --radius 1rem -> 0.75rem (kartu 12 px, tombol/input 10 px), dan
+       * --surface untuk latar halaman abu sangat muda supaya kartu putih terbaca tanpa bayangan.
+       */
+      :root {
+        --background: #ffffff;
+        --surface: #f6f8fb;
+        --foreground: #0f172a;
+        --primary: #2563eb;
+        --primary-hover: #1d4ed8;
+        --primary-soft: #eff4ff;
+        --muted: #f1f5f9;
+        --muted-foreground: #5b6779;
+        --border: #e2e8f0;
+        --input: #cbd5e1;
+        --destructive: #dc2626;
+        --success: #047857;
+        --radius: 0.75rem;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #e9edf3;
+        color: var(--foreground);
+        font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      a[href],
+      button:not(:disabled),
+      select,
+      label[for],
+      summary {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: not-allowed;
+      }
+      :focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      .num {
+        font-variant-numeric: tabular-nums;
+      }
+      svg {
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+      }
+
+      /* ---------- Bilah mock (bukan bagian desain) ---------- */
+      .mockbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.75rem;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 0.8125rem;
+      }
+      .mockbar strong {
+        margin-right: 0.25rem;
+      }
+      .mockbar button {
+        min-height: 2.25rem;
+        padding: 0 0.75rem;
+        border: 1px solid #475569;
+        border-radius: 0.5rem;
+        background: transparent;
+      }
+      .mockbar button[aria-pressed='true'] {
+        background: #f8fafc;
+        color: #0f172a;
+        border-color: #f8fafc;
+      }
+      .mockbar .sep {
+        width: 1px;
+        height: 1.5rem;
+        background: #475569;
+        margin: 0 0.25rem;
+      }
+      .mocknote {
+        max-width: 72rem;
+        margin: 0.75rem auto 0;
+        padding: 0 1rem;
+        font-size: 0.8125rem;
+        color: #334155;
+      }
+
+      /* Bingkai: lebar 360 (HP) atau penuh. Container query = tata letak ikut lebar bingkai. */
+      .frame {
+        container-type: inline-size;
+        margin: 1rem auto 3rem;
+        background: var(--surface);
+        min-height: 780px;
+        position: relative;
+        overflow: clip;
+      }
+      .frame[data-w='360'] {
+        width: 360px;
+        border: 1px solid #94a3b8;
+        border-radius: 1.25rem;
+      }
+      .frame[data-w='full'] {
+        width: min(1280px, 100% - 2rem);
+        border: 1px solid #94a3b8;
+        border-radius: 0.75rem;
+      }
+      .screen {
+        display: none;
+      }
+      .screen.on {
+        display: block;
+      }
+
+      /* ---------- Komponen bersama ---------- */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0 1.125rem;
+        border-radius: calc(var(--radius) - 2px);
+        border: 1px solid transparent;
+        font-weight: 600;
+        font-size: 0.9375rem;
+        text-decoration: none;
+        transition:
+          background-color 150ms,
+          border-color 150ms;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn-outline {
+        background: var(--background);
+        border-color: var(--input);
+      }
+      .btn-lg {
+        min-height: 3rem;
+        font-size: 1rem;
+      }
+      .btn-block {
+        width: 100%;
+      }
+      .btn:disabled {
+        background: #cbd5e1;
+        color: #475569;
+        border-color: transparent;
+      }
+      .btn-primary:active:not(:disabled) {
+        background: #1e40af;
+      }
+      .btn-outline:active:not(:disabled) {
+        background: var(--muted);
+      }
+      /* Hover hanya untuk perangkat yang punya hover: di HP warna tidak "nyangkut" setelah diketuk. */
+      @media (hover: hover) {
+        .btn-primary:hover:not(:disabled) {
+          background: var(--primary-hover);
+        }
+        .btn-outline:hover:not(:disabled) {
+          background: var(--muted);
+        }
+      }
+      .card {
+        background: var(--background);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .small {
+        font-size: 0.8125rem;
+      }
+
+      /* ---------- Header responden: tahap + kode lanjut ---------- */
+      .rhead {
+        position: sticky;
+        top: var(--mockbar-h, 0px);
+        z-index: 20;
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+      }
+      .rhead-in {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 3.5rem;
+        padding: 0.375rem 1rem;
+        margin: 0 auto;
+      }
+      .w-form {
+        max-width: 32rem;
+      }
+      .w-survey {
+        max-width: 44rem;
+      }
+      .w-shop {
+        max-width: 72rem;
+      }
+      /* Penanda tahap: motif yang diulang di beranda, header, dan struk. */
+      .steps {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-size: 0.75rem;
+        min-width: 0;
+      }
+      .steps li {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+      }
+      .steps li + li::before {
+        content: '';
+        width: 0.75rem;
+        height: 1px;
+        background: var(--input);
+        margin-right: 0.075rem;
+      }
+      .dot {
+        display: inline-grid;
+        place-items: center;
+        width: 1.25rem;
+        height: 1.25rem;
+        border-radius: 999px;
+        border: 1px solid var(--input);
+        font-size: 0.6875rem;
+        font-weight: 700;
+        background: var(--background);
+      }
+      .steps .done .dot {
+        background: var(--foreground);
+        border-color: var(--foreground);
+        color: #fff;
+      }
+      .steps .now {
+        color: var(--foreground);
+        font-weight: 700;
+      }
+      .steps .now .dot {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      /* Di HP label tahap yang belum/sudah dilewati disembunyikan; angka tetap terlihat. */
+      .steps li:not(.now) .lbl {
+        display: none;
+      }
+      @container (min-width: 560px) {
+        .steps li:not(.now) .lbl {
+          display: inline;
+        }
+        .steps li + li::before {
+          width: 1.25rem;
+        }
+      }
+      .code {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.125rem;
+        flex-shrink: 0;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding-left: 0.75rem;
+        font-size: 0.75rem;
+        background: var(--surface);
+      }
+      .code b {
+        font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+        letter-spacing: 0.06em;
+        font-weight: 600;
+      }
+      .code .k {
+        display: none;
+        color: var(--muted-foreground);
+        margin-right: 0.25rem;
+      }
+      @container (min-width: 640px) {
+        .code .k {
+          display: inline;
+        }
+      }
+      .code button {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.25rem;
+        border: 0;
+        background: transparent;
+        border-radius: 999px;
+        color: var(--muted-foreground);
+      }
+      @media (hover: hover) {
+        .code button:hover {
+          color: var(--foreground);
+        }
+      }
+
+      /* ---------- Beranda ---------- */
+      .landing {
+        max-width: 36rem;
+        margin: 0 auto;
+        padding: 3rem 1.25rem 2.5rem;
+      }
+      .landing h1 {
+        font-size: 1.75rem;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      @container (min-width: 640px) {
+        .landing {
+          padding-top: 5rem;
+        }
+        .landing h1 {
+          font-size: 2.25rem;
+        }
+      }
+      .landing .lead {
+        margin-top: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .flow {
+        list-style: none;
+        margin: 2rem 0;
+        padding: 0;
+        border-left: 1px solid var(--input);
+        margin-left: 0.625rem;
+      }
+      .flow li {
+        position: relative;
+        padding: 0 0 1.25rem 1.5rem;
+      }
+      .flow li:last-child {
+        padding-bottom: 0;
+      }
+      .flow .dot {
+        position: absolute;
+        left: -0.625rem;
+        top: 0.0625rem;
+      }
+      .flow h2 {
+        font-size: 1rem;
+      }
+      .flow p {
+        font-size: 0.875rem;
+        color: var(--muted-foreground);
+      }
+      .actions {
+        display: grid;
+        gap: 0.75rem;
+      }
+      @container (min-width: 560px) {
+        .actions {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .fine {
+        margin-top: 1.25rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+
+      /* ---------- Data diri ---------- */
+      .page {
+        margin: 0 auto;
+        padding: 1.5rem 1rem 2rem;
+      }
+      .intro h1 {
+        font-size: 1.5rem;
+        letter-spacing: -0.015em;
+      }
+      .intro p {
+        margin-top: 0.25rem;
+        color: var(--muted-foreground);
+        font-size: 0.9375rem;
+      }
+      .form {
+        margin-top: 1.25rem;
+        padding: 1.25rem 1rem;
+        display: grid;
+        gap: 1.25rem;
+      }
+      @container (min-width: 560px) {
+        .form {
+          padding: 1.5rem;
+        }
+      }
+      .field label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 0.375rem;
+        line-height: 1.4;
+      }
+      .field label .req {
+        color: var(--destructive);
+      }
+      .field .hint {
+        display: block;
+        font-weight: 400;
+        color: var(--muted-foreground);
+        font-size: 0.8125rem;
+        margin-top: 0.125rem;
+      }
+      .input {
+        display: block;
+        width: 100%;
+        min-height: 3rem;
+        padding: 0 0.875rem;
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) - 2px);
+        background: var(--background);
+        font-size: 1rem;
+      }
+      .input:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 0;
+        border-color: var(--primary);
+      }
+      select.input {
+        appearance: none;
+        padding-right: 2.5rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235b6779' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.875rem center;
+      }
+      .err {
+        margin-top: 0.375rem;
+        font-size: 0.8125rem;
+        color: var(--destructive);
+      }
+      .field.bad .input {
+        border-color: var(--destructive);
+      }
+      .resume {
+        margin-top: 1.25rem;
+        padding: 1.25rem 1rem;
+      }
+      .resume h2 {
+        font-size: 1.0625rem;
+      }
+      .resume .codebox {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+      }
+      .resume .codebox output {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        min-height: 3rem;
+        padding: 0 1rem;
+        border: 1px dashed var(--input);
+        border-radius: calc(var(--radius) - 2px);
+        background: var(--surface);
+        font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+        font-size: 1.25rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+      .resume .codebox .btn {
+        width: 3rem;
+        padding: 0;
+      }
+      .ok {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        color: var(--success);
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-bottom: 0.5rem;
+      }
+
+      /* ---------- Survei ---------- */
+      .sprog {
+        border-top: 1px solid var(--border);
+      }
+      .sprog-in {
+        margin: 0 auto;
+        padding: 0.5rem 1rem 0.625rem;
+      }
+      .sprog-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.8125rem;
+      }
+      .bar {
+        height: 0.375rem;
+        background: var(--muted);
+        border-radius: 999px;
+        margin-top: 0.375rem;
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: var(--primary);
+        border-radius: 999px;
+        transition: width 250ms;
+      }
+      .qlist {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+      .q {
+        padding: 1rem;
+      }
+      @container (min-width: 560px) {
+        .q {
+          padding: 1.25rem 1.5rem;
+        }
+      }
+      .q.missing {
+        border-color: var(--destructive);
+        box-shadow: 0 0 0 1px var(--destructive);
+      }
+      .qmeta {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+        min-height: 1.125rem;
+      }
+      .qmeta .saved {
+        color: var(--success);
+      }
+      .qtext {
+        margin-top: 0.375rem;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.5;
+      }
+      .opts {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.875rem;
+      }
+      .opt {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        width: 100%;
+        min-height: 3rem;
+        padding: 0.625rem 0.75rem;
+        text-align: left;
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 2px);
+        background: var(--background);
+        font-size: 0.9375rem;
+        line-height: 1.4;
+      }
+      .opt .let {
+        display: grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        flex-shrink: 0;
+        border: 1px solid var(--input);
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--muted-foreground);
+      }
+      .opt .t {
+        padding-top: 0.1875rem;
+      }
+      .opt[aria-checked='true'] {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+      .opt[aria-checked='true'] .let {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .opt:active {
+        background: var(--muted);
+      }
+      @media (hover: hover) {
+        .opt:hover:not([aria-checked='true']) {
+          border-color: var(--input);
+          background: var(--surface);
+        }
+      }
+      .likert {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.375rem;
+        margin-top: 0.875rem;
+      }
+      .lk {
+        min-height: 3rem;
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) - 2px);
+        background: var(--background);
+        font-weight: 700;
+        font-size: 1rem;
+      }
+      .lk[aria-checked='true'] {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      @media (hover: hover) {
+        .lk:hover:not([aria-checked='true']) {
+          background: var(--surface);
+        }
+      }
+      .lk-ends {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-top: 0.375rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .lk-pick {
+        margin-top: 0.5rem;
+        font-size: 0.8125rem;
+        min-height: 1.25rem;
+      }
+      .lk-pick b {
+        color: var(--primary);
+      }
+      .alert {
+        margin-top: 1rem;
+        padding: 0.75rem 0.875rem;
+        border-radius: calc(var(--radius) - 2px);
+        border: 1px solid #fcd34d;
+        background: #fffbeb;
+        color: #78350f;
+        font-size: 0.875rem;
+      }
+      .pager {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        margin-top: 1rem;
+        background: var(--background);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 12px rgb(15 23 42 / 0.05);
+      }
+      .pager-in {
+        display: flex;
+        gap: 0.75rem;
+        margin: 0 auto;
+        padding: 0.75rem 1rem;
+      }
+      .pager-in .btn-primary {
+        flex: 1;
+      }
+      @container (min-width: 560px) {
+        .pager-in {
+          justify-content: space-between;
+        }
+        .pager-in .btn-primary {
+          flex: 0 0 auto;
+          min-width: 12rem;
+        }
+      }
+
+      /* ---------- Belanja ---------- */
+      .shop-top {
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+      }
+      .shop-top-in {
+        margin: 0 auto;
+        padding: 0.75rem 1rem;
+        display: grid;
+        gap: 0.75rem;
+      }
+      .wallet {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 0.25rem 1rem;
+      }
+      .wallet .lab {
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .wallet .big {
+        font-size: 1.375rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+      }
+      .wallet .bar {
+        grid-column: 1 / -1;
+        height: 0.5rem;
+      }
+      .wallet .bar span {
+        background: var(--foreground);
+      }
+      .wallet .sub {
+        grid-column: 1 / -1;
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .cartbtn {
+        position: relative;
+      }
+      .cartbtn .n {
+        display: inline-grid;
+        place-items: center;
+        min-width: 1.375rem;
+        height: 1.375rem;
+        padding: 0 0.3rem;
+        border-radius: 999px;
+        background: var(--primary);
+        color: #fff;
+        font-size: 0.75rem;
+      }
+      .cartbtn .txt {
+        display: none;
+      }
+      @container (min-width: 640px) {
+        .cartbtn .txt {
+          display: inline;
+        }
+        .wallet .big {
+          font-size: 1.625rem;
+        }
+      }
+      .cats {
+        display: flex;
+        gap: 0.5rem;
+        overflow-x: auto;
+        padding: 0.75rem 1rem;
+        margin: 0 auto;
+        scrollbar-width: none;
+      }
+      .chip {
+        flex-shrink: 0;
+        min-height: 2.75rem;
+        padding: 0 1rem;
+        border-radius: 999px;
+        border: 1px solid var(--input);
+        background: var(--background);
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+      .chip[aria-pressed='true'] {
+        background: var(--foreground);
+        border-color: var(--foreground);
+        color: #fff;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.625rem;
+        margin: 0 auto;
+        padding: 0 1rem 6rem;
+      }
+      @container (min-width: 720px) {
+        .grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 1rem;
+          padding-bottom: 2rem;
+        }
+      }
+      @container (min-width: 1000px) {
+        .grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      .pcard {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .pimg {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--border);
+        background: var(--muted);
+        color: var(--muted-foreground);
+        font-size: 0.75rem;
+        padding: 0.5rem;
+      }
+      .pbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        flex: 1;
+        padding: 0.625rem 0.625rem 0.75rem;
+      }
+      @container (min-width: 720px) {
+        .pbody {
+          padding: 0.75rem 0.875rem 0.875rem;
+        }
+      }
+      .pname {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: 2.6em;
+        border: 0;
+        padding: 0;
+        background: none;
+        text-align: left;
+        font-size: 0.875rem;
+        font-weight: 500;
+        line-height: 1.3;
+      }
+      @media (hover: hover) {
+        .pname:hover {
+          text-decoration: underline;
+        }
+      }
+      .price {
+        font-weight: 700;
+        font-size: 0.9375rem;
+      }
+      .was {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .was s {
+        text-decoration-thickness: 1px;
+      }
+      .disc {
+        padding: 0 0.25rem;
+        border-radius: 0.25rem;
+        background: #ffe4e6;
+        color: #9f1239;
+        font-weight: 700;
+        font-size: 0.6875rem;
+      }
+      .ship {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .ship.free {
+        color: var(--success);
+        font-weight: 600;
+      }
+      .ship svg {
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+      .meta {
+        font-size: 0.75rem;
+        color: var(--muted-foreground);
+      }
+      .meta .star {
+        color: #b45309;
+      }
+      .pcard .btn {
+        min-height: 2.75rem;
+        font-size: 0.875rem;
+        padding: 0 0.5rem;
+      }
+      .pcard .add-wrap {
+        margin-top: auto;
+        padding-top: 0.5rem;
+      }
+      .pcard .btn-outline.in {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .cartbar {
+        position: sticky;
+        bottom: 0;
+        z-index: 15;
+        padding: 0.625rem 1rem 0.75rem;
+        background: var(--background);
+        border-top: 1px solid var(--border);
+        box-shadow: 0 -4px 12px rgb(15 23 42 / 0.06);
+      }
+      .cartbar .btn {
+        justify-content: space-between;
+      }
+      @container (min-width: 720px) {
+        .cartbar {
+          display: none;
+        }
+      }
+
+      /* Lembar keranjang */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        background: rgb(15 23 42 / 0.45);
+      }
+      .sheet {
+        position: absolute;
+        z-index: 41;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 88%;
+        display: flex;
+        flex-direction: column;
+        background: var(--background);
+        border-radius: 1rem 1rem 0 0;
+        box-shadow: 0 -8px 24px rgb(15 23 42 / 0.15);
+      }
+      @container (min-width: 720px) {
+        .sheet {
+          left: auto;
+          top: 0;
+          width: 26rem;
+          max-height: none;
+          border-radius: 0;
+        }
+      }
+      .sheet header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 0.5rem 0.5rem 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet h2 {
+        font-size: 1.0625rem;
+      }
+      .iconbtn {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: transparent;
+      }
+      .sheet .items {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.75rem 1rem;
+        display: grid;
+        gap: 0.75rem;
+        align-content: start;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 3.5rem 1fr;
+        gap: 0.75rem;
+      }
+      .item .th {
+        aspect-ratio: 1;
+        border-radius: 0.5rem;
+        background: var(--muted);
+      }
+      .item .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+      }
+      .item .nm {
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .item .ctl {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 0.375rem;
+      }
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--input);
+        border-radius: calc(var(--radius) - 2px);
+      }
+      .stepper button {
+        width: 2.75rem;
+        height: 2.5rem;
+        border: 0;
+        background: transparent;
+        font-size: 1.125rem;
+      }
+      .stepper output {
+        min-width: 2rem;
+        text-align: center;
+        font-weight: 600;
+      }
+      .linkdel {
+        min-height: 2.75rem;
+        padding: 0 0.5rem;
+        border: 0;
+        background: transparent;
+        color: var(--destructive);
+        font-size: 0.8125rem;
+        font-weight: 500;
+      }
+      .sheet footer {
+        border-top: 1px solid var(--border);
+        padding: 0.75rem 1rem 1rem;
+      }
+      .sum {
+        display: grid;
+        gap: 0.25rem;
+        margin: 0 0 0.75rem;
+        font-size: 0.875rem;
+      }
+      .sum div {
+        display: flex;
+        justify-content: space-between;
+      }
+      .sum dt {
+        color: var(--muted-foreground);
+      }
+      .sum .tot {
+        font-weight: 700;
+        font-size: 1rem;
+        padding-top: 0.375rem;
+        border-top: 1px dashed var(--input);
+        margin-top: 0.25rem;
+      }
+      .sum .tot dt {
+        color: var(--foreground);
+      }
+
+      /* ---------- Struk ---------- */
+      .receipt {
+        max-width: 28rem;
+        margin: 0 auto;
+        padding: 2rem 1rem 3rem;
+      }
+      .receipt .head {
+        text-align: center;
+      }
+      .receipt .head .ok {
+        justify-content: center;
+      }
+      .receipt h1 {
+        font-size: 1.5rem;
+        letter-spacing: -0.015em;
+      }
+      .paper {
+        margin-top: 1.25rem;
+        padding: 1.25rem 1rem;
+      }
+      .paper .cut {
+        border: 0;
+        border-top: 1px dashed var(--input);
+        margin: 1rem 0;
+      }
+      .kv {
+        display: grid;
+        gap: 0.375rem;
+        margin: 0;
+        font-size: 0.8125rem;
+      }
+      .kv div {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .kv dt {
+        color: var(--muted-foreground);
+        white-space: nowrap;
+      }
+      .kv dd {
+        margin: 0;
+        text-align: right;
+      }
+      .ritems {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 0.75rem;
+        font-size: 0.875rem;
+      }
+      .ritems li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+      }
+      .ritems small {
+        display: block;
+        color: var(--muted-foreground);
+        font-size: 0.75rem;
+      }
+      .kv .grand {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--foreground);
+      }
+      .kv .grand dt {
+        color: var(--foreground);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="mockbar" aria-label="Kontrol mock">
+      <strong>Mock responden</strong>
+      <button type="button" data-go="landing" aria-pressed="false">Beranda</button>
+      <button type="button" data-go="data" aria-pressed="true">Data diri</button>
+      <button type="button" data-go="survey" aria-pressed="false">Survei</button>
+      <button type="button" data-go="shop" aria-pressed="false">Belanja</button>
+      <button type="button" data-go="done" aria-pressed="false">Struk</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" data-w="360" aria-pressed="true">HP 360</button>
+      <button type="button" data-w="full" aria-pressed="false">Desktop</button>
+    </header>
+    <p class="mocknote">
+      Isi produk, soal, dan angka di mock ini hanya contoh untuk menunjukkan tata letak. Di aplikasi
+      semuanya tetap diambil dari server.
+    </p>
+
+    <div class="frame" id="frame" data-w="360">
+      <!-- ================= BERANDA ================= -->
+      <main class="screen" data-screen="landing">
+        <div class="landing">
+          <h1>Survei konsumen dan simulasi belanja marketplace</h1>
+          <p class="lead">
+            Isi survei singkat tentang kebiasaan belanja online, lalu coba belanja dengan uang dummy.
+            Perkiraan waktu sekitar 10 menit.
+          </p>
+          <ol class="flow" aria-label="Urutan pengisian">
+            <li>
+              <span class="dot" aria-hidden="true">1</span>
+              <h2>Data diri</h2>
+              <p>Nama, tanggal lahir, rentang pendapatan, dan satu pertanyaan PayLater. Tanpa akun.</p>
+            </li>
+            <li>
+              <span class="dot" aria-hidden="true">2</span>
+              <h2>Survei</h2>
+              <p>Pilih jawaban yang paling sesuai. Jawaban tersimpan otomatis.</p>
+            </li>
+            <li>
+              <span class="dot" aria-hidden="true">3</span>
+              <h2>Simulasi belanja</h2>
+              <p>Pilih produk dengan saldo dummy, lalu terima struknya.</p>
+            </li>
+          </ol>
+          <div class="actions">
+            <button type="button" class="btn btn-primary btn-lg" data-go="data">Mulai isi survei</button>
+            <button type="button" class="btn btn-outline btn-lg">Lanjutkan dengan kode</button>
+          </div>
+          <p class="fine">Data Anda hanya dipakai untuk penelitian dan tidak dibagikan ke pihak lain.</p>
+        </div>
+      </main>
+
+      <!-- ================= DATA DIRI ================= -->
+      <div class="screen on" data-screen="data">
+        <header class="rhead">
+          <div class="rhead-in w-form">
+            <ol class="steps" aria-label="Tahap pengisian">
+              <li class="now" aria-current="step"><span class="dot">1</span><span class="lbl">Data diri</span></li>
+              <li><span class="dot">2</span><span class="lbl">Survei</span></li>
+              <li><span class="dot">3</span><span class="lbl">Belanja</span></li>
+            </ol>
+          </div>
+        </header>
+        <main class="page w-form">
+          <div class="intro">
+            <h1>Data diri</h1>
+            <p>Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.</p>
+          </div>
+
+          <form class="card form" id="regform" novalidate>
+            <div class="field">
+              <label for="nama">Nama lengkap <span class="req" aria-hidden="true">*</span></label>
+              <input id="nama" class="input" type="text" autocomplete="name" placeholder="Nama Anda" required />
+            </div>
+            <div class="field">
+              <label for="tgl">Tanggal lahir <span class="req" aria-hidden="true">*</span></label>
+              <input id="tgl" class="input" type="date" required />
+            </div>
+            <div class="field">
+              <label for="pend"
+                >Pendapatan atau uang saku per bulan <span class="req" aria-hidden="true">*</span></label
+              >
+              <select id="pend" class="input" required>
+                <option value="" disabled selected>Pilih rentang</option>
+                <option>&lt; Rp1 juta</option>
+                <option>Rp1 juta - Rp2,9 juta</option>
+                <option>Rp3 juta - Rp4,9 juta</option>
+                <option>Rp5 juta - Rp6,9 juta</option>
+                <option>Rp7 juta - Rp9,9 juta</option>
+                <option>≥ Rp10 juta</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pl"
+                >Apakah Anda pernah menggunakan layanan PayLater atau metode pembayaran sejenis (beli
+                sekarang, bayar nanti) saat berbelanja online?
+                <span class="req" aria-hidden="true">*</span></label
+              >
+              <select id="pl" class="input" required>
+                <option value="" disabled selected>Pilih jawaban</option>
+                <option>Ya, dan masih sering menggunakannya.</option>
+                <option>Ya, tetapi hanya sesekali menggunakannya.</option>
+                <option>Ya, pernah menggunakan, tetapi sekarang sudah tidak lagi.</option>
+                <option>Belum pernah, tetapi tertarik untuk menggunakannya.</option>
+                <option>Belum pernah dan tidak tertarik menggunakannya.</option>
+                <option>Belum mengetahui atau memahami layanan PayLater.</option>
+              </select>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-lg btn-block">Simpan dan lanjut</button>
+              <p class="fine" style="margin-top: 0.75rem">
+                Dengan menekan tombol ini, Anda setuju data ini dipakai untuk penelitian.
+              </p>
+            </div>
+          </form>
+
+          <section class="card resume" id="resume" hidden aria-live="polite">
+            <p class="ok">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              Data tersimpan
+            </p>
+            <h2>Simpan kode lanjut Anda</h2>
+            <p class="muted small" style="margin-top: 0.25rem">
+              Pakai kode ini kalau ingin melanjutkan dari perangkat lain atau setelah halaman tertutup.
+            </p>
+            <div class="codebox">
+              <output>TSR5-ZNV8</output>
+              <button type="button" class="btn btn-outline" data-copy aria-label="Salin kode lanjut">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </button>
+            </div>
+            <p class="muted small" style="margin-top: 0.5rem" data-copy-msg aria-live="polite"></p>
+            <button type="button" class="btn btn-primary btn-lg btn-block" style="margin-top: 1rem" data-go="survey">
+              Lanjut ke survei
+            </button>
+          </section>
+        </main>
+      </div>
+
+      <!-- ================= SURVEI ================= -->
+      <div class="screen" data-screen="survey">
+        <header class="rhead">
+          <div class="rhead-in w-survey">
+            <ol class="steps" aria-label="Tahap pengisian">
+              <li class="done"><span class="dot">✓</span><span class="lbl">Data diri</span></li>
+              <li class="now" aria-current="step"><span class="dot">2</span><span class="lbl">Survei</span></li>
+              <li><span class="dot">3</span><span class="lbl">Belanja</span></li>
+            </ol>
+            <span class="code"
+              ><span class="k">Kode lanjut</span><b>TSR5-ZNV8</b
+              ><button type="button" data-copy aria-label="Salin kode lanjut">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg></button
+            ></span>
+          </div>
+          <div class="sprog">
+            <div class="sprog-in w-survey">
+              <div class="sprog-row">
+                <span aria-live="polite"><b>Halaman 1</b> dari 6</span>
+                <span class="muted num" id="sanswered">1 dari 60 terjawab</span>
+              </div>
+              <div class="bar" aria-hidden="true"><span id="sbar" style="width: 1.7%"></span></div>
+            </div>
+          </div>
+        </header>
+
+        <main class="page w-survey" style="padding-bottom: 0">
+          <div class="intro">
+            <h1>Halo, Uji</h1>
+            <p>Pilih jawaban yang paling sesuai dengan kebiasaan Anda. Tidak ada jawaban benar atau salah.</p>
+          </div>
+
+          <div class="alert" role="alert" id="salert" hidden>Ada 1 soal di halaman ini yang belum diisi.</div>
+
+          <div class="qlist">
+            <section class="card q" aria-labelledby="q1">
+              <div class="qmeta"><span>Soal 1 · pilih satu</span><span class="saved">Tersimpan</span></div>
+              <p class="qtext" id="q1">
+                Ketika menilai apakah harga suatu produk di toko online tergolong wajar, hal apa yang
+                paling Anda utamakan?
+              </p>
+              <div class="opts" role="radiogroup" aria-labelledby="q1" data-group>
+                <button type="button" class="opt" role="radio" aria-checked="false">
+                  <span class="let" aria-hidden="true">A</span><span class="t">Membandingkan harga produk sejenis di beberapa toko</span>
+                </button>
+                <button type="button" class="opt" role="radio" aria-checked="true">
+                  <span class="let" aria-hidden="true">B</span><span class="t">Memeriksa spesifikasi dan kualitas yang ditawarkan</span>
+                </button>
+                <button type="button" class="opt" role="radio" aria-checked="false">
+                  <span class="let" aria-hidden="true">C</span><span class="t">Menyesuaikan harga dengan anggaran pribadi</span>
+                </button>
+                <button type="button" class="opt" role="radio" aria-checked="false">
+                  <span class="let" aria-hidden="true">D</span><span class="t">Melihat penilaian dan pengalaman pembeli lain</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="card q" aria-labelledby="q2" id="q2card">
+              <div class="qmeta"><span>Soal 2</span><span></span></div>
+              <p class="qtext" id="q2">Saya biasanya membandingkan harga di beberapa toko sebelum membeli.</p>
+              <div class="likert" role="radiogroup" aria-labelledby="q2" data-group data-likert>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="1 - Sangat tidak setuju">1</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="2 - Tidak setuju">2</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="3 - Agak tidak setuju">3</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="4 - Agak setuju">4</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="5 - Setuju">5</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="6 - Sangat setuju">6</button>
+              </div>
+              <div class="lk-ends" aria-hidden="true"><span>Sangat tidak setuju</span><span>Sangat setuju</span></div>
+              <p class="lk-pick muted" aria-hidden="true" data-pick>Belum dipilih</p>
+            </section>
+
+            <section class="card q" aria-labelledby="q3">
+              <div class="qmeta"><span>Soal 3</span><span></span></div>
+              <p class="qtext" id="q3">Saya merasa lebih yakin membeli produk yang memiliki banyak ulasan.</p>
+              <div class="likert" role="radiogroup" aria-labelledby="q3" data-group data-likert>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="1 - Sangat tidak setuju">1</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="2 - Tidak setuju">2</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="3 - Agak tidak setuju">3</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="4 - Agak setuju">4</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="5 - Setuju">5</button>
+                <button type="button" class="lk" role="radio" aria-checked="false" aria-label="6 - Sangat setuju">6</button>
+              </div>
+              <div class="lk-ends" aria-hidden="true"><span>Sangat tidak setuju</span><span>Sangat setuju</span></div>
+              <p class="lk-pick muted" aria-hidden="true" data-pick>Belum dipilih</p>
+            </section>
+          </div>
+        </main>
+        <div class="pager">
+          <div class="pager-in w-survey">
+            <button type="button" class="btn btn-outline" disabled>Kembali</button>
+            <button type="button" class="btn btn-primary" id="snext">Halaman berikutnya</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= BELANJA ================= -->
+      <div class="screen" data-screen="shop">
+        <header class="rhead">
+          <div class="rhead-in w-shop">
+            <ol class="steps" aria-label="Tahap pengisian">
+              <li class="done"><span class="dot">✓</span><span class="lbl">Data diri</span></li>
+              <li class="done"><span class="dot">✓</span><span class="lbl">Survei</span></li>
+              <li class="now" aria-current="step"><span class="dot">3</span><span class="lbl">Belanja</span></li>
+            </ol>
+            <span class="code"
+              ><span class="k">Kode lanjut</span><b>TSR5-ZNV8</b
+              ><button type="button" data-copy aria-label="Salin kode lanjut">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg></button
+            ></span>
+          </div>
+          <div class="shop-top">
+            <div class="shop-top-in w-shop">
+              <div class="wallet">
+                <div>
+                  <p class="lab">Sisa saldo dummy</p>
+                  <p class="big num" id="wsisa" aria-live="polite">Rp 500.000</p>
+                </div>
+                <button type="button" class="btn btn-outline cartbtn" data-opencart aria-label="Buka keranjang">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="8" cy="21" r="1" />
+                    <circle cx="19" cy="21" r="1" />
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                  </svg>
+                  <span class="txt">Keranjang</span>
+                  <span class="n num" id="wcount">0</span>
+                </button>
+                <div class="bar" aria-hidden="true"><span id="wbar" style="width: 0%"></span></div>
+                <div class="sub num">
+                  <span id="wused">Terpakai Rp 0</span><span>dari Rp 500.000</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main>
+          <h1 class="sr-only">Simulasi belanja</h1>
+          <div class="cats w-shop" role="group" aria-label="Filter kategori">
+            <button type="button" class="chip" aria-pressed="true">Semua</button>
+            <button type="button" class="chip" aria-pressed="false">Perawatan diri</button>
+            <button type="button" class="chip" aria-pressed="false">Elektronik</button>
+            <button type="button" class="chip" aria-pressed="false">Rumah tangga</button>
+          </div>
+          <div class="grid w-shop" id="pgrid"></div>
+        </main>
+
+        <div class="cartbar" id="cartbar" hidden>
+          <button type="button" class="btn btn-primary btn-lg btn-block" data-opencart>
+            <span>Lihat keranjang (<span id="cbn" class="num">0</span>)</span>
+            <span class="num" id="cbt">Rp 0</span>
+          </button>
+        </div>
+
+        <div class="scrim" id="scrim" hidden></div>
+        <aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" hidden>
+          <header>
+            <h2 id="sheet-t">Keranjang</h2>
+            <button type="button" class="iconbtn" id="sheetclose" aria-label="Tutup keranjang">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </header>
+          <div class="items" id="sitems"></div>
+          <footer>
+            <dl class="sum num">
+              <div><dt>Harga barang</dt><dd id="s-barang">Rp 0</dd></div>
+              <div><dt>Ongkir</dt><dd id="s-ongkir">Gratis</dd></div>
+              <div class="tot"><dt>Total bayar</dt><dd id="s-total">Rp 0</dd></div>
+              <div><dt>Sisa saldo</dt><dd id="s-sisa">Rp 500.000</dd></div>
+            </dl>
+            <button type="button" class="btn btn-primary btn-lg btn-block" id="s-buy" data-go="done">
+              Selesaikan pembelian
+            </button>
+          </footer>
+        </aside>
+      </div>
+
+      <!-- ================= STRUK ================= -->
+      <main class="screen" data-screen="done">
+        <div class="receipt">
+          <div class="head">
+            <p class="ok">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              Ketiga tahap selesai
+            </p>
+            <h1>Terima kasih, Uji</h1>
+            <p class="muted small" style="margin-top: 0.25rem">
+              Struk simulasi belanja Anda sudah tercatat. Halaman ini boleh ditutup.
+            </p>
+          </div>
+
+          <section class="card paper" aria-label="Struk belanja">
+            <dl class="kv">
+              <div><dt>Waktu transaksi</dt><dd>Rabu, 9 Desember 2026 09.41</dd></div>
+              <div><dt>ID transaksi</dt><dd style="font-family: ui-monospace, Consolas, monospace">a81f02c4</dd></div>
+            </dl>
+            <hr class="cut" />
+            <ul class="ritems num">
+              <li>
+                <span>Contoh produk A<small>1 x Rp 120.000 · Gratis ongkir</small></span><b>Rp 120.000</b>
+              </li>
+              <li>
+                <span>Contoh produk B<small>2 x Rp 45.000 · Ongkir Rp 10.000</small></span><b>Rp 100.000</b>
+              </li>
+            </ul>
+            <hr class="cut" />
+            <dl class="kv num">
+              <div><dt>Saldo awal</dt><dd>Rp 500.000</dd></div>
+              <div><dt>Harga barang</dt><dd>Rp 210.000</dd></div>
+              <div><dt>Ongkir</dt><dd>Rp 10.000</dd></div>
+              <div><dt>Total bayar</dt><dd>Rp 220.000</dd></div>
+              <div class="grand"><dt>Sisa saldo</dt><dd>Rp 280.000</dd></div>
+            </dl>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+      const rp = (n) => 'Rp ' + n.toLocaleString('id-ID');
+      const frame = $('#frame');
+      const setBarH = () =>
+        document.documentElement.style.setProperty('--mockbar-h', $('.mockbar').offsetHeight + 'px');
+      setBarH();
+      window.addEventListener('resize', setBarH);
+
+      function go(name) {
+        $$('.screen').forEach((s) => s.classList.toggle('on', s.dataset.screen === name));
+        $$('.mockbar [data-go]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === name)));
+        closeSheet();
+        window.scrollTo({ top: 0 });
+      }
+      document.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-go]');
+        if (g && !g.closest('form')) go(g.dataset.go);
+        const w = e.target.closest('.mockbar [data-w]');
+        if (w) {
+          frame.dataset.w = w.dataset.w;
+          $$('.mockbar [data-w]').forEach((b) => b.setAttribute('aria-pressed', String(b === w)));
+        }
+        const c = e.target.closest('[data-copy]');
+        if (c) {
+          navigator.clipboard?.writeText('TSR5-ZNV8').catch(() => {});
+          const msg = $('[data-copy-msg]');
+          if (msg) msg.textContent = 'Kode disalin.';
+          c.setAttribute('aria-label', 'Kode disalin');
+        }
+      });
+
+      /* Data diri: validasi sederhana, lalu tampilkan kode lanjut. */
+      $('#regform').addEventListener('submit', (e) => {
+        e.preventDefault();
+        let first = null;
+        $$('#regform .field').forEach((f) => {
+          const el = f.querySelector('.input');
+          f.querySelector('.err')?.remove();
+          f.classList.remove('bad');
+          el.removeAttribute('aria-invalid');
+          if (!el.value) {
+            f.classList.add('bad');
+            el.setAttribute('aria-invalid', 'true');
+            const p = document.createElement('p');
+            p.className = 'err';
+            p.id = el.id + '-err';
+            p.textContent = 'Bagian ini wajib diisi.';
+            el.setAttribute('aria-describedby', p.id);
+            f.appendChild(p);
+            first ??= el;
+          }
+        });
+        if (first) return first.focus();
+        $('#regform').hidden = true;
+        $('#resume').hidden = false;
+      });
+
+      /* Survei: radiogroup, label Likert terpilih, progres. */
+      const LK = ['Sangat tidak setuju', 'Tidak setuju', 'Agak tidak setuju', 'Agak setuju', 'Setuju', 'Sangat setuju'];
+      function refreshSurvey() {
+        const n = $$('[data-screen="survey"] [data-group]').filter((g) => g.querySelector('[aria-checked="true"]')).length;
+        $('#sanswered').textContent = n + ' dari 60 terjawab';
+        $('#sbar').style.width = ((n / 60) * 100).toFixed(1) + '%';
+      }
+      $$('[data-group]').forEach((g) => {
+        const radios = $$('[role="radio"]', g);
+        const set = (i) => {
+          radios.forEach((r, j) => {
+            r.setAttribute('aria-checked', String(i === j));
+            r.tabIndex = i === j ? 0 : -1;
+          });
+          const card = g.closest('.q');
+          card.classList.remove('missing');
+          card.querySelector('.qmeta span:last-child').textContent = 'Tersimpan';
+          card.querySelector('.qmeta span:last-child').className = 'saved';
+          const pick = card.querySelector('[data-pick]');
+          if (pick) pick.innerHTML = 'Pilihan Anda: <b>' + LK[i] + '</b>';
+          refreshSurvey();
+        };
+        const cur = radios.findIndex((r) => r.getAttribute('aria-checked') === 'true');
+        radios.forEach((r, j) => (r.tabIndex = (cur === -1 ? 0 : cur) === j ? 0 : -1));
+        radios.forEach((r, j) => r.addEventListener('click', () => set(j)));
+        g.addEventListener('keydown', (e) => {
+          const i = Math.max(0, radios.findIndex((r) => r.getAttribute('aria-checked') === 'true'));
+          let k = null;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') k = (i + 1) % radios.length;
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') k = (i - 1 + radios.length) % radios.length;
+          if (k !== null) {
+            e.preventDefault();
+            set(k);
+            radios[k].focus();
+          }
+        });
+      });
+      $('#snext').addEventListener('click', () => {
+        const empty = $$('[data-screen="survey"] .q').filter((q) => !q.querySelector('[aria-checked="true"]'));
+        $$('[data-screen="survey"] .q').forEach((q) => q.classList.toggle('missing', empty.includes(q)));
+        const a = $('#salert');
+        if (empty.length) {
+          a.hidden = false;
+          a.textContent = 'Ada ' + empty.length + ' soal di halaman ini yang belum diisi.';
+          empty[0].scrollIntoView({ block: 'center' });
+          empty[0].querySelector('[role="radio"][tabindex="0"]').focus({ preventScroll: true });
+        } else {
+          a.hidden = true;
+          go('shop');
+        }
+      });
+
+      /* Belanja: contoh produk (placeholder, bukan data sungguhan). */
+      const SALDO = 500000;
+      const P = [
+        { id: 1, nama: 'Contoh produk A dengan nama yang cukup panjang', kat: 'Perawatan diri', harga: 120000, normal: 150000, ongkir: 0, rating: 4.5, terjual: '250 terjual' },
+        { id: 2, nama: 'Contoh produk B', kat: 'Elektronik', harga: 45000, normal: null, ongkir: 5000, rating: 4.8, terjual: '1,2 rb terjual' },
+        { id: 3, nama: 'Contoh produk C', kat: 'Rumah tangga', harga: 89000, normal: 99000, ongkir: 12000, rating: 4.2, terjual: '78 terjual' },
+        { id: 4, nama: 'Contoh produk D', kat: 'Perawatan diri', harga: 210000, normal: null, ongkir: 0, rating: 4.9, terjual: '3 rb terjual' },
+        { id: 5, nama: 'Contoh produk E', kat: 'Elektronik', harga: 32500, normal: 40000, ongkir: 8000, rating: 4.0, terjual: '42 terjual' },
+        { id: 6, nama: 'Contoh produk F', kat: 'Rumah tangga', harga: 155000, normal: null, ongkir: 0, rating: 4.6, terjual: '510 terjual' },
+      ];
+      const cart = new Map();
+      const truck =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38A1 1 0 0 0 17.52 9H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
+      const totals = () => {
+        let barang = 0, ongkir = 0, n = 0;
+        cart.forEach((q, id) => {
+          const p = P.find((x) => x.id === id);
+          barang += p.harga * q; ongkir += p.ongkir; n += q;
+        });
+        return { barang, ongkir, total: barang + ongkir, n };
+      };
+      let cat = 'Semua';
+      function renderGrid() {
+        $('#pgrid').innerHTML = P.filter((p) => cat === 'Semua' || p.kat === cat)
+          .map((p) => {
+            const q = cart.get(p.id) || 0;
+            const pct = p.normal ? Math.round((1 - p.harga / p.normal) * 100) : 0;
+            return `<article class="card pcard">
+              <button type="button" class="pimg" aria-label="Lihat detail ${p.nama}">[Foto produk]</button>
+              <div class="pbody">
+                <button type="button" class="pname">${p.nama}</button>
+                <p class="price num">${rp(p.harga)}</p>
+                ${p.normal ? `<p class="was num"><s><span class="sr-only">Harga normal </span>${rp(p.normal)}</s><span class="disc">-${pct}%</span></p>` : ''}
+                <p class="ship ${p.ongkir ? '' : 'free'} num">${truck}${p.ongkir ? 'Ongkir ' + rp(p.ongkir) : 'Gratis ongkir'}</p>
+                <p class="meta num"><span class="star" aria-hidden="true">★</span> ${p.rating.toLocaleString('id-ID')}<span class="sr-only"> dari 5</span> · ${p.terjual}</p>
+                <div class="add-wrap">
+                  <button type="button" class="btn btn-block ${q ? 'btn-outline in' : 'btn-primary'}" data-add="${p.id}">
+                    ${q ? 'Tambah lagi (' + q + ')' : 'Tambah'}<span class="sr-only"> ${p.nama} ke keranjang</span>
+                  </button>
+                </div>
+              </div></article>`;
+          })
+          .join('');
+      }
+      function renderCart() {
+        const t = totals();
+        const sisa = SALDO - t.total;
+        $('#wsisa').textContent = rp(sisa);
+        $('#wbar').style.width = ((t.total / SALDO) * 100).toFixed(1) + '%';
+        $('#wused').textContent = 'Terpakai ' + rp(t.total);
+        $('#wcount').textContent = t.n;
+        $('#cartbar').hidden = t.n === 0;
+        $('#cbn').textContent = t.n;
+        $('#cbt').textContent = rp(t.total);
+        $('#s-barang').textContent = rp(t.barang);
+        $('#s-ongkir').textContent = t.ongkir ? rp(t.ongkir) : 'Gratis';
+        $('#s-total').textContent = rp(t.total);
+        $('#s-sisa').textContent = rp(sisa);
+        $('#s-buy').disabled = t.n === 0;
+        $('#sitems').innerHTML = t.n
+          ? [...cart].map(([id, q]) => {
+              const p = P.find((x) => x.id === id);
+              return `<div class="item"><div class="th" aria-hidden="true"></div><div>
+                <div class="row"><span class="nm">${p.nama}</span><b class="num">${rp(p.harga * q + p.ongkir)}</b></div>
+                <p class="muted num" style="font-size:.75rem">${rp(p.harga)} · ${p.ongkir ? 'Ongkir ' + rp(p.ongkir) : 'Gratis ongkir'}</p>
+                <div class="ctl"><span class="stepper"><button type="button" data-dec="${id}" aria-label="Kurangi ${p.nama}">−</button><output class="num" aria-live="polite">${q}</output><button type="button" data-inc="${id}" aria-label="Tambah ${p.nama}">+</button></span>
+                <button type="button" class="linkdel" data-del="${id}">Hapus<span class="sr-only"> ${p.nama}</span></button></div></div></div>`;
+            }).join('')
+          : '<p class="muted small">Keranjang masih kosong. Tekan Tambah pada produk untuk memasukkannya.</p>';
+        renderGrid();
+      }
+      function setQty(id, q) {
+        const p = P.find((x) => x.id === id);
+        const cur = cart.get(id) || 0;
+        if (q > cur && totals().total + (q - cur) * p.harga + (cur ? 0 : p.ongkir) > SALDO) return;
+        q <= 0 ? cart.delete(id) : cart.set(id, Math.min(q, 5));
+        renderCart();
+      }
+      document.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-add]');
+        if (a) setQty(+a.dataset.add, (cart.get(+a.dataset.add) || 0) + 1);
+        const i = e.target.closest('[data-inc]');
+        if (i) setQty(+i.dataset.inc, cart.get(+i.dataset.inc) + 1);
+        const d = e.target.closest('[data-dec]');
+        if (d) setQty(+d.dataset.dec, cart.get(+d.dataset.dec) - 1);
+        const x = e.target.closest('[data-del]');
+        if (x) setQty(+x.dataset.del, 0);
+        const ch = e.target.closest('.chip');
+        if (ch) {
+          cat = ch.textContent.trim();
+          $$('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c === ch)));
+          renderGrid();
+        }
+        if (e.target.closest('[data-opencart]')) openSheet();
+      });
+      let opener = null;
+      function openSheet() {
+        opener = document.activeElement;
+        $('#scrim').hidden = false;
+        $('#sheet').hidden = false;
+        $('#sheetclose').focus();
+      }
+      function closeSheet() {
+        if ($('#sheet').hidden) return;
+        $('#scrim').hidden = true;
+        $('#sheet').hidden = true;
+        opener?.focus?.();
+      }
+      $('#sheetclose').addEventListener('click', closeSheet);
+      $('#scrim').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', (e) => e.key === 'Escape' && closeSheet());
+      renderCart();
+    </script>
+  </body>
+</html>

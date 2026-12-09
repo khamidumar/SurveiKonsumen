@@ -158,7 +158,9 @@ async function onCheckout() {
 </script>
 
 <template>
-  <main class="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6">
+  <main
+    :class="['mx-auto w-full max-w-6xl px-4 pb-6 sm:px-6', cart?.jumlahItem > 0 && 'max-md:pb-28']"
+  >
     <LoadingState v-if="loading" label="Memuat katalog..." class="py-10 text-center text-sm" />
     <ErrorState
       v-else-if="loadError || !cart"
@@ -167,58 +169,61 @@ async function onCheckout() {
       @retry="load"
     />
     <template v-else>
-      <div
-        class="sticky top-0 z-30 -mx-4 mb-4 border-b bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:-mx-6 sm:px-6"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="text-xs font-medium text-primary">Langkah 3 dari 3</p>
-            <h1 class="text-xl font-bold tracking-tight">Simulasi Belanja</h1>
-            <p class="text-xs text-muted-foreground">
-              Pilih produk sesuai preferensi Anda. Ini simulasi, bukan belanja sungguhan.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            class="relative min-h-11 shrink-0"
-            :aria-label="`Keranjang, ${cart.jumlahItem} barang`"
-            @click="cartOpen = true"
-          >
-            <ShoppingCart class="size-4" />
-            Keranjang
-            <span
-              v-if="cart.jumlahItem > 0"
-              class="inline-flex min-w-6 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-xs text-primary-foreground"
+      <h1 class="sr-only">Simulasi belanja</h1>
+      <div class="sticky top-14 z-20 -mx-4 border-b bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+        <WalletSummary :cart="cart">
+          <template #action>
+            <!-- aria-label memuat teks yang terlihat ("Keranjang 1") agar lolos WCAG 2.5.3. -->
+            <Button
+              type="button"
+              variant="outline"
+              class="shrink-0 px-3 sm:px-4"
+              :aria-label="`Keranjang ${cart.jumlahItem} barang`"
+              @click="cartOpen = true"
             >
-              {{ cart.jumlahItem }}
-            </span>
-          </Button>
-        </div>
-        <WalletSummary :cart="cart" class="mt-3" />
+              <ShoppingCart aria-hidden="true" />
+              <!-- Spasi di dalam span: Vue membuang spasi antar-elemen, teks harus "Keranjang 1". -->
+              <span class="hidden sm:inline">Keranjang&#32;</span>
+              <span
+                class="inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground"
+              >
+                {{ cart.jumlahItem }}
+              </span>
+            </Button>
+          </template>
+        </WalletSummary>
       </div>
 
-      <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter kategori">
-        <Button
+      <div
+        class="-mx-4 flex gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sm:-mx-6 sm:flex-wrap sm:px-6"
+        role="group"
+        aria-label="Filter kategori"
+      >
+        <button
           v-for="c in categories"
           :key="c"
           type="button"
-          :variant="activeCategory === c ? 'default' : 'outline'"
-          class="min-h-11 rounded-full px-4"
+          :class="[
+            'min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            activeCategory === c
+              ? 'border-foreground bg-foreground text-background'
+              : 'border-input bg-background hover:bg-surface active:bg-muted',
+          ]"
           :aria-pressed="activeCategory === c"
           @click="selectCategory(c)"
         >
           {{ c }}
-        </Button>
+        </button>
       </div>
 
       <p
         v-if="visibleProducts.length === 0"
-        class="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground"
+        class="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground"
       >
         Tidak ada produk di kategori ini.
       </p>
-      <div v-else class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+      <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
         <ProductCard
           v-for="p in visibleProducts"
           :key="p.id"
@@ -228,6 +233,17 @@ async function onCheckout() {
           @open="openQuickView(p)"
           @add="updateQty(p, qtyOf(cart, p.id) + 1)"
         />
+      </div>
+
+      <!-- HP: jalan pintas ke keranjang setelah ada barang (desktop memakai tombol di atas). -->
+      <div
+        v-if="cart.jumlahItem > 0"
+        class="fixed inset-x-0 bottom-0 z-20 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgb(15_23_42/0.06)] md:hidden"
+      >
+        <Button type="button" size="lg" class="w-full justify-between" @click="cartOpen = true">
+          <span>Lihat keranjang ({{ cart.jumlahItem }})</span>
+          <span class="tabular-nums">{{ formatRupiah(cart.totalBelanja) }}</span>
+        </Button>
       </div>
 
       <ProductQuickView

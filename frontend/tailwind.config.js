@@ -3,6 +3,8 @@ import animate from 'tailwindcss-animate';
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: ['class'],
+  // hover: hanya aktif di perangkat yang punya hover; di HP warna tidak tertinggal setelah diketuk.
+  future: { hoverOnlyWhenSupported: true },
   content: ['./index.html', './src/**/*.{vue,js}'],
   theme: {
     container: {
@@ -19,6 +21,8 @@ export default {
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
         background: 'hsl(var(--background))',
+        // Latar halaman responden (abu sangat muda) agar kartu putih terbaca tanpa bayangan.
+        surface: 'hsl(var(--surface))',
         foreground: 'hsl(var(--foreground))',
         primary: { DEFAULT: 'hsl(var(--primary))', foreground: 'hsl(var(--primary-foreground))' },
         secondary: {

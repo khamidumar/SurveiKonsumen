@@ -1,13 +1,19 @@
 <script setup>
+import { Check } from '@lucide/vue';
 import { formatOngkir } from '@survei/shared/format.js';
+import { useQuery } from '@tanstack/vue-query';
 import { formatRupiah } from '@survei/shared/money.js';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 
+import { getMe } from '@/api/respondent.js';
 import { getReceipt } from '@/api/shop.js';
 import LoadingState from '@/components/common/LoadingState.vue';
 
 const router = useRouter();
+// Guard router sudah memuat ['me']; hanya membaca cache untuk sapaan.
+const { data: me } = useQuery({ queryKey: ['me'], queryFn: getMe });
+const firstName = computed(() => me.value?.respondent.nama.split(' ')[0] ?? '');
 const receipt = ref(null);
 const error = ref(null);
 
@@ -30,81 +36,84 @@ const formattedDate = computed(() => {
 </script>
 
 <template>
-  <main class="mx-auto w-full max-w-lg px-4 py-8 sm:px-6 sm:py-10">
+  <main class="mx-auto w-full max-w-lg px-4 py-8 sm:py-10">
     <p v-if="error" class="py-10 text-center text-sm text-destructive" role="alert">{{ error }}</p>
     <LoadingState v-else-if="!receipt" label="Memuat struk..." class="py-10 text-center text-sm" />
-    <div v-else class="space-y-6 rounded-3xl border bg-card p-6 shadow-sm">
-      <div class="space-y-1 text-center">
+    <template v-else>
+      <div class="text-center">
         <p
-          class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800"
+          class="mb-2 flex items-center justify-center gap-1.5 text-sm font-semibold text-emerald-700"
         >
-          Simulasi Selesai
+          <Check class="size-4" :stroke-width="2.5" aria-hidden="true" />
+          Ketiga tahap selesai
         </p>
-        <h1 class="text-2xl font-bold tracking-tight">Terima Kasih!</h1>
-        <p class="text-sm text-muted-foreground">Struk belanja simulasi Anda telah tercatat.</p>
+        <h1 class="text-2xl font-bold tracking-tight">
+          {{ firstName ? `Terima kasih, ${firstName}` : 'Terima kasih' }}
+        </h1>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Struk simulasi belanja Anda sudah tercatat. Halaman ini boleh ditutup.
+        </p>
       </div>
 
-      <dl class="space-y-2 rounded-2xl border bg-muted/40 p-4 text-xs">
-        <div class="flex justify-between gap-3">
-          <dt class="text-muted-foreground">Waktu transaksi</dt>
-          <dd class="text-right font-medium">{{ formattedDate }}</dd>
-        </div>
-        <div class="flex justify-between gap-3">
-          <dt class="text-muted-foreground">ID Transaksi</dt>
-          <dd class="font-mono">{{ receipt.orderId.slice(-8) }}</dd>
-        </div>
-      </dl>
+      <!-- Garis putus-putus = sobekan struk; memisahkan identitas, daftar barang, dan total. -->
+      <section class="mt-5 rounded-lg border bg-card px-4 py-5 sm:px-6" aria-label="Struk belanja">
+        <dl class="space-y-1.5 text-[0.8125rem]">
+          <div class="flex justify-between gap-4">
+            <dt class="whitespace-nowrap text-muted-foreground">Waktu transaksi</dt>
+            <dd class="text-right">{{ formattedDate }}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="whitespace-nowrap text-muted-foreground">ID transaksi</dt>
+            <dd class="font-mono">{{ receipt.orderId.slice(-8) }}</dd>
+          </div>
+        </dl>
 
-      <section class="space-y-3">
-        <h2 class="text-sm font-semibold">Daftar Belanja</h2>
-        <ul class="max-h-72 divide-y overflow-y-auto rounded-xl border text-xs">
+        <hr class="my-4 border-dashed border-input" />
+
+        <h2 class="sr-only">Daftar belanja</h2>
+        <ul class="max-h-80 space-y-3 overflow-y-auto text-sm">
           <li
             v-for="it in receipt.items"
             :key="it.productId"
-            class="flex items-center justify-between gap-2 p-3"
+            class="flex items-start justify-between gap-4"
           >
             <div class="min-w-0 flex-1">
-              <p class="truncate font-medium">{{ it.nama }}</p>
-              <p class="text-muted-foreground">{{ it.qty }} x {{ formatRupiah(it.hargaSatuan) }}</p>
-              <p class="text-muted-foreground">{{ formatOngkir(it.ongkir) }}</p>
+              <p class="truncate">{{ it.nama }}</p>
+              <p class="text-xs tabular-nums text-muted-foreground">
+                {{ it.qty }} x {{ formatRupiah(it.hargaSatuan) }} · {{ formatOngkir(it.ongkir) }}
+              </p>
             </div>
             <p class="font-semibold tabular-nums">{{ formatRupiah(it.subtotal) }}</p>
           </li>
         </ul>
+
+        <hr class="my-4 border-dashed border-input" />
+
+        <dl class="space-y-1.5 text-[0.8125rem] tabular-nums">
+          <div class="flex justify-between gap-4">
+            <dt class="text-muted-foreground">Saldo awal</dt>
+            <dd>{{ formatRupiah(receipt.saldoAwal) }}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-muted-foreground">Harga barang</dt>
+            <dd>{{ formatRupiah(receipt.totalBarang) }}</dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-muted-foreground">Ongkir</dt>
+            <dd data-testid="receipt-ongkir">
+              {{ receipt.totalOngkir === 0 ? 'Gratis' : formatRupiah(receipt.totalOngkir) }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-4">
+            <dt class="text-muted-foreground">Total bayar</dt>
+            <dd data-testid="receipt-total">{{ formatRupiah(receipt.totalBelanja) }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 pt-1 text-base font-bold">
+            <dt>Sisa saldo</dt>
+            <dd data-testid="receipt-sisa">{{ formatRupiah(receipt.sisaSaldo) }}</dd>
+          </div>
+        </dl>
       </section>
-
-      <dl class="space-y-2 rounded-2xl border bg-muted/40 p-4 text-sm">
-        <div class="flex justify-between">
-          <dt class="text-muted-foreground">Saldo awal</dt>
-          <dd class="font-medium tabular-nums">{{ formatRupiah(receipt.saldoAwal) }}</dd>
-        </div>
-        <div class="flex justify-between">
-          <dt class="text-muted-foreground">Harga barang</dt>
-          <dd class="font-medium tabular-nums">{{ formatRupiah(receipt.totalBarang) }}</dd>
-        </div>
-        <div class="flex justify-between">
-          <dt class="text-muted-foreground">Ongkir</dt>
-          <dd class="font-medium tabular-nums" data-testid="receipt-ongkir">
-            {{ receipt.totalOngkir === 0 ? 'Gratis' : formatRupiah(receipt.totalOngkir) }}
-          </dd>
-        </div>
-        <div class="flex justify-between">
-          <dt class="text-muted-foreground">Total bayar</dt>
-          <dd class="font-medium tabular-nums" data-testid="receipt-total">
-            {{ formatRupiah(receipt.totalBelanja) }}
-          </dd>
-        </div>
-        <div class="flex justify-between border-t pt-2 font-bold">
-          <dt>Sisa saldo</dt>
-          <dd class="tabular-nums" data-testid="receipt-sisa">
-            {{ formatRupiah(receipt.sisaSaldo) }}
-          </dd>
-        </div>
-      </dl>
-
-      <p class="text-center text-xs text-muted-foreground">
-        Penelitian perilaku belanja marketplace ini telah selesai. Anda dapat menutup halaman ini.
-      </p>
-    </div>
+    </template>
   </main>
 </template>

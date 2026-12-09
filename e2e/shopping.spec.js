@@ -50,8 +50,8 @@ async function expectWallet(page, cart) {
 async function registerThroughUi(page, nama, profile) {
   await page.goto('/mulai');
   await fillRegistration(page, { nama, ...profile });
-  await page.getByRole('button', { name: /Lanjut ke survei/ }).click();
-  await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
+  await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
+  await expect(page.getByText('Data tersimpan')).toBeVisible();
   await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
   await expect(page).toHaveURL(/\/survei$/);
 }
@@ -96,7 +96,7 @@ test.describe('Simulasi belanja E2E', () => {
       await completeSurveyViaUi(page);
 
       await expect(page.getByRole('heading', { name: 'Simulasi Belanja' })).toBeVisible();
-      await expect(page.getByText('Langkah 3 dari 3')).toBeVisible();
+      await expect(page.locator('[aria-current="step"]')).toContainText('Belanja');
       const cards = page.locator('article[data-product-kode]');
       await expect(cards.first()).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
@@ -110,16 +110,16 @@ test.describe('Simulasi belanja E2E', () => {
       const firstKode = await cards.first().getAttribute('data-product-kode');
       await cards
         .first()
-        .getByRole('button', { name: /^\+ Keranjang/ })
+        .getByRole('button', { name: /^Tambah/ })
         .click();
-      await expect(cards.first().getByRole('button', { name: /\+ Keranjang \(1\)/ })).toBeVisible();
+      await expect(cards.first().getByRole('button', { name: /^Tambah lagi \(1\)/ })).toBeVisible();
       const afterOne = await serverCart(page, 1);
       await expectWallet(page, afterOne);
 
       // Refresh: keranjang tetap (server sumber kebenaran).
       await page.reload();
       await expect(cards.first()).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Keranjang, 1 barang/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Keranjang 1 barang/ })).toBeVisible();
 
       // Quick view produk kedua: tambah 2 lewat stepper.
       const second = cards.nth(1);
@@ -131,7 +131,7 @@ test.describe('Simulasi belanja E2E', () => {
       await dialog.getByRole('button', { name: `Tambah ${secondName}` }).click();
       await expect(dialog.getByText('2', { exact: true })).toBeVisible();
       await dialog.getByRole('button', { name: 'Tutup' }).click();
-      await expect(page.getByRole('button', { name: /^Keranjang, 3 barang/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Keranjang 3 barang/ })).toBeVisible();
 
       // Filter kategori.
       const chips = page.getByRole('group', { name: 'Filter kategori' }).getByRole('button');
@@ -141,7 +141,7 @@ test.describe('Simulasi belanja E2E', () => {
       await chips.first().click();
 
       // Keranjang: kurangi produk pertama sampai hilang, lalu checkout.
-      await page.getByRole('button', { name: /^Keranjang, 3 barang/ }).click();
+      await page.getByRole('button', { name: /^Keranjang 3 barang/ }).click();
       const sheet = page.getByRole('dialog', { name: 'Keranjang' });
       await expect(sheet.locator(`[data-cart-kode="${firstKode}"]`)).toBeVisible();
       await sheet
@@ -153,10 +153,8 @@ test.describe('Simulasi belanja E2E', () => {
       await expect(sheet.locator('[data-cart-kode]')).toHaveCount(1);
       await assertNoHorizontalScroll(page, vp.width);
 
-      await expect(
-        sheet.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }),
-      ).toBeEnabled();
-      await sheet.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }).click();
+      await expect(sheet.getByRole('button', { name: 'Selesaikan pembelian' })).toBeEnabled();
+      await sheet.getByRole('button', { name: 'Selesaikan pembelian' }).click();
       const confirm = page.getByRole('alertdialog');
       await expect(confirm.getByText('Selesaikan pembelian?')).toBeVisible();
       const finalCart = await serverCart(page, 2);
@@ -165,7 +163,7 @@ test.describe('Simulasi belanja E2E', () => {
       await confirm.getByRole('button', { name: 'Ya, selesaikan' }).click();
 
       await page.waitForURL('**/selesai', { timeout: 15_000 });
-      await expect(page.getByRole('heading', { name: 'Terima Kasih!' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Terima kasih/, level: 1 })).toBeVisible();
       expect(rupiah(await page.getByTestId('receipt-total').textContent())).toBe(finalTotal);
       expect(rupiah(await page.getByTestId('receipt-sisa').textContent())).toBe(
         saldoAwal - finalTotal,
@@ -176,7 +174,7 @@ test.describe('Simulasi belanja E2E', () => {
 
       // Refresh struk tetap; /belanja dialihkan ke /selesai.
       await page.reload();
-      await expect(page.getByRole('heading', { name: 'Terima Kasih!' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Terima kasih/, level: 1 })).toBeVisible();
       await page.goto('/belanja');
       await expect(page).toHaveURL(/\/selesai$/);
     });
@@ -200,11 +198,11 @@ test.describe('Simulasi belanja E2E', () => {
       await page.goto('/belanja');
 
       const card = page.locator('article[data-product-kode]').first();
-      await card.getByRole('button', { name: /^\+ Keranjang/ }).click();
+      await card.getByRole('button', { name: /^Tambah/ }).click();
       await expect(page.getByText(INSUFFICIENT)).toBeVisible();
-      await expect(card.getByRole('button', { name: /^\+ Keranjang \(/ })).toHaveCount(0);
+      await expect(card.getByRole('button', { name: /^Tambah lagi \(/ })).toHaveCount(0);
       await expect(page.getByTestId('sisa-saldo')).toHaveText('Rp 1.000');
-      await expect(page.getByRole('button', { name: /^Keranjang, 0 barang/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Keranjang 0 barang/ })).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await context.close();
     });
@@ -240,20 +238,20 @@ test.describe('Simulasi belanja E2E', () => {
           .filter({ hasText: 'Gratis ongkir' });
         expect(await free.count()).toBeGreaterThan(0);
 
-        await card.getByRole('button', { name: /^\+ Keranjang/ }).click();
+        await card.getByRole('button', { name: /^Tambah/ }).click();
         const cart = await serverCart(page, 1);
         expect(cart.totalOngkir).toBe(15000);
         expect(cart.totalBelanja).toBe(cart.totalBarang + 15000);
         await expectWallet(page, cart);
 
-        await page.getByRole('button', { name: /^Keranjang, 1 barang/ }).click();
+        await page.getByRole('button', { name: /^Keranjang 1 barang/ }).click();
         const sheet = page.getByRole('dialog', { name: 'Keranjang' });
         await expect(sheet.getByTestId('total-ongkir')).toHaveText('Rp 15.000');
         await expect(sheet.getByText('Ongkir Rp 15.000')).toBeVisible();
         await assertNoHorizontalScroll(page, vp.width);
         await expectNoContrastViolations(page);
 
-        await sheet.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }).click();
+        await sheet.getByRole('button', { name: 'Selesaikan pembelian' }).click();
         const confirm = page.getByRole('alertdialog');
         await expect(confirm.getByText(/termasuk ongkir Rp 15\.000/)).toBeVisible();
         await confirm.getByRole('button', { name: 'Ya, selesaikan' }).click();

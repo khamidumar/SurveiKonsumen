@@ -12,7 +12,7 @@ const pct = computed(() => discountPercent(props.product.hargaNormal, props.prod
 
 <template>
   <div class="flex flex-wrap items-baseline gap-1.5">
-    <span class="font-bold tabular-nums text-primary" :class="large ? 'text-xl' : 'text-sm'">
+    <span class="font-bold tabular-nums" :class="large ? 'text-xl' : 'text-[0.9375rem]'">
       {{ formatRupiah(product.hargaEfektif) }}
     </span>
     <template v-if="product.hargaDiskon !== null">

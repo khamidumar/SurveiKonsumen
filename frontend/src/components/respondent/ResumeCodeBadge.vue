@@ -1,7 +1,6 @@
 <script setup>
 import { Check, Copy } from '@lucide/vue';
 
-import { Button } from '@/components/ui/button';
 import { useClipboardCopy } from '@/composables/useClipboardCopy.js';
 
 const props = defineProps({ code: { type: String, required: true } });
@@ -10,21 +9,20 @@ const { copied, copy } = useClipboardCopy();
 
 <template>
   <div
-    class="flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground shadow-sm"
+    class="flex shrink-0 items-center rounded-full border bg-surface pl-3 text-xs text-muted-foreground"
   >
-    <span class="hidden sm:inline">Kode lanjut:</span>
+    <span class="mr-1 hidden sm:inline">Kode lanjut</span>
     <span class="font-mono font-semibold tracking-wider text-foreground">{{ props.code }}</span>
-    <Button
+    <!-- Ikon 16 px, tapi area sentuh 44 × 40 px. -->
+    <button
       type="button"
-      variant="ghost"
-      size="icon"
-      class="size-7"
+      class="grid h-10 w-11 place-items-center rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="Salin kode lanjut"
       @click="copy(props.code)"
     >
-      <Check v-if="copied" class="size-3.5" />
-      <Copy v-else class="size-3.5" />
-    </Button>
+      <Check v-if="copied" class="size-4" aria-hidden="true" />
+      <Copy v-else class="size-4" aria-hidden="true" />
+    </button>
     <span class="sr-only" aria-live="polite">{{ copied ? 'Kode disalin' : '' }}</span>
   </div>
 </template>

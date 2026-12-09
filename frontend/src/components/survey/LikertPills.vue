@@ -32,7 +32,7 @@ function onKeydown(event) {
       :aria-labelledby="labelledby"
       aria-required="true"
       :aria-invalid="invalid || undefined"
-      class="grid grid-cols-6 gap-2"
+      class="grid grid-cols-6 gap-1.5 sm:gap-2"
       @keydown="onKeydown"
     >
       <button
@@ -45,11 +45,11 @@ function onKeydown(event) {
         :tabindex="modelValue === value || (modelValue === undefined && value === 1) ? 0 : -1"
         :class="
           cn(
-            'flex min-h-12 min-w-12 items-center justify-center rounded-xl border text-sm font-semibold transition-colors',
+            'flex min-h-12 min-w-0 items-center justify-center rounded-md border text-base font-bold transition-colors',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             modelValue === value
-              ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-              : 'border-input bg-background text-foreground hover:bg-muted',
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-input bg-background text-foreground hover:bg-surface active:bg-muted',
           )
         "
         @click="emit('select', value)"
@@ -58,10 +58,17 @@ function onKeydown(event) {
       </button>
     </div>
     <div
-      class="mt-2 flex items-start justify-between gap-2 text-[11px] leading-snug text-muted-foreground sm:text-xs"
+      class="mt-1.5 flex items-start justify-between gap-2 text-xs leading-snug text-muted-foreground"
     >
       <span class="max-w-[45%]">{{ likertLabel(labels, 1) }}</span>
       <span class="max-w-[45%] text-right">{{ likertLabel(labels, 6) }}</span>
     </div>
+    <!-- Umpan balik terbaca untuk mata; pembaca layar sudah mendapat label lewat aria-label. -->
+    <p class="mt-2 min-h-5 text-[0.8125rem] text-muted-foreground" aria-hidden="true">
+      <template v-if="modelValue">
+        Pilihan Anda: <b class="text-primary">{{ likertLabel(labels, modelValue) }}</b>
+      </template>
+      <template v-else>Belum dipilih</template>
+    </p>
   </div>
 </template>

@@ -10,15 +10,14 @@ const emit = defineEmits(['back', 'next', 'submit']);
 </script>
 
 <template>
+  <!-- Bayangan tipis ke atas: bilah ini mengambang di atas soal saat digulir. -->
   <div
-    class="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/85"
+    class="sticky bottom-0 z-20 -mx-4 mt-4 border-t bg-background px-4 py-3 shadow-[0_-4px_12px_rgb(15_23_42/0.05)] sm:-mx-6 sm:px-6"
   >
     <div class="flex items-center justify-between gap-3">
       <Button
         type="button"
         variant="outline"
-        size="lg"
-        class="min-h-11"
         :disabled="!canGoBack || submitting"
         @click="emit('back')"
       >
@@ -27,17 +26,15 @@ const emit = defineEmits(['back', 'next', 'submit']);
       <Button
         v-if="!isLast"
         type="button"
-        size="lg"
-        class="min-h-11 flex-1 sm:flex-none"
+        class="flex-1 sm:min-w-48 sm:flex-none"
         @click="emit('next')"
       >
-        Lanjut
+        Halaman berikutnya
       </Button>
       <Button
         v-else
         type="button"
-        size="lg"
-        class="min-h-11 flex-1 sm:flex-none"
+        class="flex-1 sm:min-w-48 sm:flex-none"
         :disabled="submitting"
         @click="emit('submit')"
       >

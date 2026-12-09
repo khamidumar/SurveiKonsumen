@@ -36,7 +36,7 @@ export async function completeSurveyViaUi(page) {
       return;
     }
     const before = await currentPageNumber(page);
-    await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
+    await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
     await expect(pageLabel(page)).toHaveText(new RegExp(`^Halaman ${before + 1} dari`));
   }
   throw new Error('Survei tidak selesai setelah 40 halaman.');

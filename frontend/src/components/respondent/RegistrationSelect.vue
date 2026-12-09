@@ -23,9 +23,9 @@ defineExpose({ focus: () => selectRef.value?.focus() });
 </script>
 
 <template>
-  <div class="space-y-2">
-    <label :for="props.id" class="block text-sm font-medium leading-snug">
-      {{ props.label }} <span class="text-destructive">*</span>
+  <div>
+    <label :for="props.id" class="mb-1.5 block text-sm font-semibold leading-snug">
+      {{ props.label }} <span class="text-destructive" aria-hidden="true">*</span>
     </label>
     <div class="relative">
       <select
@@ -38,7 +38,7 @@ defineExpose({ focus: () => selectRef.value?.focus() });
         :aria-describedby="props.error ? `${props.id}-error` : undefined"
         :class="
           cn(
-            'flex min-h-11 w-full cursor-pointer appearance-none rounded-xl border bg-background py-2 pl-3 pr-10 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'flex min-h-12 w-full cursor-pointer appearance-none rounded-md border bg-background py-2 pl-3.5 pr-10 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             props.error ? 'border-destructive' : 'border-input',
             props.modelValue ? 'text-foreground' : 'text-muted-foreground',
           )
@@ -60,7 +60,7 @@ defineExpose({ focus: () => selectRef.value?.focus() });
         aria-hidden="true"
       />
     </div>
-    <p v-if="props.error" :id="`${props.id}-error`" class="text-sm text-destructive">
+    <p v-if="props.error" :id="`${props.id}-error`" class="mt-1.5 text-sm text-destructive">
       {{ props.error }}
     </p>
   </div>

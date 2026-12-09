@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router';
 import { getPublicStatus, registerRespondent } from '@/api/respondent.js';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
 import RegistrationSelect from '@/components/respondent/RegistrationSelect.vue';
+import StepRail from '@/components/respondent/StepRail.vue';
 import { Button } from '@/components/ui/button';
 import { useClipboardCopy } from '@/composables/useClipboardCopy.js';
 import {
@@ -25,7 +26,7 @@ const toOptions = (labels) => Object.entries(labels).map(([value, label]) => ({ 
 const INCOME_OPTIONS = toOptions(INCOME_RANGE_LABEL);
 const PAYLATER_OPTIONS = toOptions(PAYLATER_LABEL);
 const INPUT_CLASS =
-  'flex min-h-11 w-full rounded-xl border bg-background px-3 py-2 text-base shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'flex min-h-12 w-full rounded-md border bg-background px-3.5 py-2 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -95,28 +96,39 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center gap-6 px-5 py-10">
-    <div class="space-y-2">
-      <p class="text-sm font-medium text-primary">Langkah 1 dari 3</p>
-      <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Data diri</h1>
-      <p class="text-sm text-muted-foreground">
-        Isi data singkat dulu ya. Nanti Anda akan dapat kode untuk melanjutkan kalau perlu.
-      </p>
-    </div>
+  <div class="min-h-dvh bg-surface">
+    <header class="h-14 border-b bg-background">
+      <div class="mx-auto flex h-full w-full max-w-lg items-center px-4">
+        <StepRail :current="1" />
+      </div>
+    </header>
 
-    <div v-if="resumeCode" class="space-y-5">
-      <div
-        class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950"
-        role="status"
-        aria-live="polite"
+    <main class="mx-auto w-full max-w-lg px-4 pb-10 pt-6">
+      <h1 class="text-2xl font-bold tracking-tight">Data diri</h1>
+      <p class="mt-1 text-[0.9375rem] text-muted-foreground">
+        Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.
+      </p>
+
+      <section
+        v-if="resumeCode"
+        class="mt-5 rounded-lg border bg-card p-4 sm:p-6"
+        aria-labelledby="resume-title"
       >
-        <p class="font-semibold">Pendaftaran berhasil</p>
-        <p class="mt-1 text-sm text-emerald-900">
-          Simpan kode lanjut ini kalau ingin melanjutkan di perangkat lain.
+        <p
+          class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700"
+          role="status"
+          aria-live="polite"
+        >
+          <Check class="size-4" :stroke-width="2.5" aria-hidden="true" />
+          Data tersimpan
+        </p>
+        <h2 id="resume-title" class="text-[1.0625rem] font-semibold">Simpan kode lanjut Anda</h2>
+        <p class="mt-1 text-sm text-muted-foreground">
+          Pakai kode ini kalau ingin melanjutkan dari perangkat lain atau setelah halaman tertutup.
         </p>
         <div class="mt-4 flex items-center gap-2">
           <p
-            class="flex-1 rounded-xl bg-white px-4 py-3 font-mono text-lg font-semibold tracking-widest text-emerald-950"
+            class="flex min-h-12 flex-1 items-center rounded-md border border-dashed border-input bg-surface px-4 font-mono text-xl font-semibold tracking-[0.12em]"
           >
             {{ resumeCode }}
           </p>
@@ -124,7 +136,7 @@ async function onSubmit() {
             type="button"
             variant="outline"
             size="icon"
-            class="size-11 shrink-0"
+            class="size-12 shrink-0"
             aria-label="Salin kode lanjut"
             @click="copy(resumeCode)"
           >
@@ -132,104 +144,113 @@ async function onSubmit() {
             <Copy v-else class="size-4" />
           </Button>
         </div>
-        <p class="mt-2 text-xs text-emerald-800" aria-live="polite">
-          {{ copied ? 'Kode disalin.' : 'Tekan tombol salin untuk menyalin kode.' }}
+        <p class="mt-2 min-h-5 text-xs text-muted-foreground" aria-live="polite">
+          {{ copied ? 'Kode disalin.' : '' }}
         </p>
-      </div>
+        <Button size="lg" class="mt-3 w-full" @click="router.push('/survei')">
+          Lanjut ke survei
+        </Button>
+      </section>
 
-      <Button size="lg" class="min-h-11 w-full" @click="router.push('/survei')">
-        Lanjut ke survei
-      </Button>
-    </div>
-
-    <form v-else class="space-y-5" novalidate @submit.prevent="onSubmit">
-      <div
-        v-if="submitError"
-        class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-        role="alert"
+      <form
+        v-else
+        class="mt-5 space-y-5 rounded-lg border bg-card p-4 sm:p-6"
+        novalidate
+        @submit.prevent="onSubmit"
       >
-        {{ submitError }}
-      </div>
+        <div
+          v-if="submitError"
+          class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {{ submitError }}
+        </div>
 
-      <div class="space-y-2">
-        <label for="nama" class="text-sm font-medium">
-          Nama lengkap <span class="text-destructive">*</span>
-        </label>
-        <input
-          id="nama"
-          ref="namaRef"
-          name="nama"
-          type="text"
-          autocomplete="name"
-          required
-          :value="values.nama"
-          :class="cn(INPUT_CLASS, errors.nama ? 'border-destructive' : 'border-input')"
-          placeholder="Contoh: Siti Rahma"
-          :aria-invalid="Boolean(errors.nama)"
-          :aria-describedby="errors.nama ? 'nama-error' : undefined"
-          @input="setField('nama', $event.target.value)"
+        <div>
+          <label for="nama" class="mb-1.5 block text-sm font-semibold">
+            Nama lengkap <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="nama"
+            ref="namaRef"
+            name="nama"
+            type="text"
+            autocomplete="name"
+            required
+            :value="values.nama"
+            :class="cn(INPUT_CLASS, errors.nama ? 'border-destructive' : 'border-input')"
+            placeholder="Nama Anda"
+            :aria-invalid="Boolean(errors.nama)"
+            :aria-describedby="errors.nama ? 'nama-error' : undefined"
+            @input="setField('nama', $event.target.value)"
+          />
+          <p v-if="errors.nama" id="nama-error" class="mt-1.5 text-sm text-destructive">
+            {{ errors.nama }}
+          </p>
+        </div>
+
+        <div>
+          <label for="tanggalLahir" class="mb-1.5 block text-sm font-semibold">
+            Tanggal lahir <span class="text-destructive" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="tanggalLahir"
+            ref="tanggalRef"
+            name="tanggalLahir"
+            type="date"
+            required
+            :value="values.tanggalLahir"
+            :class="cn(INPUT_CLASS, errors.tanggalLahir ? 'border-destructive' : 'border-input')"
+            :aria-invalid="Boolean(errors.tanggalLahir)"
+            :aria-describedby="errors.tanggalLahir ? 'tanggalLahir-error' : undefined"
+            :max="today"
+            @input="setField('tanggalLahir', $event.target.value)"
+          />
+          <p
+            v-if="errors.tanggalLahir"
+            id="tanggalLahir-error"
+            class="mt-1.5 text-sm text-destructive"
+          >
+            {{ errors.tanggalLahir }}
+          </p>
+        </div>
+
+        <RegistrationSelect
+          id="pendapatan"
+          ref="pendapatanRef"
+          label="Pendapatan / uang saku per bulan"
+          placeholder="Pilih rentang"
+          :model-value="values.pendapatan"
+          :options="INCOME_OPTIONS"
+          :error="errors.pendapatan"
+          @update:model-value="setField('pendapatan', $event)"
         />
-        <p v-if="errors.nama" id="nama-error" class="text-sm text-destructive">
-          {{ errors.nama }}
-        </p>
-      </div>
 
-      <div class="space-y-2">
-        <label for="tanggalLahir" class="text-sm font-medium">
-          Tanggal lahir <span class="text-destructive">*</span>
-        </label>
-        <input
-          id="tanggalLahir"
-          ref="tanggalRef"
-          name="tanggalLahir"
-          type="date"
-          required
-          :value="values.tanggalLahir"
-          :class="cn(INPUT_CLASS, errors.tanggalLahir ? 'border-destructive' : 'border-input')"
-          :aria-invalid="Boolean(errors.tanggalLahir)"
-          :aria-describedby="errors.tanggalLahir ? 'tanggalLahir-error' : undefined"
-          :max="today"
-          @input="setField('tanggalLahir', $event.target.value)"
+        <RegistrationSelect
+          id="paylater"
+          ref="paylaterRef"
+          :label="PAYLATER_QUESTION"
+          placeholder="Pilih jawaban"
+          :model-value="values.paylater"
+          :options="PAYLATER_OPTIONS"
+          :error="errors.paylater"
+          @update:model-value="setField('paylater', $event)"
         />
-        <p v-if="errors.tanggalLahir" id="tanggalLahir-error" class="text-sm text-destructive">
-          {{ errors.tanggalLahir }}
-        </p>
-      </div>
 
-      <RegistrationSelect
-        id="pendapatan"
-        ref="pendapatanRef"
-        label="Pendapatan / uang saku per bulan"
-        placeholder="Pilih rentang"
-        :model-value="values.pendapatan"
-        :options="INCOME_OPTIONS"
-        :error="errors.pendapatan"
-        @update:model-value="setField('pendapatan', $event)"
-      />
-
-      <RegistrationSelect
-        id="paylater"
-        ref="paylaterRef"
-        :label="PAYLATER_QUESTION"
-        placeholder="Pilih jawaban"
-        :model-value="values.paylater"
-        :options="PAYLATER_OPTIONS"
-        :error="errors.paylater"
-        @update:model-value="setField('paylater', $event)"
-      />
-
-      <Button type="submit" size="lg" class="min-h-11 w-full" :disabled="loading || !isComplete">
-        <template v-if="loading">
-          <Loader2 class="mr-2 size-4 animate-spin" />
-          Menyimpan...
-        </template>
-        <template v-else>Lanjut ke survei</template>
-      </Button>
-
-      <p class="text-xs text-muted-foreground">
-        Dengan menekan lanjut, Anda setuju data ini digunakan untuk keperluan penelitian.
-      </p>
-    </form>
+        <div>
+          <Button type="submit" size="lg" class="w-full" :disabled="loading || !isComplete">
+            <template v-if="loading">
+              <Loader2 class="mr-2 size-4 animate-spin" />
+              Menyimpan...
+            </template>
+            <template v-else>Simpan dan lanjut</template>
+          </Button>
+          <p class="mt-3 text-xs text-muted-foreground">
+            Dengan menekan tombol ini, Anda setuju data ini dipakai untuk penelitian.
+          </p>
+        </div>
+      </form>
+    </main>
     <PreviewPill v-if="publicStatus?.preview" />
-  </main>
+  </div>
 </template>

@@ -35,7 +35,7 @@ test.describe('Registrasi & sesi responden', () => {
       await expect(page.getByRole('heading', { name: 'Data diri' })).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
 
-      const submit = page.getByRole('button', { name: /Lanjut ke survei/ });
+      const submit = page.getByRole('button', { name: /Simpan dan lanjut/ });
       await expect(submit).toBeDisabled();
 
       // Tidak ada lagi pilihan gender; dua dropdown dimulai dari placeholder kosong.
@@ -81,7 +81,7 @@ test.describe('Registrasi & sesi responden', () => {
       await tanggal.fill('1998-04-12');
       await expect(tanggal).toHaveAttribute('aria-invalid', 'false');
       await submit.click();
-      await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
+      await expect(page.getByText('Data tersimpan')).toBeVisible();
       const stored = await withTestDb(async (db) => {
         const { rows } = await db.query(
           'SELECT pendapatan, paylater FROM respondents WHERE nama = $1',
@@ -98,7 +98,7 @@ test.describe('Registrasi & sesi responden', () => {
 
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
       await expect(page).toHaveURL(/\/survei$/);
-      await expect(page.getByRole('heading', { name: 'Survei' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Halo, /, level: 1 })).toBeVisible();
       await expect(page.getByText(code)).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
     });

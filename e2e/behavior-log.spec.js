@@ -82,11 +82,11 @@ test.describe('Log perilaku E2E', () => {
 
       await cards
         .first()
-        .getByRole('button', { name: /^\+ Keranjang/ })
+        .getByRole('button', { name: /^Tambah/ })
         .click();
-      await expect(page.getByRole('button', { name: /^Keranjang, 1 barang/ })).toBeVisible();
-      await page.getByRole('button', { name: /^Keranjang, 1 barang/ }).click();
-      const buy = page.getByRole('button', { name: 'Beli / Selesaikan Pembelian' });
+      await expect(page.getByRole('button', { name: /^Keranjang 1 barang/ })).toBeVisible();
+      await page.getByRole('button', { name: /^Keranjang 1 barang/ }).click();
+      const buy = page.getByRole('button', { name: 'Selesaikan pembelian' });
       await expect(buy).toBeEnabled();
       await buy.click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Batal' }).click();
@@ -172,13 +172,13 @@ test.describe('Log perilaku E2E', () => {
 
       await cards
         .first()
-        .getByRole('button', { name: /^\+ Keranjang/ })
+        .getByRole('button', { name: /^Tambah/ })
         .click();
-      await expect(cards.first().getByRole('button', { name: /\+ Keranjang \(1\)/ })).toBeVisible({
+      await expect(cards.first().getByRole('button', { name: /^Tambah lagi \(1\)/ })).toBeVisible({
         timeout: 3000,
       });
-      await page.getByRole('button', { name: /^Keranjang, 1 barang/ }).click();
-      await page.getByRole('button', { name: 'Beli / Selesaikan Pembelian' }).click();
+      await page.getByRole('button', { name: /^Keranjang 1 barang/ }).click();
+      await page.getByRole('button', { name: 'Selesaikan pembelian' }).click();
       await expect(page.getByRole('alertdialog')).toBeVisible({ timeout: 3000 });
       await page.getByRole('alertdialog').getByRole('button', { name: 'Ya, selesaikan' }).click();
       // Pengiriman event yang gagal tidak menghalangi checkout.

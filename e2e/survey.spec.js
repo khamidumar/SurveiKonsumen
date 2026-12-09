@@ -64,7 +64,7 @@ test.describe('Survei per halaman E2E', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
       await page.goto('/survei');
-      await expect(page.getByRole('heading', { name: 'Survei', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /^Halo, /, level: 1 })).toBeVisible();
       await expect(page.getByText('Halaman 1 dari 9')).toBeVisible({ timeout: 15_000 });
       // Judul bagian tidak ditampilkan ke responden (PRD v1.12); bagian hanya membagi halaman.
       await expect(page.getByText(/Bagian [A-F]:/)).toHaveCount(0);
@@ -77,7 +77,7 @@ test.describe('Survei per halaman E2E', () => {
       await cardByNumber(page, 4)
         .getByRole('radio', { name: /^4\s*-/ })
         .click();
-      await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
+      await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
       await expect(page.getByRole('alert')).toHaveText(
         'Ada 5 soal di halaman ini yang belum diisi.',
       );
@@ -94,14 +94,14 @@ test.describe('Survei per halaman E2E', () => {
       await expect(other).toBeFocused();
       await answerVisiblePage(page); // soal 2–6 (soal 1 ikut diubah ke A)
       await q1.getByRole('radio', { name: /^F\. / }).click();
-      await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
+      await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
       await expect(q1.getByText('Jawaban lain wajib diisi.')).toBeVisible();
       await expect(other).toBeFocused();
       await other.fill('Melihat garansi resmi');
       await expect(q1.getByText('Tersimpan')).toBeVisible({ timeout: 10_000 });
       await assertNoHorizontalScroll(page, vp.width);
 
-      await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
+      await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
       await expect(page.getByText('Halaman 2 dari 9')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Soal di halaman ini' })).toBeFocused();
       await expect(page.getByText(/Bagian [A-F]:|\(lanjutan\)/)).toHaveCount(0);
@@ -120,7 +120,7 @@ test.describe('Survei per halaman E2E', () => {
         'Melihat garansi resmi',
       );
 
-      await page.getByRole('button', { name: 'Lanjut', exact: true }).click();
+      await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
       await completeSurveyViaUi(page);
       await assertNoHorizontalScroll(page, vp.width);
 

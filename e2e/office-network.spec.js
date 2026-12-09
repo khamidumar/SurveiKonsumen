@@ -48,8 +48,8 @@ test.describe('Jaringan kantor: banyak responden, satu IP', () => {
         await page.goto('/mulai');
         await fillRegistration(page, { nama });
         await assertNoHorizontalScroll(page, vp.width);
-        await page.getByRole('button', { name: /Lanjut ke survei/ }).click();
-        await expect(page.getByText('Pendaftaran berhasil')).toBeVisible();
+        await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
+        await expect(page.getByText('Data tersimpan')).toBeVisible();
         const device = (await context.cookies()).find((c) => c.name === 'sv_device');
         expect(device?.value).toMatch(/^[a-f0-9]{32}$/);
         expect(device?.httpOnly).toBe(true);

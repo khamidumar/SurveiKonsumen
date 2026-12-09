@@ -16,12 +16,12 @@ const emit = defineEmits(['open', 'add']);
 
 <template>
   <article
-    class="flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm"
+    class="flex flex-col overflow-hidden rounded-lg border bg-card"
     :data-product-kode="product.kode"
   >
     <button
       type="button"
-      class="block aspect-square w-full bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="block aspect-square w-full border-b bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       :aria-label="`Lihat detail ${product.nama}`"
       @click="emit('open')"
     >
@@ -29,6 +29,8 @@ const emit = defineEmits(['open', 'add']);
         v-if="product.fotoUrl"
         :src="product.fotoUrl"
         :alt="product.nama"
+        width="400"
+        height="400"
         loading="lazy"
         class="size-full object-cover"
       />
@@ -39,30 +41,34 @@ const emit = defineEmits(['open', 'add']);
         {{ product.kategori }}
       </span>
     </button>
-    <div class="flex flex-1 flex-col gap-1.5 p-3">
-      <p class="text-xs text-muted-foreground">{{ product.kategori }}</p>
+    <div class="flex flex-1 flex-col gap-1 p-2.5 md:px-3.5 md:py-3">
       <button
         type="button"
-        class="line-clamp-2 min-h-10 text-left text-sm font-semibold leading-snug hover:underline"
+        class="line-clamp-2 min-h-[2.6em] text-left text-sm font-medium leading-[1.3] hover:underline"
         @click="emit('open')"
       >
         {{ product.nama }}
       </button>
-      <div class="mt-auto space-y-1">
-        <ProductPrice :product="product" />
-        <ShippingInfo :ongkir="product.ongkir" />
+      <ProductPrice :product="product" />
+      <ShippingInfo :ongkir="product.ongkir" />
+      <div class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
         <StarRating :rating="product.rating" />
-        <p class="text-xs text-muted-foreground">{{ formatTerjual(product.jumlahTerjual) }}</p>
+        <span class="whitespace-nowrap">
+          <span aria-hidden="true">· </span>{{ formatTerjual(product.jumlahTerjual) }}
+        </span>
       </div>
-      <Button
-        type="button"
-        class="mt-2 min-h-11 w-full"
-        :disabled="qty >= maxQty"
-        @click="emit('add')"
-      >
-        {{ qty > 0 ? `+ Keranjang (${qty})` : '+ Keranjang' }}
-        <span class="sr-only">{{ product.nama }}</span>
-      </Button>
+      <div class="mt-auto pt-2">
+        <Button
+          type="button"
+          :variant="qty > 0 ? 'outline' : 'default'"
+          :class="['w-full px-2', qty > 0 && 'border-primary text-primary']"
+          :disabled="qty >= maxQty"
+          @click="emit('add')"
+        >
+          {{ qty > 0 ? `Tambah lagi (${qty})` : 'Tambah' }}
+          <span class="sr-only">{{ product.nama }} ke keranjang</span>
+        </Button>
+      </div>
     </div>
   </article>
 </template>
