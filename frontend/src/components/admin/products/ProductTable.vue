@@ -1,9 +1,9 @@
 <script setup>
 import { Pencil, Trash2 } from '@lucide/vue';
-import { formatRupiah } from '@survei/shared/money.js';
+import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
 
+import ProductPrice from '@/components/admin/products/ProductPrice.vue';
 import { Button } from '@/components/ui/button';
-import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 defineProps({
   products: { type: Array, required: true },
@@ -11,90 +11,130 @@ defineProps({
 const emit = defineEmits(['edit', 'remove']);
 
 const terjual = (n) => n.toLocaleString('id-ID');
+const kriteriaLabel = (k) => PRODUCT_CRITERIA_LABEL[k] ?? k;
 </script>
 
 <template>
-  <ScrollRegion label="Tabel produk">
-    <table class="w-full min-w-[980px] text-sm">
-      <thead class="bg-muted/40 text-left">
-        <tr>
-          <th class="p-3 font-medium">Kode</th>
-          <th class="p-3 font-medium">Produk</th>
-          <th class="p-3 font-medium">Grup</th>
-          <th class="p-3 font-medium">Kriteria</th>
-          <th class="p-3 font-medium">Harga</th>
-          <th class="p-3 font-medium">Ongkir</th>
-          <th class="p-3 font-medium">Rating</th>
-          <th class="p-3 font-medium">Status</th>
-          <th class="p-3 font-medium">Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="p in products" :key="p.id" class="border-t align-top">
-          <td class="p-3 font-mono text-xs">{{ p.kode }}</td>
-          <td class="p-3">
-            <div class="font-medium">{{ p.nama }}</div>
-            <div class="text-xs text-muted-foreground">
-              {{ p.kategori }} · terjual {{ terjual(p.jumlahTerjual) }}
-            </div>
-          </td>
-          <td class="p-3">{{ p.grup }}</td>
-          <td class="p-3 text-xs">{{ p.kriteria }}</td>
-          <td class="p-3">
-            <div v-if="p.hargaDiskon">
-              <span class="font-medium">{{ formatRupiah(p.hargaDiskon) }}</span>
-              {{ ' ' }}
-              <span class="text-xs text-muted-foreground line-through">
-                {{ formatRupiah(p.hargaNormal) }}
-              </span>
-            </div>
-            <div v-else>
-              <span class="font-medium">{{ formatRupiah(p.hargaNormal) }}</span>
-            </div>
-            <span
-              v-if="p.discountPercent"
-              class="mt-1 inline-block rounded bg-destructive/15 px-1.5 py-0.5 text-[11px] text-destructive"
+  <!-- Layar lebar: tabel ringkas yang muat tanpa geser ke samping. -->
+  <table class="hidden w-full table-fixed text-sm lg:table" aria-label="Tabel produk">
+    <thead class="bg-muted/40 text-left">
+      <tr>
+        <th class="w-[30%] p-3 font-medium">Produk</th>
+        <th class="w-[20%] p-3 font-medium">Grup &amp; kriteria</th>
+        <th class="w-[20%] p-3 font-medium">Harga</th>
+        <th class="w-[8%] p-3 font-medium">Rating</th>
+        <th class="w-[10%] p-3 font-medium">Status</th>
+        <th class="w-[112px] p-3 font-medium"><span class="sr-only">Aksi</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr v-for="p in products" :key="p.id" class="border-t align-top">
+        <td class="break-words p-3">
+          <div class="font-medium">{{ p.nama }}</div>
+          <div class="mt-0.5 text-xs text-muted-foreground">
+            <span class="font-mono">{{ p.kode }}</span> · {{ p.kategori }} · terjual
+            {{ terjual(p.jumlahTerjual) }}
+          </div>
+        </td>
+        <td class="break-words p-3">
+          <div>{{ p.grup }}</div>
+          <div class="mt-0.5 text-xs text-muted-foreground">{{ kriteriaLabel(p.kriteria) }}</div>
+        </td>
+        <td class="p-3"><ProductPrice :product="p" /></td>
+        <td class="p-3">{{ p.rating.toFixed(1) }}</td>
+        <td class="p-3">
+          <span v-if="p.isActive" class="rounded bg-success/15 px-2 py-0.5 text-xs text-success">
+            Aktif
+          </span>
+          <span v-else class="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            Nonaktif
+          </span>
+        </td>
+        <td class="p-2">
+          <div class="flex justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              class="min-h-11 min-w-11"
+              :aria-label="`Edit ${p.kode}`"
+              @click="emit('edit', p)"
             >
-              -{{ p.discountPercent }}%
-            </span>
-          </td>
-          <td class="whitespace-nowrap p-3">
-            <span v-if="p.ongkir === 0" class="text-xs font-medium text-success">Gratis</span>
-            <span v-else>{{ formatRupiah(p.ongkir) }}</span>
-          </td>
-          <td class="p-3">{{ p.rating.toFixed(1) }}</td>
-          <td class="p-3">
-            <span v-if="p.isActive" class="rounded bg-success/15 px-2 py-0.5 text-xs text-success">
-              Aktif
-            </span>
-            <span v-else class="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              Nonaktif
-            </span>
-          </td>
-          <td class="p-3">
-            <div class="flex gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                class="min-h-11 min-w-11"
-                :aria-label="`Edit ${p.kode}`"
-                @click="emit('edit', p)"
-              >
-                <Pencil class="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                class="min-h-11 min-w-11 text-destructive"
-                :aria-label="`Hapus ${p.kode}`"
-                @click="emit('remove', p)"
-              >
-                <Trash2 class="size-4" />
-              </Button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </ScrollRegion>
+              <Pencil class="size-4" aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              class="min-h-11 min-w-11 text-destructive"
+              :aria-label="`Hapus ${p.kode}`"
+              @click="emit('remove', p)"
+            >
+              <Trash2 class="size-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- HP dan tablet: satu kartu per produk. -->
+  <ul class="grid gap-3 p-3 md:grid-cols-2 lg:hidden" aria-label="Daftar produk">
+    <li v-for="p in products" :key="p.id" class="flex flex-col gap-3 rounded-lg border p-3 text-sm">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 break-words">
+          <p class="font-medium">{{ p.nama }}</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            <span class="font-mono">{{ p.kode }}</span> · {{ p.kategori }} · terjual
+            {{ terjual(p.jumlahTerjual) }}
+          </p>
+        </div>
+        <span
+          v-if="p.isActive"
+          class="shrink-0 rounded bg-success/15 px-2 py-0.5 text-xs text-success"
+        >
+          Aktif
+        </span>
+        <span v-else class="shrink-0 rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+          Nonaktif
+        </span>
+      </div>
+
+      <dl class="grid grid-cols-2 gap-x-3 gap-y-2">
+        <div class="min-w-0 break-words">
+          <dt class="text-xs text-muted-foreground">Grup</dt>
+          <dd>{{ p.grup }}</dd>
+        </div>
+        <div class="min-w-0 break-words">
+          <dt class="text-xs text-muted-foreground">Kriteria</dt>
+          <dd>{{ kriteriaLabel(p.kriteria) }}</dd>
+        </div>
+        <div class="min-w-0">
+          <dt class="text-xs text-muted-foreground">Harga</dt>
+          <dd><ProductPrice :product="p" /></dd>
+        </div>
+        <div>
+          <dt class="text-xs text-muted-foreground">Rating</dt>
+          <dd>{{ p.rating.toFixed(1) }}</dd>
+        </div>
+      </dl>
+
+      <div class="mt-auto flex justify-end gap-1 border-t pt-2">
+        <Button
+          variant="ghost"
+          class="min-h-11"
+          :aria-label="`Edit ${p.kode}`"
+          @click="emit('edit', p)"
+        >
+          <Pencil class="mr-2 size-4" aria-hidden="true" /> Edit
+        </Button>
+        <Button
+          variant="ghost"
+          class="min-h-11 text-destructive"
+          :aria-label="`Hapus ${p.kode}`"
+          @click="emit('remove', p)"
+        >
+          <Trash2 class="mr-2 size-4" aria-hidden="true" /> Hapus
+        </Button>
+      </div>
+    </li>
+  </ul>
 </template>

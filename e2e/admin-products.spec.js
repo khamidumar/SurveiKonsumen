@@ -89,11 +89,20 @@ test.describe('Admin: produk & impor', () => {
       await page.getByLabel('Cari').fill(kode);
       await page.getByRole('button', { name: 'Terapkan filter' }).click();
       // Tunggu hasil filter: hanya baris produk ini (produk seed lain bisa berharga sama).
-      const row = page.getByRole('row').filter({ hasText: kode });
+      // Di bawah 1024 px produk tampil sebagai kartu, di atasnya sebagai tabel ringkas.
+      const row = page.getByRole(vp.width < 1024 ? 'listitem' : 'row').filter({ hasText: kode });
       await expect(row).toHaveCount(1);
       await expect(row.getByText('-20%')).toBeVisible();
       await expect(row.getByText('Rp 120.000')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
+      // Tabel/daftar produk sendiri juga tidak boleh perlu digeser ke samping.
+      const list = page.getByRole(vp.width < 1024 ? 'list' : 'table', {
+        name: vp.width < 1024 ? 'Daftar produk' : 'Tabel produk',
+      });
+      const overflow = await list.evaluate(
+        (el) => el.parentElement.scrollWidth - el.parentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
 
       await page.getByRole('button', { name: `Edit ${kode}` }).click();
       await page.getByLabel('Upload foto produk (jpg/png/webp, maks 2 MB)').setInputFiles({
@@ -113,8 +122,8 @@ test.describe('Admin: produk & impor', () => {
       ).toBeVisible();
       await page.getByLabel('Ongkir (Rp)').fill('12000');
       await page.getByRole('button', { name: 'Simpan', exact: true }).click();
-      await expect(page.getByText('Kaos Uji Diubah')).toBeVisible();
-      await expect(page.getByRole('cell', { name: 'Rp 12.000' })).toBeVisible();
+      await expect(row.getByText('Kaos Uji Diubah')).toBeVisible();
+      await expect(row.getByText('Ongkir Rp 12.000')).toBeVisible();
       const saved = await withTestDb(async (db) => {
         const { rows } = await db.query('SELECT foto_url, ongkir FROM products WHERE kode = $1', [
           kode,
