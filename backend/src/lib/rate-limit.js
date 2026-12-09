@@ -11,6 +11,9 @@ function limits() {
   const env = getEnv();
   return {
     adminLogin: { points: 5, duration: 60 },
+    // Lupa password: per IP dan per email, 3 per 15 menit (mencegah membanjiri kotak masuk).
+    adminForgot: { points: 3, duration: 15 * 60 },
+    adminReset: { points: 10, duration: 15 * 60 },
     respondentRegistration: { points: 10, duration: 60 },
     respondentRegistrationIp: { points: env.RATE_LIMIT_REGISTER_PER_IP, duration: 60 },
     respondentResume: { points: 5, duration: 60 },

@@ -15,6 +15,24 @@ describe('validateEnv', () => {
     expect(() => validateEnv(validEnv)).not.toThrow();
   });
 
+  it('SMTP opsional: string kosong dianggap tidak diisi, port & secure dikonversi', () => {
+    const empty = validateEnv({ ...validEnv, SMTP_HOST: '', MAIL_FROM: '  ' });
+    expect(empty.SMTP_HOST).toBeUndefined();
+    expect(empty.MAIL_FROM).toBeUndefined();
+    expect(empty.SMTP_PORT).toBe(587);
+    const filled = validateEnv({
+      ...validEnv,
+      SMTP_HOST: 'smtp.gmail.com',
+      SMTP_PORT: '465',
+      SMTP_SECURE: 'true',
+    });
+    expect(filled).toMatchObject({
+      SMTP_HOST: 'smtp.gmail.com',
+      SMTP_PORT: 465,
+      SMTP_SECURE: true,
+    });
+  });
+
   it('melempar Error (bukan process.exit) saat DATABASE_URL kosong', () => {
     expect(() => validateEnv({ ...validEnv, DATABASE_URL: '' })).toThrowError(
       /Kesalahan konfigurasi Environment Variables/,

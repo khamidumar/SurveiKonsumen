@@ -13,8 +13,9 @@ function jwtKey() {
   return new TextEncoder().encode(getEnv().SESSION_SECRET);
 }
 
-export async function createAdminSessionToken(userId, email) {
-  return new SignJWT({ sub: userId, email })
+/** `ver` = admin_users.session_version; dinaikkan untuk mencabut semua sesi lama. */
+export async function createAdminSessionToken(userId, email, sessionVersion) {
+  return new SignJWT({ sub: userId, email, ver: sessionVersion })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setIssuer(ADMIN_JWT_ISSUER)
@@ -22,7 +23,7 @@ export async function createAdminSessionToken(userId, email) {
     .sign(jwtKey());
 }
 
-/** Payload JWT admin yang valid (`{ sub, email }`) atau null. Tidak menyentuh DB. */
+/** Payload JWT admin yang valid (`{ sub, email, ver }`) atau null. Tidak menyentuh DB. */
 export async function readAdminSessionToken(token) {
   if (!token) return null;
   try {
@@ -31,7 +32,8 @@ export async function readAdminSessionToken(token) {
       issuer: ADMIN_JWT_ISSUER,
     });
     if (typeof payload.sub !== 'string' || typeof payload.email !== 'string') return null;
-    return { sub: payload.sub, email: payload.email };
+    if (!Number.isInteger(payload.ver)) return null;
+    return { sub: payload.sub, email: payload.email, ver: payload.ver };
   } catch {
     return null;
   }

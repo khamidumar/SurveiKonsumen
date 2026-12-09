@@ -15,12 +15,12 @@ import { createAuditLog } from './audit.service.js';
 
 const WRONG_CREDENTIALS = 'Email atau password yang Anda masukkan salah.';
 
-/** Sesi admin dari token cookie: JWT valid DAN akun masih ada. */
+/** Sesi admin dari token cookie: JWT valid, akun ada & aktif, dan versi sesi cocok. */
 export async function getAdminSession(token) {
   const payload = await readAdminSessionToken(token);
   if (!payload) return null;
   const user = await adminUsers.findById(getPool(), payload.sub).catch(() => null);
-  if (!user) return null;
+  if (!user?.isActive || user.sessionVersion !== payload.ver) return null;
   return { userId: user.id, email: user.email };
 }
 
@@ -69,10 +69,19 @@ export async function loginAdmin({ email: rawEmail, password, ip }) {
   if (admin.failedLoginCount > 0 || admin.lockedUntil) {
     await adminUsers.resetLoginFailures(db, email);
   }
-  const token = await createAdminSessionToken(admin.id, admin.email);
+  // Dicek setelah password benar agar status akun tidak bocor ke penebak password.
+  if (!admin.isActive) {
+    throw apiError('UNAUTHORIZED', 'Akun ini sudah dinonaktifkan. Hubungi admin lain.');
+  }
+  await adminUsers.touchLastLogin(db, admin.id);
+  const token = await createAdminSessionToken(admin.id, admin.email, admin.sessionVersion);
   return { token, mustChangePassword: admin.mustChangePassword };
 }
 
+/**
+ * Ganti password sendiri. Sesi di perangkat lain dicabut; token baru dikembalikan agar
+ * perangkat ini tetap masuk.
+ */
 export async function changePassword(session, { currentPassword, newPassword }) {
   const db = getPool();
   const admin = await adminUsers.findById(db, session.userId);
@@ -83,8 +92,13 @@ export async function changePassword(session, { currentPassword, newPassword }) 
     throw apiError('VALIDATION_ERROR', 'Password lama yang Anda masukkan tidak sesuai.');
   }
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
-  await adminUsers.updatePassword(db, admin.id, { passwordHash, mustChangePassword: false });
+  const sessionVersion = await adminUsers.updatePassword(db, admin.id, {
+    passwordHash,
+    mustChangePassword: false,
+    revokeSessions: true,
+  });
   await createAuditLog(admin.email, 'ADMIN_CHANGE_PASSWORD', { email: admin.email });
+  return { token: await createAdminSessionToken(admin.id, admin.email, sessionVersion) };
 }
 
 /** Verifikasi password admin yang sedang login (zona bahaya). */

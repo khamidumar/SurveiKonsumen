@@ -1,6 +1,12 @@
 import { Router } from 'express';
 
-import { changePasswordBodySchema, loginBodySchema } from '@survei/shared/validators/admin-auth.js';
+import {
+  changePasswordBodySchema,
+  forgotPasswordBodySchema,
+  loginBodySchema,
+  resetPasswordBodySchema,
+  verifyResetTokenBodySchema,
+} from '@survei/shared/validators/admin-auth.js';
 
 import * as ctrl from '../../controllers/admin/auth.controller.js';
 import { requireSameOrigin } from '../../middleware/origin-check.js';
@@ -14,6 +20,26 @@ adminLoginRouter.post(
   validate({ body: loginBodySchema }, 'Format permintaan login tidak valid.'),
   requireSameOrigin('Verifikasi Origin gagal (potensi CSRF).'),
   ctrl.login,
+);
+
+/** Lupa password juga tanpa sesi (PRD v1.17 FR-A-06). */
+adminLoginRouter.post(
+  '/auth/forgot-password',
+  requireSameOrigin(),
+  validate({ body: forgotPasswordBodySchema }, 'Format email tidak valid.'),
+  ctrl.forgotPassword,
+);
+adminLoginRouter.post(
+  '/auth/reset-password/verify',
+  requireSameOrigin(),
+  validate({ body: verifyResetTokenBodySchema }, 'Link reset password tidak valid.'),
+  ctrl.verifyResetToken,
+);
+adminLoginRouter.post(
+  '/auth/reset-password',
+  requireSameOrigin(),
+  validate({ body: resetPasswordBodySchema }, 'Data password baru tidak valid.'),
+  ctrl.resetPassword,
 );
 
 /** Route auth yang membutuhkan sesi (dipasang setelah requireAdmin). */

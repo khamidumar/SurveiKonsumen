@@ -12,6 +12,12 @@ const booleanString = z
   .optional()
   .transform((v) => v === true || v === 'true' || v === '1');
 
+/** String opsional; string kosong di .env dianggap tidak diisi. */
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => v?.trim() || undefined);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL wajib diisi'),
@@ -56,6 +62,14 @@ const envSchema = z.object({
   RATE_LIMIT_REGISTER_PER_IP: z.coerce.number().int().min(1).default(300),
   RATE_LIMIT_RESUME_PER_IP: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_EVENTS_PER_IP: z.coerce.number().int().min(1).default(5000),
+  // SMTP untuk email lupa password admin (PRD v1.17 FR-A-06). Tanpa SMTP_HOST, link reset
+  // hanya dicetak ke log server di luar produksi.
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_SECURE: booleanString,
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  MAIL_FROM: optionalString,
 });
 
 /**

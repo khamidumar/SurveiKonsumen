@@ -32,6 +32,6 @@ export async function ensureAdmin(
   const passwordHash = await bcrypt.hash(password, 4);
   await adminUsers.upsertForTesting(getPool(), { email, passwordHash, mustChangePassword: false });
   const admin = await adminUsers.findByEmail(getPool(), email);
-  const token = await createAdminSessionToken(admin.id, admin.email);
+  const token = await createAdminSessionToken(admin.id, admin.email, admin.sessionVersion);
   return { id: admin.id, email, password, cookie: `admin_session=${token}` };
 }

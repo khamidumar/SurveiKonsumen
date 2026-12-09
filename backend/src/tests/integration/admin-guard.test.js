@@ -3,13 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { api, ORIGIN } from '../helpers/app.js';
 
 /**
- * Setiap route admin (kecuali POST auth/login) WAJIB 401 tanpa sesi.
+ * Setiap route admin (kecuali login dan lupa/reset password) WAJIB 401 tanpa sesi.
  * Tambahkan route baru ke daftar ini setiap kali endpoint admin bertambah.
  */
 export const ADMIN_ROUTES = [
   ['post', '/api/admin/auth/logout'],
   ['post', '/api/admin/auth/change-password'],
   ['get', '/api/admin/auth/session'],
+  ['get', '/api/admin/admins'],
+  ['post', '/api/admin/admins'],
+  ['patch', '/api/admin/admins/:id'],
+  ['post', '/api/admin/admins/:id/password'],
   ['get', '/api/admin/settings'],
   ['put', '/api/admin/settings'],
   ['get', '/api/admin/stats'],

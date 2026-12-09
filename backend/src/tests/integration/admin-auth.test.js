@@ -237,7 +237,12 @@ describe('POST /api/admin/auth/change-password', () => {
       .set('Cookie', admin.cookie)
       .send({ currentPassword: PASSWORD, newPassword: 'password-baru-123' });
     expect(res.status).toBe(200);
-    const s = await api().get('/api/admin/auth/session').set('Cookie', admin.cookie);
+    // Sesi lama (perangkat lain) dicabut; perangkat ini menerima cookie baru.
+    const old = await api().get('/api/admin/auth/session').set('Cookie', admin.cookie);
+    expect(old.status).toBe(401);
+    const s = await api()
+      .get('/api/admin/auth/session')
+      .set('Cookie', `admin_session=${sessionToken(res)}`);
     expect(s.body).toEqual({ email: EMAIL, mustChangePassword: false });
     expect((await login('5.5.5.5', EMAIL, 'password-baru-123')).status).toBe(200);
     admin = await ensureAdmin(EMAIL, PASSWORD);
