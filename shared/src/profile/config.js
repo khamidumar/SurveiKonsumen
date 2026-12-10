@@ -5,7 +5,7 @@
  * Dokumentasi tinjauan: docs/instrumen/pemetaan-konstruk.md.
  */
 
-export const PROFILE_CONFIG_VERSION = 1;
+export const PROFILE_CONFIG_VERSION = 2;
 
 /** Enam kecenderungan penentu tipe pembeli, urutan = prioritas seri terakhir. */
 export const TENDENCY_CODES = ['H', 'K', 'S', 'I', 'W', 'P'];
@@ -39,7 +39,10 @@ export const TENDENCY_VARIABLES = {
   P: ['V10', 'V11', 'V17'],
 };
 
-/** 20 variabel instrumen: tiap variabel 2 butir Likert dan 1 pilihan ganda. */
+/**
+ * 20 variabel instrumen, tiap variabel 1 pilihan ganda. Umumnya 2 butir Likert; pengecualian
+ * (konfigurasi versi 2): V06 punya 3 butir (V07_1 dipindah), V07 tinggal 1 butir (V07_3).
+ */
 export const VARIABLES = [
   {
     code: 'V01',
@@ -58,14 +61,15 @@ export const VARIABLES = [
   { code: 'V05', label: 'Dorongan membeli impulsif', likert: ['V05_1', 'V05_2'], choice: 'V05_3' },
   {
     code: 'V06',
-    label: 'Informasi dan pendapat cepat',
-    likert: ['V06_1', 'V06_2'],
+    label: 'Informasi dan pendapat orang lain',
+    // V07_1 (versi 2) kini bertanya soal pengalaman pembeli lain: dipindah ke sini.
+    likert: ['V06_1', 'V06_2', 'V07_1'],
     choice: 'V06_3',
   },
   {
     code: 'V07',
     label: 'Interaktivitas pembawa siaran',
-    likert: ['V07_1', 'V07_3'],
+    likert: ['V07_3'],
     choice: 'V07_2',
   },
   { code: 'V08', label: 'Visualisasi produk', likert: ['V08_2', 'V08_3'], choice: 'V08_1' },

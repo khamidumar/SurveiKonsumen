@@ -43,10 +43,10 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
 4. **V15_1** (Skala Likert) Saya peka terhadap perbedaan harga antarplatform.
    - Butir sumber 43
 
-5. **V01_2** (Skala Likert) Produk ini sepadan dengan uang yang saya keluarkan.
+5. **V01_2** (Skala Likert) Secara umum, produk yang saya beli saat berbelanja online sepadan dengan uang yang saya keluarkan.
    - Butir sumber 2
 
-6. **V02_2** (Skala Likert) Kualitas produk ini sesuai dengan yang diiklankan.
+6. **V02_2** (Skala Likert) Produk yang saya beli secara online biasanya memiliki kualitas yang sesuai dengan iklannya.
    - Butir sumber 5
 
 7. **V14_2** (Skala Likert) Saya memeriksa harga di marketplace sebelum membeli melalui media sosial.
@@ -61,10 +61,10 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
    - F. Mempertimbangkan faktor lain _(isian lain)_
    - Butir sumber 44, tujuan asal: Perbedaan harga yang kecil memengaruhi pilihan tempat saya membeli.
 
-9. **V01_3** (Skala Likert) Produk ini tergolong ekonomis.
+9. **V01_3** (Skala Likert) Saya merasa harga produk yang saya beli secara online cukup terjangkau.
    - Butir sumber 3
 
-10. **V02_3** (Skala Likert) Secara keseluruhan, kinerja produk ini sangat baik.
+10. **V02_3** (Skala Likert) Secara keseluruhan, produk yang saya beli secara online biasanya berfungsi dengan baik.
     - Butir sumber 6
 
 11. **V14_3** (Skala Likert) Perbedaan harga mendorong saya memeriksa platform lain.
@@ -75,7 +75,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
 
 ## Bagian B: Faktor Psikologis dalam Keputusan Pembelian
 
-13. **V03_1** (Skala Likert) Saya khawatir waktu untuk membeli produk ini terbatas.
+13. **V03_1** (Skala Likert) Saya khawatir kehabisan waktu untuk membeli produk ketika ada penawaran dengan batas waktu tertentu.
     - Butir sumber 7
 
 14. **V04_1** (Pilihan ganda) Ketika menerima rekomendasi produk saat berbelanja online, bagaimana Anda menentukan apakah produk itu dibutuhkan?
@@ -87,7 +87,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Menggunakan cara lain _(isian lain)_
     - Butir sumber 10, tujuan asal: Produk yang direkomendasikan ini saya butuhkan.
 
-15. **V05_1** (Skala Likert) Saya ingin segera memiliki produk yang direkomendasikan ini.
+15. **V05_1** (Skala Likert) Saya ingin segera membeli produk yang direkomendasikan kepada saya jika produk tersebut menarik perhatian saya.
     - Butir sumber 13
 
 16. **V03_2** (Pilihan ganda) Saat melihat keterangan stok terbatas pada produk yang Anda minati, apa yang biasanya Anda lakukan?
@@ -99,16 +99,16 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Melakukan tindakan lain _(isian lain)_
     - Butir sumber 8, tujuan asal: Saya mempertimbangkan jumlah produk ini yang terbatas.
 
-17. **V04_2** (Skala Likert) Produk yang direkomendasikan ini bernilai bagi saya.
+17. **V04_2** (Skala Likert) Produk yang direkomendasikan kepada saya biasanya memiliki manfaat yang sesuai dengan kebutuhan saya.
     - Butir sumber 11
 
-18. **V05_2** (Skala Likert) Begitu melihat rekomendasinya, saya merasa produk ini yang saya inginkan.
+18. **V05_2** (Skala Likert) Ketika melihat rekomendasi produk yang menarik, saya langsung merasa ingin memilikinya.
     - Butir sumber 14
 
-19. **V03_3** (Skala Likert) Saya khawatir produk ini akan habis terjual.
+19. **V03_3** (Skala Likert) Saya khawatir produk yang saya inginkan akan kehabisan stok sebelum sempat membeli.
     - Butir sumber 9
 
-20. **V04_3** (Skala Likert) Produk yang direkomendasikan ini relevan bagi saya.
+20. **V04_3** (Skala Likert) Rekomendasi produk yang saya temukan saat berbelanja online biasanya sesuai dengan kebutuhan saya.
     - Butir sumber 12
 
 21. **V05_3** (Pilihan ganda) Apa yang paling mungkin Anda lakukan ketika tertarik pada produk yang sebelumnya tidak direncanakan?
@@ -122,10 +122,10 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
 
 ## Bagian C: Pengaruh Informasi dan Siaran Belanja
 
-22. **V06_1** (Skala Likert) Saya cepat memperoleh informasi tentang produk ini.
+22. **V06_1** (Skala Likert) Saya dapat memperoleh informasi tentang produk dengan cepat ketika berbelanja online.
     - Butir sumber 16
 
-23. **V07_1** (Skala Likert) Pembawa siaran ini aktif menanggapi pertanyaan penonton.
+23. **V07_1** (Skala Likert) Saya merasa lebih yakin membeli produk setelah melihat pengalaman pembeli lain.
     - Butir sumber 19
 
 24. **V08_1** (Pilihan ganda) Ketika menonton siaran belanja, informasi visual apa yang paling membantu Anda menilai produk?
@@ -146,7 +146,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Hal lain _(isian lain)_
     - Butir sumber 25, tujuan asal: Siaran belanja ini menarik.
 
-26. **V12_1** (Skala Likert) Saya akan menonton saluran ini dalam waktu lama.
+26. **V12_1** (Skala Likert) Saya sering menghabiskan waktu cukup lama untuk menonton siaran langsung belanja online.
     - Butir sumber 34
 
 27. **V06_2** (Skala Likert) Saya langsung mengetahui pendapat orang lain tentang produk ini.

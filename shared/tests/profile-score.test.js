@@ -27,14 +27,17 @@ function baseline(overrides = {}) {
 }
 
 describe('konfigurasi', () => {
-  it('20 variabel, tiap variabel 2 butir Likert + 1 pilihan, kode unik', () => {
+  it('20 variabel, 1 pilihan tiap variabel, butir Likert 2 kecuali V06 (3) dan V07 (1), kode unik', () => {
     expect(VARIABLES).toHaveLength(20);
     const items = VARIABLES.flatMap((v) => [...v.likert, v.choice]);
     expect(items).toHaveLength(60);
     expect(new Set(items).size).toBe(60);
+    const expectedLikert = { V06: 3, V07: 1 };
     for (const v of VARIABLES) {
-      expect(v.likert).toHaveLength(2);
-      expect(v.likert.every((c) => c.startsWith(`${v.code}_`))).toBe(true);
+      expect(v.likert, v.code).toHaveLength(expectedLikert[v.code] ?? 2);
+      // V07_1 dipindah ke V06 (kodenya tetap); selain itu awalan kode = kode variabel.
+      const foreign = v.likert.filter((c) => !c.startsWith(`${v.code}_`));
+      expect(foreign).toEqual(v.code === 'V06' ? ['V07_1'] : []);
       expect(v.choice.startsWith(`${v.code}_`)).toBe(true);
     }
   });

@@ -29,10 +29,12 @@ describe('konfigurasi profil cocok dengan instrumen 60 soal', () => {
     for (const code of PRIORITY_QUESTIONS) expect(byCode.get(code)?.type, code).toBe('CHOICE');
   });
 
-  it('kode variabel sama dengan awalan kode soalnya', () => {
+  it('kode variabel sama dengan awalan kode soalnya, kecuali V07_1 yang dipindah ke V06', () => {
+    const moved = { V07_1: 'V06' };
     for (const variable of VARIABLES) {
       for (const code of [...variable.likert, variable.choice]) {
-        expect(code.startsWith(`${variable.code}_`), code).toBe(true);
+        const owner = moved[code] ?? code.split('_')[0];
+        expect(owner, code).toBe(variable.code);
       }
     }
   });

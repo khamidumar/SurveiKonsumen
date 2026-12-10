@@ -84,7 +84,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 5,
     type: 'LIKERT',
     section: 'Bagian A: Persepsi Produk dan Harga',
-    text: 'Produk ini sepadan dengan uang yang saya keluarkan.',
+    text: 'Secara umum, produk yang saya beli saat berbelanja online sepadan dengan uang yang saya keluarkan.',
     sourceItem: 2,
   },
   {
@@ -92,7 +92,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 6,
     type: 'LIKERT',
     section: 'Bagian A: Persepsi Produk dan Harga',
-    text: 'Kualitas produk ini sesuai dengan yang diiklankan.',
+    text: 'Produk yang saya beli secara online biasanya memiliki kualitas yang sesuai dengan iklannya.',
     sourceItem: 5,
   },
   {
@@ -126,7 +126,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 9,
     type: 'LIKERT',
     section: 'Bagian A: Persepsi Produk dan Harga',
-    text: 'Produk ini tergolong ekonomis.',
+    text: 'Saya merasa harga produk yang saya beli secara online cukup terjangkau.',
     sourceItem: 3,
   },
   {
@@ -134,7 +134,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 10,
     type: 'LIKERT',
     section: 'Bagian A: Persepsi Produk dan Harga',
-    text: 'Secara keseluruhan, kinerja produk ini sangat baik.',
+    text: 'Secara keseluruhan, produk yang saya beli secara online biasanya berfungsi dengan baik.',
     sourceItem: 6,
   },
   {
@@ -158,7 +158,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 13,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Saya khawatir waktu untuk membeli produk ini terbatas.',
+    text: 'Saya khawatir kehabisan waktu untuk membeli produk ketika ada penawaran dengan batas waktu tertentu.',
     sourceItem: 7,
   },
   {
@@ -184,7 +184,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 15,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Saya ingin segera memiliki produk yang direkomendasikan ini.',
+    text: 'Saya ingin segera membeli produk yang direkomendasikan kepada saya jika produk tersebut menarik perhatian saya.',
     sourceItem: 13,
   },
   {
@@ -210,7 +210,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 17,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Produk yang direkomendasikan ini bernilai bagi saya.',
+    text: 'Produk yang direkomendasikan kepada saya biasanya memiliki manfaat yang sesuai dengan kebutuhan saya.',
     sourceItem: 11,
   },
   {
@@ -218,7 +218,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 18,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Begitu melihat rekomendasinya, saya merasa produk ini yang saya inginkan.',
+    text: 'Ketika melihat rekomendasi produk yang menarik, saya langsung merasa ingin memilikinya.',
     sourceItem: 14,
   },
   {
@@ -226,7 +226,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 19,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Saya khawatir produk ini akan habis terjual.',
+    text: 'Saya khawatir produk yang saya inginkan akan kehabisan stok sebelum sempat membeli.',
     sourceItem: 9,
   },
   {
@@ -234,7 +234,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 20,
     type: 'LIKERT',
     section: 'Bagian B: Faktor Psikologis dalam Keputusan Pembelian',
-    text: 'Produk yang direkomendasikan ini relevan bagi saya.',
+    text: 'Rekomendasi produk yang saya temukan saat berbelanja online biasanya sesuai dengan kebutuhan saya.',
     sourceItem: 12,
   },
   {
@@ -260,7 +260,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 22,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Saya cepat memperoleh informasi tentang produk ini.',
+    text: 'Saya dapat memperoleh informasi tentang produk dengan cepat ketika berbelanja online.',
     sourceItem: 16,
   },
   {
@@ -268,7 +268,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 23,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Pembawa siaran ini aktif menanggapi pertanyaan penonton.',
+    text: 'Saya merasa lebih yakin membeli produk setelah melihat pengalaman pembeli lain.',
     sourceItem: 19,
   },
   {
@@ -312,7 +312,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 26,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Saya akan menonton saluran ini dalam waktu lama.',
+    text: 'Saya sering menghabiskan waktu cukup lama untuk menonton siaran langsung belanja online.',
     sourceItem: 34,
   },
   {

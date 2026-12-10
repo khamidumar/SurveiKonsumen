@@ -1,6 +1,6 @@
 # Pemetaan 60 soal ke kecenderungan belanja (DRAF untuk ditinjau peneliti)
 
-Status: **DRAF interpretasi**, versi konfigurasi 1. Sumber kebenaran kode: `shared/src/profile/config.js` (tes `backend/src/tests/unit/profile-config.test.js` menjaga kecocokannya dengan `instrument-60.js`).
+Status: **DRAF interpretasi**, versi konfigurasi 2 (2026-12-10: 13 butir Likert diperumum untuk belanja online; V07_1 dipindah ke V06, lihat catatan di bawah tabel variabel). Sumber kebenaran kode: `shared/src/profile/config.js` (tes `backend/src/tests/unit/profile-config.test.js` menjaga kecocokannya dengan `instrument-60.js`).
 
 Yang berasal dari jurnal rujukan hanya **struktur konstruk** (variabel, butir per konstruk, ambang mutu α ≥ 0,7). Pemetaan variabel ke enam kecenderungan, tabel pilihan ke tag, ambang tingkat (sepertiga skala), dan selisih "campuran" (5 poin) adalah **interpretasi pengembang**, bukan angka baku jurnal. Ubah di konfigurasi, naikkan `PROFILE_CONFIG_VERSION`, dan perbarui dokumen ini.
 
@@ -26,28 +26,28 @@ Yang berasal dari jurnal rujukan hanya **struktur konstruk** (variabel, butir pe
 
 ## Variabel dan soalnya
 
-| Variabel | Konstruk                           | Soal skala   | Soal pilihan | Peran pilihan      |
-| -------- | ---------------------------------- | ------------ | ------------ | ------------------ |
-| V01      | Persepsi nilai harga produk        | V01_2, V01_3 | V01_1        | tag gaya keputusan |
-| V02      | Persepsi kualitas produk           | V02_2, V02_3 | V02_1        | tag gaya keputusan |
-| V03      | Kelangkaan stok                    | V03_1, V03_3 | V03_2        | tag gaya keputusan |
-| V04      | Kebutuhan dan relevansi produk     | V04_2, V04_3 | V04_1        | tag gaya keputusan |
-| V05      | Dorongan membeli impulsif          | V05_1, V05_2 | V05_3        | tag gaya keputusan |
-| V06      | Informasi dan pendapat cepat       | V06_1, V06_2 | V06_3        | tag gaya keputusan |
-| V07      | Interaktivitas pembawa siaran      | V07_1, V07_3 | V07_2        | prioritas          |
-| V08      | Visualisasi produk                 | V08_2, V08_3 | V08_1        | prioritas          |
-| V09      | Hiburan siaran belanja             | V09_2, V09_3 | V09_1        | prioritas          |
-| V10      | Kepercayaan kognitif               | V10_2, V10_3 | V10_1        | prioritas          |
-| V11      | Kepercayaan afektif                | V11_1, V11_3 | V11_2        | prioritas          |
-| V12      | Bertahan menonton siaran           | V12_1, V12_3 | V12_2        | prioritas          |
-| V13      | Pengabaian keranjang               | V13_1, V13_3 | V13_2        | tag gaya keputusan |
-| V14      | Perbandingan harga lintas platform | V14_2, V14_3 | V14_1        | tag gaya keputusan |
-| V15      | Sensitivitas harga                 | V15_1, V15_3 | V15_2        | tag gaya keputusan |
-| V16      | Persepsi risiko media sosial       | V16_1, V16_2 | V16_3        | tag gaya keputusan |
-| V17      | Kepercayaan pada marketplace       | V17_1, V17_3 | V17_2        | prioritas          |
-| V18      | Pengalaman pelanggan               | V18_1, V18_3 | V18_2        | prioritas          |
-| V19      | Kepuasan                           | V19_1, V19_2 | V19_3        | prioritas          |
-| V20      | Loyalitas dan niat beli ulang      | V20_1, V20_3 | V20_2        | prioritas          |
+| Variabel | Konstruk                           | Soal skala          | Soal pilihan | Peran pilihan      |
+| -------- | ---------------------------------- | ------------------- | ------------ | ------------------ |
+| V01      | Persepsi nilai harga produk        | V01_2, V01_3        | V01_1        | tag gaya keputusan |
+| V02      | Persepsi kualitas produk           | V02_2, V02_3        | V02_1        | tag gaya keputusan |
+| V03      | Kelangkaan stok                    | V03_1, V03_3        | V03_2        | tag gaya keputusan |
+| V04      | Kebutuhan dan relevansi produk     | V04_2, V04_3        | V04_1        | tag gaya keputusan |
+| V05      | Dorongan membeli impulsif          | V05_1, V05_2        | V05_3        | tag gaya keputusan |
+| V06      | Informasi dan pendapat orang lain  | V06_1, V06_2, V07_1 | V06_3        | tag gaya keputusan |
+| V07      | Interaktivitas pembawa siaran      | V07_3               | V07_2        | prioritas          |
+| V08      | Visualisasi produk                 | V08_2, V08_3        | V08_1        | prioritas          |
+| V09      | Hiburan siaran belanja             | V09_2, V09_3        | V09_1        | prioritas          |
+| V10      | Kepercayaan kognitif               | V10_2, V10_3        | V10_1        | prioritas          |
+| V11      | Kepercayaan afektif                | V11_1, V11_3        | V11_2        | prioritas          |
+| V12      | Bertahan menonton siaran           | V12_1, V12_3        | V12_2        | prioritas          |
+| V13      | Pengabaian keranjang               | V13_1, V13_3        | V13_2        | tag gaya keputusan |
+| V14      | Perbandingan harga lintas platform | V14_2, V14_3        | V14_1        | tag gaya keputusan |
+| V15      | Sensitivitas harga                 | V15_1, V15_3        | V15_2        | tag gaya keputusan |
+| V16      | Persepsi risiko media sosial       | V16_1, V16_2        | V16_3        | tag gaya keputusan |
+| V17      | Kepercayaan pada marketplace       | V17_1, V17_3        | V17_2        | prioritas          |
+| V18      | Pengalaman pelanggan               | V18_1, V18_3        | V18_2        | prioritas          |
+| V19      | Kepuasan                           | V19_1, V19_2        | V19_3        | prioritas          |
+| V20      | Loyalitas dan niat beli ulang      | V20_1, V20_3        | V20_2        | prioritas          |
 
 ## Tabel pilihan ke tag
 
@@ -72,7 +72,9 @@ V07_2, V08_1, V09_1, V12_2, V10_1, V11_2, V17_2, V18_2, V19_3, V20_2. Ditampilka
 
 ## Batas yang perlu diketahui
 
-- Tiap variabel hanya punya 2 soal skala, jadi reliabilitas rendah wajar. Dashboard menampilkan Cronbach α per kecenderungan (mulai 30 responden, ambang 0.7).
+- **V07_1 dipindah ke V06 (versi 2).** Teks barunya, "Saya merasa lebih yakin membeli produk setelah melihat pengalaman pembeli lain", mengukur bukti sosial. Itu setara dengan konstruk umpan balik informasi pada Gong (2023), bukan interaktivitas pembawa siaran (Chang 2024). Kode soal tetap `V07_1` agar jawaban dan versi lama tetap utuh. Akibatnya V06 punya 3 soal skala, V07 tinggal 1 (`V07_3`) sehingga skornya tidak punya konsistensi internal. V07 hanya skor tambahan, tidak menentukan tipe. Pemindahan ini tafsiran pengembang, bukan temuan jurnal.
+- Sebelas soal skala lain (V01_2, V01_3, V02_2, V02_3, V03_1, V03_3, V04_2, V04_3, V05_1, V05_2, V06_1) dan V12_1 diperumum dari "produk ini / siaran ini" menjadi kebiasaan belanja online secara umum. Maknanya sama, pemetaan tidak berubah.
+- Tiap variabel umumnya hanya punya 2 soal skala, jadi reliabilitas rendah wajar. Dashboard menampilkan Cronbach α per kecenderungan (mulai 30 responden, ambang 0.7).
 - Soal berbentuk skenario, jadi skor mencerminkan sikap yang dilaporkan sendiri, bukan perilaku sungguhan. Belanja simulasi disandingkan apa adanya, tanpa label cocok atau tidak.
 - Persen pada kelompok kecil (n < 5) diberi label "sampel kecil".
 - Respons bermasalah (duplikat, gagal cek perhatian, terlalu cepat) dikecualikan secara default; dapat disertakan lewat saklar.

@@ -1,4 +1,4 @@
-import { TENDENCY_CODES, TENDENCY_VARIABLES } from '@survei/shared/profile/config.js';
+import { TENDENCY_CODES, TENDENCY_VARIABLES, VARIABLES } from '@survei/shared/profile/config.js';
 
 import { computeDominantCriteria, computeDominantKategori } from '../../src/lib/order-dominance.js';
 import { assertResettableDatabase } from './guard.js';
@@ -135,7 +135,9 @@ async function insertOrder(client, respondentId, spec, products, t) {
 function demoValue(q, k, i) {
   if (q.type !== 'CHOICE') {
     const persona = TENDENCY_CODES[i % TENDENCY_CODES.length];
-    const high = TENDENCY_VARIABLES[persona].includes(String(q.code).split('_')[0]);
+    // Variabel dicari dari konfigurasi (bukan awalan kode): V07_1 termasuk variabel V06.
+    const owner = VARIABLES.find((v) => v.likert.includes(q.code))?.code;
+    const high = TENDENCY_VARIABLES[persona].includes(owner);
     return high ? 5 + (k % 2) : 2 + (k % 2);
   }
   return (k % q.options.length) + 1;

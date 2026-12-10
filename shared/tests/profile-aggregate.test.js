@@ -187,10 +187,13 @@ describe('scaleReliability', () => {
     const aligned = scaleReliability(together);
     expect(aligned.find((r) => r.code === 'H').alpha).toBeGreaterThan(0.99);
 
-    // Dua butir S (V06) disusun sebagai kisi 6 × 6: butir pertama = i mod 6, butir kedua =
-    // i ÷ 6. Keduanya tidak berkorelasi, jadi α tepat 0.
+    // Butir S (V06, 3 butir): dua butir pertama disusun sebagai kisi 6 × 6 (i mod 6 dan i ÷ 6)
+    // sehingga tidak berkorelasi; butir ketiga konstan (varians 0). α tepat 0.
     const grid = Array.from({ length: 36 }, (_, i) =>
-      withValues((v, k) => (v === 'V06' ? (k === 0 ? (i % 6) + 1 : Math.floor(i / 6) + 1) : 3)),
+      withValues((v, k) => {
+        if (v !== 'V06' || k === 2) return 3;
+        return k === 0 ? (i % 6) + 1 : Math.floor(i / 6) + 1;
+      }),
     );
     const s = scaleReliability(grid).find((r) => r.code === 'S');
     expect(s.n).toBe(36);
@@ -204,7 +207,7 @@ describe('scaleReliability', () => {
     expect(Object.fromEntries(rel.map((r) => [r.code, r.itemCount]))).toEqual({
       H: 4,
       K: 4,
-      S: 2,
+      S: 3, // V06 menampung V07_1 sejak konfigurasi versi 2
       I: 4,
       W: 4,
       P: 6,
