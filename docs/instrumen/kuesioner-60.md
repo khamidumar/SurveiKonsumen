@@ -149,7 +149,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
 26. **V12_1** (Skala Likert) Saya sering menghabiskan waktu cukup lama untuk menonton siaran langsung belanja online.
     - Butir sumber 34
 
-27. **V06_2** (Skala Likert) Saya langsung mengetahui pendapat orang lain tentang produk ini.
+27. **V06_2** (Skala Likert) Saat menonton siaran langsung belanja online, saya dapat dengan cepat mengetahui pendapat penonton lain tentang produk yang ditawarkan.
     - Butir sumber 17
 
 28. **V07_2** (Pilihan ganda) Ketika bertanya dalam siaran belanja langsung, respons seperti apa yang paling Anda harapkan?
@@ -161,10 +161,10 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Bentuk respons lain _(isian lain)_
     - Butir sumber 20, tujuan asal: Pembawa siaran ini segera menanggapi pertanyaan penonton.
 
-29. **V08_2** (Skala Likert) Siaran ini memperlihatkan ciri-ciri produk dengan jelas.
+29. **V08_2** (Skala Likert) Siaran langsung belanja online biasanya memperlihatkan bentuk dan ciri-ciri produk dengan jelas.
     - Butir sumber 23
 
-30. **V09_2** (Skala Likert) Siaran belanja ini membuat saya rileks.
+30. **V09_2** (Skala Likert) Saya merasa terhibur ketika melihat-lihat produk di marketplace meskipun tidak berniat membelinya.
     - Butir sumber 26
 
 31. **V12_2** (Pilihan ganda) Apa alasan utama Anda bertahan menonton suatu siaran belanja lebih lama?
@@ -185,16 +185,16 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Melakukan tindakan lain _(isian lain)_
     - Butir sumber 18, tujuan asal: Saya cepat menerima jawaban atas pertanyaan tentang produk ini.
 
-33. **V07_3** (Skala Likert) Jawaban pembawa siaran ini relevan dengan pertanyaan penonton.
+33. **V07_3** (Skala Likert) Pembawa acara siaran langsung belanja online biasanya memberikan jawaban yang sesuai dengan pertanyaan penonton.
     - Butir sumber 21
 
-34. **V08_3** (Skala Likert) Siaran ini membantu saya membayangkan wujud asli produk.
+34. **V08_3** (Skala Likert) Melalui siaran langsung belanja online, saya lebih mudah membayangkan bentuk asli produk yang ditawarkan.
     - Butir sumber 24
 
-35. **V09_3** (Skala Likert) Siaran belanja ini membuat saya senang.
+35. **V09_3** (Skala Likert) Saya merasa senang ketika menonton siaran langsung belanja online.
     - Butir sumber 27
 
-36. **V12_3** (Skala Likert) Saya berniat menonton lebih lama di saluran ini.
+36. **V12_3** (Skala Likert) Ketika menemukan siaran langsung belanja online yang menarik, saya ingin terus menontonnya lebih lama.
     - Butir sumber 36
 
 ## Bagian D: Kepercayaan dan Persepsi Risiko
@@ -208,16 +208,16 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Faktor lain _(isian lain)_
     - Butir sumber 28, tujuan asal: Rekam jejak pembawa siaran ini membuat saya percaya pada kompetensinya.
 
-38. **V11_1** (Skala Likert) Pembawa siaran ini memberi saya dukungan.
+38. **V11_1** (Skala Likert) Pembawa acara siaran langsung belanja online biasanya membantu saya merasa lebih yakin dalam memilih produk.
     - Butir sumber 31
 
-39. **V16_1** (Skala Likert) Produk yang saya terima mungkin berbeda dari yang ditampilkan di media sosial.
+39. **V16_1** (Skala Likert) Saya khawatir produk yang saya terima dari belanja online berbeda dengan foto atau video yang ditampilkan penjual.
     - Butir sumber 46
 
-40. **V17_1** (Skala Likert) Marketplace ini dapat diandalkan untuk mengirimkan pesanan saya.
+40. **V17_1** (Skala Likert) Saya percaya marketplace yang biasa saya gunakan dapat mengirimkan pesanan dengan baik.
     - Butir sumber 49
 
-41. **V10_2** (Skala Likert) Pembawa siaran ini dapat diandalkan.
+41. **V10_2** (Skala Likert) Saya merasa informasi produk yang disampaikan pembawa acara saat siaran langsung belanja online dapat dipercaya.
     - Butir sumber 29
 
 42. **V11_2** (Pilihan ganda) Ketika pembawa siaran memberi rekomendasi produk, apa yang paling menunjukkan bahwa saran tersebut memperhatikan kepentingan pembeli?
@@ -241,10 +241,10 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Perlindungan lain _(isian lain)_
     - Butir sumber 50, tujuan asal: Marketplace ini melindungi hak saya sebagai konsumen.
 
-45. **V10_3** (Skala Likert) Saya mengandalkan pembawa siaran ini untuk membantu saya memilih produk.
+45. **V10_3** (Skala Likert) Saya mengandalkan penjelasan pembawa acara siaran langsung belanja online untuk membantu memilih produk.
     - Butir sumber 30
 
-46. **V11_3** (Skala Likert) Saya percaya pembawa siaran ini memperhatikan kepentingan saya pada pembelian berikutnya.
+46. **V11_3** (Skala Likert) Saya percaya pembawa acara siaran langsung belanja online juga mempertimbangkan kebutuhan pembeli ketika memberikan rekomendasi produk.
     - Butir sumber 33
 
 47. **V16_3** (Pilihan ganda) Apa langkah utama Anda untuk mengurangi risiko penipuan saat membeli produk melalui media sosial?
@@ -256,7 +256,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Melakukan langkah lain _(isian lain)_
     - Butir sumber 48, tujuan asal: Saya khawatir ditipu saat membeli melalui media sosial.
 
-48. **V17_3** (Skala Likert) Saya percaya marketplace ini menangani sengketa secara adil.
+48. **V17_3** (Skala Likert) Saya percaya marketplace yang biasa saya gunakan dapat menyelesaikan masalah antara pembeli dan penjual secara adil.
     - Butir sumber 51
 
 ## Bagian E: Perilaku Penyelesaian Pembelian
@@ -278,13 +278,13 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
 
 ## Bagian F: Pengalaman, Kepuasan, dan Loyalitas
 
-52. **V18_1** (Skala Likert) Secara keseluruhan, pengalaman saya di toko daring ini positif.
+52. **V18_1** (Skala Likert) Secara keseluruhan, pengalaman saya berbelanja online selama ini menyenangkan.
     - Butir sumber 52
 
-53. **V19_1** (Skala Likert) Saya puas dengan pengalaman berbelanja di toko daring ini.
+53. **V19_1** (Skala Likert) Saya merasa puas dengan pengalaman berbelanja di toko online yang biasa saya gunakan.
     - Butir sumber 55
 
-54. **V20_1** (Skala Likert) Saya berniat membeli kembali dari toko daring ini.
+54. **V20_1** (Skala Likert) Saya ingin kembali membeli produk dari toko online yang pernah memberikan pengalaman belanja yang baik kepada saya.
     - Butir sumber 58
 
 55. **V18_2** (Pilihan ganda) Faktor apa yang paling membuat proses belanja di toko online terasa nyaman bagi Anda?
@@ -296,7 +296,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Faktor lain _(isian lain)_
     - Butir sumber 53, tujuan asal: Saya nyaman selama proses pembelian di toko daring ini.
 
-56. **V19_2** (Skala Likert) Toko daring ini memenuhi harapan saya.
+56. **V19_2** (Skala Likert) Toko online tempat saya biasa berbelanja umumnya memberikan pelayanan dan produk sesuai dengan harapan saya.
     - Butir sumber 56
 
 57. **V20_2** (Pilihan ganda) Dalam kondisi apa Anda paling mungkin merekomendasikan toko online kepada orang lain?
@@ -308,7 +308,7 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Kondisi lain _(isian lain)_
     - Butir sumber 59, tujuan asal: Saya akan merekomendasikan toko daring ini kepada orang lain.
 
-58. **V18_3** (Skala Likert) Toko daring ini menyenangkan untuk digunakan.
+58. **V18_3** (Skala Likert) Saya merasa nyaman ketika menggunakan toko online yang biasa saya gunakan.
     - Butir sumber 54
 
 59. **V19_3** (Pilihan ganda) Aspek pelayanan toko online apa yang paling menentukan kepuasan Anda?
@@ -320,5 +320,5 @@ huruf, dengan kolom `Soal_<kode>_Lain` untuk isian teks.
     - F. Aspek lain _(isian lain)_
     - Butir sumber 57, tujuan asal: Saya puas dengan pelayanan toko daring ini.
 
-60. **V20_3** (Skala Likert) Toko daring ini termasuk toko favorit saya.
+60. **V20_3** (Skala Likert) Saya cenderung memilih toko online yang sudah saya percaya dibandingkan mencoba toko baru.
     - Butir sumber 60

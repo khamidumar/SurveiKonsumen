@@ -73,7 +73,7 @@ export const VARIABLES = [
     choice: 'V07_2',
   },
   { code: 'V08', label: 'Visualisasi produk', likert: ['V08_2', 'V08_3'], choice: 'V08_1' },
-  { code: 'V09', label: 'Hiburan siaran belanja', likert: ['V09_2', 'V09_3'], choice: 'V09_1' },
+  { code: 'V09', label: 'Hiburan belanja online', likert: ['V09_2', 'V09_3'], choice: 'V09_1' },
   { code: 'V10', label: 'Kepercayaan kognitif', likert: ['V10_2', 'V10_3'], choice: 'V10_1' },
   { code: 'V11', label: 'Kepercayaan afektif', likert: ['V11_1', 'V11_3'], choice: 'V11_2' },
   { code: 'V12', label: 'Bertahan menonton siaran', likert: ['V12_1', 'V12_3'], choice: 'V12_2' },
@@ -87,7 +87,7 @@ export const VARIABLES = [
   { code: 'V15', label: 'Sensitivitas harga', likert: ['V15_1', 'V15_3'], choice: 'V15_2' },
   {
     code: 'V16',
-    label: 'Persepsi risiko media sosial',
+    label: 'Persepsi risiko belanja online dan media sosial',
     likert: ['V16_1', 'V16_2'],
     choice: 'V16_3',
   },

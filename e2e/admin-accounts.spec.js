@@ -113,7 +113,8 @@ test.describe('Admin: lupa password & akses admin', () => {
     await newAdmin.getByLabel('Email').fill(NEW_ADMIN_EMAIL);
     await newAdmin.getByLabel('Password').fill(TEMP_PASSWORD);
     await newAdmin.getByRole('button', { name: 'Masuk' }).click();
-    await expect(newAdmin).toHaveURL(/\/admin\/akun$/);
+    // Login selalu ke Dashboard (commit 4cba343), termasuk akun yang wajib ganti password.
+    await expect(newAdmin).toHaveURL(/\/admin$/);
 
     // Di HP: menu bawah Akun, lalu tab Akses admin.
     await newAdmin

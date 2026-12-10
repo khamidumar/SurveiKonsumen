@@ -320,7 +320,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 27,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Saya langsung mengetahui pendapat orang lain tentang produk ini.',
+    text: 'Saat menonton siaran langsung belanja online, saya dapat dengan cepat mengetahui pendapat penonton lain tentang produk yang ditawarkan.',
     sourceItem: 17,
   },
   {
@@ -346,7 +346,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 29,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Siaran ini memperlihatkan ciri-ciri produk dengan jelas.',
+    text: 'Siaran langsung belanja online biasanya memperlihatkan bentuk dan ciri-ciri produk dengan jelas.',
     sourceItem: 23,
   },
   {
@@ -354,7 +354,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 30,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Siaran belanja ini membuat saya rileks.',
+    text: 'Saya merasa terhibur ketika melihat-lihat produk di marketplace meskipun tidak berniat membelinya.',
     sourceItem: 26,
   },
   {
@@ -398,7 +398,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 33,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Jawaban pembawa siaran ini relevan dengan pertanyaan penonton.',
+    text: 'Pembawa acara siaran langsung belanja online biasanya memberikan jawaban yang sesuai dengan pertanyaan penonton.',
     sourceItem: 21,
   },
   {
@@ -406,7 +406,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 34,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Siaran ini membantu saya membayangkan wujud asli produk.',
+    text: 'Melalui siaran langsung belanja online, saya lebih mudah membayangkan bentuk asli produk yang ditawarkan.',
     sourceItem: 24,
   },
   {
@@ -414,7 +414,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 35,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Siaran belanja ini membuat saya senang.',
+    text: 'Saya merasa senang ketika menonton siaran langsung belanja online.',
     sourceItem: 27,
   },
   {
@@ -422,7 +422,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 36,
     type: 'LIKERT',
     section: 'Bagian C: Pengaruh Informasi dan Siaran Belanja',
-    text: 'Saya berniat menonton lebih lama di saluran ini.',
+    text: 'Ketika menemukan siaran langsung belanja online yang menarik, saya ingin terus menontonnya lebih lama.',
     sourceItem: 36,
   },
   {
@@ -448,7 +448,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 38,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Pembawa siaran ini memberi saya dukungan.',
+    text: 'Pembawa acara siaran langsung belanja online biasanya membantu saya merasa lebih yakin dalam memilih produk.',
     sourceItem: 31,
   },
   {
@@ -456,7 +456,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 39,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Produk yang saya terima mungkin berbeda dari yang ditampilkan di media sosial.',
+    text: 'Saya khawatir produk yang saya terima dari belanja online berbeda dengan foto atau video yang ditampilkan penjual.',
     sourceItem: 46,
   },
   {
@@ -464,7 +464,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 40,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Marketplace ini dapat diandalkan untuk mengirimkan pesanan saya.',
+    text: 'Saya percaya marketplace yang biasa saya gunakan dapat mengirimkan pesanan dengan baik.',
     sourceItem: 49,
   },
   {
@@ -472,7 +472,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 41,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Pembawa siaran ini dapat diandalkan.',
+    text: 'Saya merasa informasi produk yang disampaikan pembawa acara saat siaran langsung belanja online dapat dipercaya.',
     sourceItem: 29,
   },
   {
@@ -524,7 +524,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 45,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Saya mengandalkan pembawa siaran ini untuk membantu saya memilih produk.',
+    text: 'Saya mengandalkan penjelasan pembawa acara siaran langsung belanja online untuk membantu memilih produk.',
     sourceItem: 30,
   },
   {
@@ -532,7 +532,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 46,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Saya percaya pembawa siaran ini memperhatikan kepentingan saya pada pembelian berikutnya.',
+    text: 'Saya percaya pembawa acara siaran langsung belanja online juga mempertimbangkan kebutuhan pembeli ketika memberikan rekomendasi produk.',
     sourceItem: 33,
   },
   {
@@ -558,7 +558,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 48,
     type: 'LIKERT',
     section: 'Bagian D: Kepercayaan dan Persepsi Risiko',
-    text: 'Saya percaya marketplace ini menangani sengketa secara adil.',
+    text: 'Saya percaya marketplace yang biasa saya gunakan dapat menyelesaikan masalah antara pembeli dan penjual secara adil.',
     sourceItem: 51,
   },
   {
@@ -600,7 +600,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 52,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Secara keseluruhan, pengalaman saya di toko daring ini positif.',
+    text: 'Secara keseluruhan, pengalaman saya berbelanja online selama ini menyenangkan.',
     sourceItem: 52,
   },
   {
@@ -608,7 +608,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 53,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Saya puas dengan pengalaman berbelanja di toko daring ini.',
+    text: 'Saya merasa puas dengan pengalaman berbelanja di toko online yang biasa saya gunakan.',
     sourceItem: 55,
   },
   {
@@ -616,7 +616,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 54,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Saya berniat membeli kembali dari toko daring ini.',
+    text: 'Saya ingin kembali membeli produk dari toko online yang pernah memberikan pengalaman belanja yang baik kepada saya.',
     sourceItem: 58,
   },
   {
@@ -642,7 +642,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 56,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Toko daring ini memenuhi harapan saya.',
+    text: 'Toko online tempat saya biasa berbelanja umumnya memberikan pelayanan dan produk sesuai dengan harapan saya.',
     sourceItem: 56,
   },
   {
@@ -668,7 +668,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 58,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Toko daring ini menyenangkan untuk digunakan.',
+    text: 'Saya merasa nyaman ketika menggunakan toko online yang biasa saya gunakan.',
     sourceItem: 54,
   },
   {
@@ -694,7 +694,7 @@ export const INSTRUMENT_QUESTIONS = [
     order: 60,
     type: 'LIKERT',
     section: 'Bagian F: Pengalaman, Kepuasan, dan Loyalitas',
-    text: 'Toko daring ini termasuk toko favorit saya.',
+    text: 'Saya cenderung memilih toko online yang sudah saya percaya dibandingkan mencoba toko baru.',
     sourceItem: 60,
   },
 ];
