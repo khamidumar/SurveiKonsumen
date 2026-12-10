@@ -185,9 +185,9 @@ async function onSubmit() {
   Object.keys(textTimers).forEach(flushOtherText);
   await idle();
   try {
-    const data = await submitSurvey();
+    await submitSurvey();
     queryClient.removeQueries({ queryKey: ['me'] });
-    await router.push(data?.nextRoute ?? '/belanja');
+    await router.push('/simulasi');
   } catch (error) {
     submitting.value = false;
     if (error.status === 422 && error.code === 'INCOMPLETE_SURVEY') {

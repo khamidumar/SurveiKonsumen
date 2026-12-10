@@ -79,6 +79,8 @@ test.describe('Pratinjau responden (R10)', () => {
       await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
       await expect(page.getByText('Data tersimpan')).toBeVisible();
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
+      await page.waitForURL('**/petunjuk');
+      await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
 
       // Survei.
       await page.waitForURL('**/survei');

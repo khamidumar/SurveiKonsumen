@@ -53,6 +53,8 @@ async function registerThroughUi(page, nama, profile) {
   await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
   await expect(page.getByText('Data tersimpan')).toBeVisible();
   await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
+  await expect(page).toHaveURL(/\/petunjuk$/);
+  await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
   await expect(page).toHaveURL(/\/survei$/);
 }
 

@@ -39,3 +39,6 @@ Thumbs.db
 
 # folder foto produk mentah untuk impor (tidak ikut repo)
 /produk/
+
+# Dokumen sumber survei (tidak dibagikan)
+docs/SURVEI PERILAKU KONSUMEN/

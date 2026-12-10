@@ -10,7 +10,9 @@ import StepRail from '@/components/respondent/StepRail.vue';
 
 /** Tahap dan lebar konten per halaman; header memakai lebar yang sama agar sejajar. */
 const PAGE = {
+  '/petunjuk': { step: 2, width: 'max-w-2xl' },
   '/survei': { step: 2, width: 'max-w-2xl' },
+  '/simulasi': { step: 3, width: 'max-w-2xl' },
   '/belanja': { step: 3, width: 'max-w-6xl' },
   '/selesai': { step: 4, width: 'max-w-lg' },
 };

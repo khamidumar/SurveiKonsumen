@@ -20,7 +20,7 @@ export async function answerVisiblePage(page) {
 }
 
 /**
- * Jawab semua halaman survei dari halaman yang sedang tampil sampai pindah ke /belanja.
+ * Jawab semua halaman survei dari halaman yang sedang tampil sampai melewati halaman pengantar simulasi dan tiba di /belanja.
  * Dipakai alur penuh (belanja, pratinjau); rincian perilaku halaman diuji di survey.spec.js.
  */
 export async function completeSurveyViaUi(page) {
@@ -32,6 +32,8 @@ export async function completeSurveyViaUi(page) {
     const finish = page.getByRole('button', { name: 'Lanjut ke simulasi belanja' });
     if (await finish.isVisible()) {
       await finish.click();
+      await page.waitForURL('**/simulasi', { timeout: 15_000 });
+      await page.getByRole('button', { name: 'Mulai belanja' }).click();
       await page.waitForURL('**/belanja', { timeout: 15_000 });
       return;
     }

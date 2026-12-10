@@ -113,6 +113,8 @@ test.describe('Registrasi & sesi responden', () => {
       );
 
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
+      await expect(page).toHaveURL(/\/petunjuk$/);
+      await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
       await expect(page).toHaveURL(/\/survei$/);
       await expect(page.getByRole('heading', { name: /^Halo, /, level: 1 })).toBeVisible();
       await expect(page.getByText(code)).toBeVisible();

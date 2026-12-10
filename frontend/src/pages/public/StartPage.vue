@@ -155,7 +155,7 @@ async function onSubmit() {
         <p class="mt-2 min-h-5 text-xs text-muted-foreground" aria-live="polite">
           {{ copied ? 'Kode disalin.' : '' }}
         </p>
-        <Button size="lg" class="mt-3 w-full" @click="router.push('/survei')">
+        <Button size="lg" class="mt-3 w-full" @click="router.push('/petunjuk')">
           Lanjut ke survei
         </Button>
       </section>

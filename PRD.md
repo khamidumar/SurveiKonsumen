@@ -3,11 +3,18 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.20** (revisi dari v1.19)                             |
-| Tanggal       | 9 Desember 2026                                          |
+| Versi dokumen | **1.21** (revisi dari v1.20)                             |
+| Tanggal       | 10 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.20 → v1.21
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Halaman **Petunjuk pengisian** (`/petunjuk`) ditambahkan antara data diri dan survei; tombol "Lanjut ke survei" di data diri menuju halaman ini, lalu ke `/survei`.                                                                                                                                               |
+| 2   | Halaman **Simulasi Belanja Online** (`/simulasi`) ditambahkan setelah survei terkirim dan sebelum `/belanja`. Nominal saldo diambil dari `saldoAwal` responden (bukan teks tetap). Keduanya halaman UI saja: tanpa status atau kolom baru; resume dengan kode lanjut tetap mendarat di `/survei` atau `/belanja`. |
 
 ## Changelog v1.19 → v1.20
 
@@ -654,14 +661,16 @@ File: `survei-konsumen_YYYYMMDD-HHmm.xlsx`. Waktu dalam WIB, format `YYYY-MM-DD 
 
 ### 12.2 Halaman responden
 
-| Rute       | Konten                                                                                                                                               |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`        | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode"                                  |
-| `/mulai`   | Form data diri (kartu tunggal: nama, tanggal lahir, tiga dropdown: jenis kelamin, pendapatan & PayLater)                                             |
-| `/survei`  | Per halaman (tanpa judul bagian): kartu Likert/pilihan ganda (gambar opsional), isian "lain", sticky progress, Kembali/Lanjut, indikator "Tersimpan" |
-| `/belanja` | Header dompet sticky, grid katalog, quick view modal, keranjang, dialog konfirmasi                                                                   |
-| `/selesai` | Struk + ucapan terima kasih                                                                                                                          |
-| `/ditutup` | Survei ditutup                                                                                                                                       |
+| Rute        | Konten                                                                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`         | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode"                                  |
+| `/mulai`    | Form data diri (kartu tunggal: nama, tanggal lahir, tiga dropdown: jenis kelamin, pendapatan & PayLater)                                             |
+| `/petunjuk` | Petunjuk pengisian (3 paragraf), tombol Lanjut ke survei; status REGISTERED/SURVEYING                                                                |
+| `/simulasi` | Pengantar simulasi belanja dengan saldo awal responden, tombol Mulai belanja; status SHOPPING                                                        |
+| `/survei`   | Per halaman (tanpa judul bagian): kartu Likert/pilihan ganda (gambar opsional), isian "lain", sticky progress, Kembali/Lanjut, indikator "Tersimpan" |
+| `/belanja`  | Header dompet sticky, grid katalog, quick view modal, keranjang, dialog konfirmasi                                                                   |
+| `/selesai`  | Struk + ucapan terima kasih                                                                                                                          |
+| `/ditutup`  | Survei ditutup                                                                                                                                       |
 
 Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/api/me`.
 

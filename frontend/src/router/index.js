@@ -48,9 +48,19 @@ export const routes = [
     component: () => import('../layouts/RespondentLayout.vue'),
     children: [
       {
+        path: 'petunjuk',
+        component: () => import('../pages/respondent/InstructionsPage.vue'),
+        meta: { stages: SURVEY_STAGES, title: 'Petunjuk Pengisian | Survei Konsumen' },
+      },
+      {
         path: 'survei',
         component: () => import('../pages/respondent/SurveyPage.vue'),
         meta: { stages: SURVEY_STAGES },
+      },
+      {
+        path: 'simulasi',
+        component: () => import('../pages/respondent/ShoppingIntroPage.vue'),
+        meta: { stages: ['SHOPPING'], title: 'Simulasi Belanja | Survei Konsumen' },
       },
       {
         path: 'belanja',
