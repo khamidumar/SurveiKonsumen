@@ -61,7 +61,7 @@ test.describe('Admin: login, pengaturan, ganti password', () => {
     await expect(page.getByLabel('Maks qty per produk')).toHaveValue('7');
   });
 
-  test('@ 1280: akun wajib ganti password diarahkan ke Akun, lalu login dengan password baru', async ({
+  test('@ 1280: akun password awal masuk ke Dashboard, ganti password lewat menu profil, lalu login ulang', async ({
     page,
   }) => {
     await resetAdminAccount({ mustChangePassword: true });
@@ -71,6 +71,13 @@ test.describe('Admin: login, pengaturan, ganti password', () => {
     await page.getByLabel('Email').fill(email);
     await page.getByLabel('Password').fill(password);
     await page.getByRole('button', { name: 'Masuk' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Profil admin' }).click();
+    await expect(page.getByTestId('profile-email')).toHaveText(email);
+    await expect(page.getByText('Peran: Admin')).toBeVisible();
+    await page.getByRole('link', { name: 'Ganti password' }).click();
     await expect(page).toHaveURL(/\/admin\/akun$/);
     await expect(page.getByRole('heading', { name: 'Ganti Password' })).toBeVisible();
 

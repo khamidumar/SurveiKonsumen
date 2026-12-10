@@ -35,10 +35,16 @@ export const useAdminUiStore = defineStore('admin-ui', () => {
     document.cookie = `${SIDEBAR_COOKIE}=${sidebarCollapsed.value ? 'collapsed' : 'expanded'}; ${COOKIE_TAIL}`;
   }
 
+  // Dipanggil saat login: admin selalu masuk dengan sidebar terbuka.
+  function resetSidebar() {
+    sidebarCollapsed.value = false;
+    document.cookie = `${SIDEBAR_COOKIE}=expanded; ${COOKIE_TAIL}`;
+  }
+
   function toggleTheme() {
     theme.value = theme.value === 'dark' ? 'light' : 'dark';
     document.cookie = `${THEME_COOKIE}=${theme.value}; ${COOKIE_TAIL}`;
   }
 
-  return { sidebarCollapsed, toggleSidebar, theme, toggleTheme };
+  return { sidebarCollapsed, toggleSidebar, resetSidebar, theme, toggleTheme };
 });

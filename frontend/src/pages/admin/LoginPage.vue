@@ -9,10 +9,12 @@ import FormAlert from '@/components/admin/auth/FormAlert.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 const route = useRoute();
 const router = useRouter();
 const queryClient = useQueryClient();
+const ui = useAdminUiStore();
 const email = ref('');
 const password = ref('');
 const error = ref(null);
@@ -24,9 +26,10 @@ async function onSubmit() {
   error.value = null;
   loading.value = true;
   try {
-    const data = await login(email.value, password.value);
+    await login(email.value, password.value);
     queryClient.removeQueries({ queryKey: ['admin-session'] });
-    await router.push(data.mustChangePassword ? '/admin/akun' : '/admin');
+    ui.resetSidebar();
+    await router.push('/admin');
   } catch (err) {
     error.value =
       err.code === 'NETWORK_ERROR'

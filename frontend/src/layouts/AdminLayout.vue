@@ -40,6 +40,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
+    id="admin-root"
     class="theme-admin flex min-h-dvh bg-background font-sans text-foreground"
     :data-theme="ui.theme"
   >

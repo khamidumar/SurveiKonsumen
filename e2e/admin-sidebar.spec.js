@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { loginAdminCookies } from './helpers/admin-session.js';
+import { E2E_BASE_URL } from './helpers/e2e-env.js';
+import { adminCredentials, loginAdminCookies } from './helpers/admin-session.js';
 
 // Admin desktop memakai root 12 px (skala 75%): w-60 = 180 px, w-16 = 48 px.
 const WIDE = 180;
@@ -34,6 +35,33 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await page.goto('/admin/login');
     await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
     await expect(page.locator('#admin-sidebar')).toHaveCount(0);
+  });
+
+  test('desktop: cookie ciut lama diabaikan setelah login, label ikon muncul cepat saat ciut', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.context().clearCookies();
+    await page.context().addCookies([
+      {
+        name: 'admin_sidebar',
+        value: 'collapsed',
+        domain: new URL(E2E_BASE_URL).hostname,
+        path: '/admin',
+      },
+    ]);
+    await page.goto('/admin/login');
+    const { email, password } = adminCredentials();
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Password').fill(password);
+    await page.getByRole('button', { name: 'Masuk' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await waitWidth(page, WIDE);
+
+    await page.getByRole('button', { name: /ciutkan menu/i }).click();
+    await waitWidth(page, NARROW);
+    await page.getByRole('link', { name: 'Produk' }).hover();
+    await expect(page.getByRole('tooltip', { name: 'Produk' })).toBeVisible({ timeout: 400 });
   });
 
   test('tanpa sesi, /admin dialihkan ke login', async ({ page }) => {

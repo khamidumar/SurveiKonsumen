@@ -2,12 +2,13 @@
 import { LogOut, Moon, Sun } from '@lucide/vue';
 import { computed } from 'vue';
 
+import AdminProfileMenu from '@/components/admin/AdminProfileMenu.vue';
 import { Button } from '@/components/ui/button';
 import { useAdminLogout } from '@/composables/useAdminLogout.js';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 /**
- * Header admin (semua ukuran layar): tombol ganti tema terang/gelap dan tombol Keluar.
+ * Header admin (semua ukuran layar): tombol ganti tema terang/gelap, menu profil, dan tombol Keluar.
  * Di HP juga menampilkan nama aplikasi karena sidebar tidak tampil.
  */
 const ui = useAdminUiStore();
@@ -34,6 +35,7 @@ const themeName = computed(() => `Ganti ke tema ${themeText.value.toLowerCase()}
       <component :is="isDark ? Sun : Moon" aria-hidden="true" />
       <span class="hidden sm:inline">{{ themeText }}</span>
     </Button>
+    <AdminProfileMenu />
     <Button variant="outline" class="px-3" @click="logout()">
       <LogOut aria-hidden="true" />
       Keluar
