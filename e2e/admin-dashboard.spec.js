@@ -77,4 +77,29 @@ test.describe('Admin: dashboard (tren, tahap, kualitas, belanja)', () => {
       });
     }
   }
+  test('grafik harian: sumbu bilangan bulat, titik terbatas, panah keyboard memunculkan angka @ 1280', async ({
+    browser,
+    page,
+  }) => {
+    await page.context().addCookies(await loginAdminCookies(browser));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin');
+
+    const daily = page.getByRole('region', { name: 'Responden per hari' });
+    const chart = daily.getByTestId('daily-chart');
+    await expect(chart).toBeVisible();
+
+    // Sumbu hitungan: tidak ada angka desimal seperti "2,5".
+    const yLabels = await chart.locator('svg text').allTextContents();
+    expect(yLabels.filter((t) => /^\d+[.,]\d+$/.test(t.trim()))).toEqual([]);
+    // Titik data hanya di puncak dan hari aktif, bukan di setiap hari.
+    expect(await chart.locator('svg circle').count()).toBeLessThanOrEqual(1);
+
+    await chart.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(chart.getByText(/Daftar \d+ · Selesai \d+/)).toBeVisible();
+    await expect(daily.getByRole('status')).toContainText(/daftar \d+, selesai \d+/);
+    await page.keyboard.press('Escape');
+    await expect(chart.getByText(/Daftar \d+ · Selesai \d+/)).toHaveCount(0);
+  });
 });
