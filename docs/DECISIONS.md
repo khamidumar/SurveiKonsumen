@@ -703,3 +703,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: Daftar = area transparan dengan garis 1,5 px, Selesai = garis 2,5 px; kurva monoton (Fritsch-Carlson) agar tidak melewati nol. Sumbu Y hanya bilangan bulat (`niceTicks` di `frontend/src/lib/chart-scale.js`, diuji unit). Titik hanya di puncak penyelesaian dan hari aktif. Tooltip lewat pointer dan panah kiri/kanan/Home/End (Escape menutup), diumumkan lewat `aria-live`; tabel sr-only yang sudah ada dipertahankan. Ruang atas grafik disisakan untuk tooltip agar tidak menutupi garis.
 - Alasan: SVG murni, tanpa library, hanya satu kurva halus; keyboard dan pembaca layar tercakup.
 - Dampak/Alternatif yang ditolak: bar berpasangan (A) dan bar + garis tipis (C). Kurva halus menyiratkan nilai di antara dua hari; diterima karena dipilih pengguna dan datanya tetap terbaca di tooltip dan tabel.
+
+## 2026-12-11 — Penanda menu aktif meluncur (sidebar dan menu bawah)
+
+- Konteks: penanda aktif (latar cekung + garis aksen) menempel pada tiap menu sehingga berpindah seketika saat ganti halaman.
+- Keputusan: satu elemen penanda yang digerakkan dengan `transform` (+ `height`/`opacity`), 250 ms `ease-out` (`.nav-slide` di `admin-theme.css`). Sidebar: posisi diukur dari `li[data-active]` lewat `useNavIndicator` (`components/admin/use-nav-indicator.js`); pengukuran pertama dan perubahan tata letak (ciut/besar, resize) meloncat tanpa gerak, hanya pindah halaman yang meluncur. Menu bawah HP: tanpa JS pengukur, `translateX(calc(var(--i) * (100% + 2px)))` dari indeks menu aktif. Tautan aktif hanya menebal; `aria-current` tidak berubah. Reduced motion mematikan transisi. Helper axe e2e menunggu transisi di `#admin-root` selesai.
+- Alasan: satu elemen jauh lebih sedikit dari bayangan per menu, hanya properti compositor, tanpa library.
+- Dampak/Alternatif yang ditolak: pudar-dan-tumbuh per menu (tanpa gerak berpindah), CSS anchor positioning (dukungan browser belum merata).

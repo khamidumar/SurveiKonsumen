@@ -8,9 +8,17 @@ export const VIEWPORTS = [
 
 /** Tunggu transisi pindah halaman admin selesai agar axe tidak membaca warna setengah transparan. */
 async function waitForPageTransition(page) {
-  await page.waitForFunction(
-    () => !document.querySelector('.admin-page-enter-active, .admin-page-leave-active'),
-  );
+  await page.waitForFunction(() => {
+    if (document.querySelector('.admin-page-enter-active, .admin-page-leave-active')) return false;
+    const root = document.querySelector('#admin-root');
+    // Penanda menu yang sedang meluncur juga ikut ditunggu.
+    return (
+      !root ||
+      !root
+        .getAnimations({ subtree: true })
+        .some((a) => a instanceof CSSTransition && a.playState === 'running')
+    );
+  });
 }
 
 export async function expectNoContrastViolations(page) {

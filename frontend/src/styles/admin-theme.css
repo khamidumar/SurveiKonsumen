@@ -210,6 +210,19 @@
   box-shadow: none;
 }
 
+/* Penanda menu aktif meluncur: hanya transform/height/opacity (compositor). */
+.nav-slide {
+  transition:
+    transform 250ms ease-out,
+    height 250ms ease-out,
+    opacity 250ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-slide {
+    transition: none;
+  }
+}
+
 /*
  * Pindah halaman admin: pudar + naik 6 px. Hanya opacity dan transform (diproses compositor,
  * tanpa layout/repaint), jadi ringan di HP kelas bawah. Keluar lebih cepat dari masuk.

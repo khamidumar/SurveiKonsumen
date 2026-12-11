@@ -197,4 +197,95 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/admin\/login/);
   });
+  const SIDE_MARK = '#admin-sidebar ul > li[aria-hidden="true"]:last-child';
+
+  async function settled(page) {
+    await page.waitForFunction(
+      () =>
+        !document
+          .querySelector('#admin-root')
+          .getAnimations({ subtree: true })
+          .some((a) => a instanceof CSSTransition && a.playState === 'running'),
+    );
+  }
+
+  async function markerCenterDelta(page, linkName) {
+    return page.evaluate(
+      ({ mark, name }) => {
+        const m = document.querySelector(mark).getBoundingClientRect();
+        const link = [...document.querySelectorAll('#admin-sidebar nav a')].find(
+          (a) => a.textContent.trim() === name,
+        );
+        const l = link.closest('li').getBoundingClientRect();
+        return Math.abs(m.top + m.height / 2 - (l.top + l.height / 2));
+      },
+      { mark: SIDE_MARK, name: linkName },
+    );
+  }
+
+  test('desktop: penanda aktif meluncur ke menu baru (lebar dan ciut), tidak beranimasi saat dibuka', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/admin/pengaturan');
+    await expect(page.locator(SIDE_MARK)).toHaveCount(1);
+    await page.waitForTimeout(150);
+    // Pemuatan pertama: penanda langsung di tempatnya, tanpa transisi berjalan.
+    expect(await page.locator(SIDE_MARK).evaluate((el) => el.getAnimations().length)).toBe(0);
+    expect(await markerCenterDelta(page, 'Pengaturan')).toBeLessThanOrEqual(1.5);
+
+    const nav = page.getByRole('navigation', { name: 'Menu admin' });
+    await nav.getByRole('link', { name: 'Responden' }).click();
+    await expect(page).toHaveURL(/\/admin\/responden$/);
+    await page.waitForTimeout(60);
+    // Sedang meluncur: ada transisi berjalan pada penanda.
+    expect(
+      await page
+        .locator(SIDE_MARK)
+        .evaluate((el) => el.getAnimations().some((a) => a.playState === 'running')),
+    ).toBe(true);
+    await settled(page);
+    expect(await markerCenterDelta(page, 'Responden')).toBeLessThanOrEqual(1.5);
+
+    await page.getByRole('button', { name: 'Ciutkan menu' }).click();
+    await waitWidth(page, NARROW);
+    await settled(page);
+    await nav.getByRole('link', { name: 'Soal' }).click();
+    await expect(page).toHaveURL(/\/admin\/soal$/);
+    await settled(page);
+    expect(await markerCenterDelta(page, 'Soal')).toBeLessThanOrEqual(1.5);
+    await expect(nav.getByRole('link', { name: 'Soal' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  test('HP 360: penanda menu bawah berada di kolom menu aktif dan ikut berpindah', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
+    await expect(bottom).toBeVisible();
+    const delta = (name, exact) =>
+      page.evaluate(
+        ({ label }) => {
+          const nav = document.querySelector('nav[aria-label="Menu admin (bawah)"]');
+          const m = nav.querySelector('ul > li[aria-hidden="true"]').getBoundingClientRect();
+          const item = [...nav.querySelectorAll('ul > li:not([aria-hidden])')].find((li) =>
+            li.textContent.trim().startsWith(label),
+          );
+          const r = item.getBoundingClientRect();
+          return Math.abs(m.left + m.width / 2 - (r.left + r.width / 2));
+        },
+        { label: name, exact },
+      );
+    await settled(page);
+    expect(await delta('Dashb')).toBeLessThanOrEqual(1.5);
+    await bottom.getByRole('link', { name: 'Responden', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/responden$/);
+    await settled(page);
+    expect(await delta('Respo')).toBeLessThanOrEqual(1.5);
+    await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/akun$/);
+    await settled(page);
+    expect(await delta('Akun')).toBeLessThanOrEqual(1.5);
+  });
 });

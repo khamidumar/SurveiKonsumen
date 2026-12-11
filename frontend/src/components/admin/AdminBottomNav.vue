@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 import { cn } from '@/lib/utils.js';
@@ -24,9 +24,14 @@ function popupPosition(index) {
   return 'left-1/2 -translate-x-1/2';
 }
 
+// Penanda aktif = satu elemen yang meluncur (translateX per kolom); item aktif hanya menebal.
+const activeIndex = computed(() =>
+  ADMIN_NAV_ITEMS.findIndex((i) => isNavActive(route.path, i.href)),
+);
+
 function stateClass(href) {
   return isNavActive(route.path, href)
-    ? 'bg-primary/10 font-semibold text-primary admin:bg-background admin:shadow-nm-inset-sm'
+    ? 'font-semibold text-primary'
     : 'text-muted-foreground hover:text-foreground active:bg-accent';
 }
 
@@ -65,7 +70,17 @@ onBeforeUnmount(() => {
     class="fixed inset-x-3 bottom-3 z-40 rounded-xl border bg-card p-1.5 shadow-lg shadow-black/10 md:hidden"
     style="margin-bottom: env(safe-area-inset-bottom)"
   >
-    <ul class="grid grid-cols-7 gap-0.5">
+    <ul class="relative grid grid-cols-7 gap-0.5" :style="{ '--i': Math.max(0, activeIndex) }">
+      <li
+        aria-hidden="true"
+        :class="
+          cn(
+            'nav-slide pointer-events-none absolute inset-y-0 left-0 w-[calc((100%-0.75rem)/7)] rounded-lg bg-primary/10 admin:bg-background admin:shadow-nm-inset-sm',
+            activeIndex < 0 && 'opacity-0',
+          )
+        "
+        style="transform: translateX(calc(var(--i) * (100% + 0.125rem)))"
+      />
       <li v-for="(item, index) in ADMIN_NAV_ITEMS" :key="item.href" class="relative">
         <RouterLink
           v-if="!item.children"

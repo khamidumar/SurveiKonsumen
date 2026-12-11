@@ -1,6 +1,6 @@
 <script setup>
 import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils.js';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 import { ADMIN_NAV_ITEMS, isNavActive } from './nav-items.js';
+import { useNavIndicator } from './use-nav-indicator.js';
 
 /**
  * Sidebar admin desktop (>= 768 px), tinta gelap di kedua tema. Tombol nama aplikasi
@@ -26,14 +27,25 @@ const toggleName = computed(() =>
   collapsed.value ? toggleLabel.value : `Survei Konsumen, ${toggleLabel.value.toLowerCase()}`,
 );
 
-// Penanda aktif = latar lebih terang + teks tebal + garis aksen di tepi kiri.
-// Garis tetap ada saat sidebar ciut (hanya ikon), jadi posisi tidak hilang.
+// Penanda aktif = satu elemen (latar terang + garis aksen di tepi kiri) yang meluncur ke menu
+// aktif; tautan aktif hanya menebal. Penanda tetap ada saat sidebar ciut (hanya ikon).
+const listRef = ref(null);
+const indicator = useNavIndicator(listRef, () => `${route.path}|${collapsed.value}`);
+const indicatorStyle = computed(() => ({
+  height: `${indicator.height.value}px`,
+  transform: `translateY(${indicator.top.value}px)`,
+  opacity: indicator.visible.value ? 1 : 0,
+}));
+
+const INDICATOR_BASE =
+  "pointer-events-none absolute inset-x-2 top-0 z-0 !mt-0 rounded-md bg-sidebar-active admin:shadow-nm-inset-sm before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-mark before:content-['']";
+const indicatorClass = computed(() => cn(INDICATOR_BASE, indicator.animate.value && 'nav-slide'));
+
 const linkClass = (href) =>
   cn(
-    'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-sm transition-colors',
-    "before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:content-['']",
+    'relative z-[1] flex min-h-touch items-center gap-3 rounded-md px-3 text-sm transition-colors',
     isNavActive(route.path, href)
-      ? 'bg-sidebar-active font-semibold text-sidebar-foreground before:bg-sidebar-mark admin:shadow-nm-inset-sm'
+      ? 'font-semibold text-sidebar-foreground'
       : 'font-medium text-sidebar-muted hover:bg-sidebar-active/60 hover:text-sidebar-foreground active:bg-sidebar-active',
   );
 </script>
@@ -88,7 +100,7 @@ const linkClass = (href) =>
       </Tooltip>
 
       <nav aria-label="Menu admin" class="flex-1 overflow-y-auto overflow-x-hidden pb-4">
-        <ul class="space-y-0.5 px-2">
+        <ul ref="listRef" class="relative space-y-0.5 px-2">
           <template v-for="item in ADMIN_NAV_ITEMS" :key="item.href">
             <li v-if="item.group" aria-hidden="true" class="pb-1 pt-5">
               <span v-if="!collapsed" class="px-3 text-xs font-medium text-sidebar-muted">
@@ -96,7 +108,7 @@ const linkClass = (href) =>
               </span>
               <span v-else class="mx-3 block h-px bg-sidebar-active" />
             </li>
-            <li>
+            <li :data-active="isNavActive(route.path, item.href)">
               <Tooltip :disabled="!collapsed">
                 <TooltipTrigger as-child>
                   <RouterLink
@@ -112,6 +124,7 @@ const linkClass = (href) =>
               </Tooltip>
             </li>
           </template>
+          <li aria-hidden="true" :style="indicatorStyle" :class="indicatorClass" />
         </ul>
       </nav>
     </TooltipProvider>
