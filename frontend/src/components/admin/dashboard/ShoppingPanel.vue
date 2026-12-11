@@ -6,7 +6,7 @@ import { formatRupiah } from '@survei/shared/money.js';
 
 import { getShoppingStats } from '@/api/admin/settings.js';
 import ErrorState from '@/components/common/ErrorState.vue';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 
 import BarList from './BarList.vue';
 
@@ -106,7 +106,7 @@ const blocks = computed(() => [
       </p>
     </div>
 
-    <LoadingState v-if="isPending" label="Memuat ringkasan belanja..." />
+    <AdminSkeleton v-if="isPending" label="Memuat ringkasan belanja..." variant="panel" :rows="4" />
     <ErrorState
       v-else-if="error || !s"
       :message="error?.message ?? 'Data tidak tersedia.'"

@@ -11,7 +11,8 @@ import QualityPanel from '@/components/admin/dashboard/QualityPanel.vue';
 import ShoppingPanel from '@/components/admin/dashboard/ShoppingPanel.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
 import ErrorState from '@/components/common/ErrorState.vue';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
+import AnimatedNumber from '@/components/admin/AnimatedNumber.vue';
 import { cn } from '@/lib/utils.js';
 
 const days = ref(14);
@@ -46,7 +47,7 @@ const facts = computed(() => [
 </script>
 
 <template>
-  <LoadingState v-if="isPending" label="Memuat statistik..." />
+  <AdminSkeleton v-if="isPending" label="Memuat statistik..." variant="stat" />
   <ErrorState
     v-else-if="error || !stats"
     :message="error?.message ?? 'Data tidak tersedia.'"
@@ -73,14 +74,14 @@ const facts = computed(() => [
       </h2>
       <p class="mt-2 flex flex-wrap items-baseline gap-x-2">
         <span class="text-4xl font-bold tracking-tight">
-          {{ completed.toLocaleString('id-ID') }}
+          <AnimatedNumber :value="completed" />
         </span>
         <span class="text-muted-foreground">
           dari {{ total.toLocaleString('id-ID') }} responden ({{ percent }}%)
         </span>
       </p>
       <div class="mt-4 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div class="h-full rounded-full bg-primary" :style="{ width: `${percent}%` }" />
+        <div class="bar-grow h-full rounded-full bg-primary" :style="{ width: `${percent}%` }" />
       </div>
 
       <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t pt-5 lg:grid-cols-4">

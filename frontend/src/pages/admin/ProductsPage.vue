@@ -1,4 +1,5 @@
 <script setup>
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Plus } from '@lucide/vue';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
@@ -227,7 +228,7 @@ async function remove(p) {
     />
 
     <div class="rounded-xl border bg-card">
-      <p v-if="isPending" class="p-6 text-sm text-muted-foreground">Memuat produk...</p>
+      <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
       <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada produk.
       </p>

@@ -13,7 +13,7 @@ import { computed, reactive } from 'vue';
 
 import { getProfileStats } from '@/api/admin/settings.js';
 import ErrorState from '@/components/common/ErrorState.vue';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 import BarList from './BarList.vue';
@@ -141,7 +141,7 @@ const reliabilityStatus = (r) => {
       </div>
     </form>
 
-    <LoadingState v-if="isPending" label="Memuat kecenderungan belanja..." />
+    <AdminSkeleton v-if="isPending" label="Memuat kecenderungan belanja..." variant="panel" :rows="4" />
     <ErrorState
       v-else-if="error || !data"
       :message="error?.message ?? 'Data tidak tersedia.'"

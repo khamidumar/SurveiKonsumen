@@ -12,7 +12,7 @@ import RespondentProfile from '@/components/admin/respondents/RespondentProfile.
 import RespondentSummary from '@/components/admin/respondents/RespondentSummary.vue';
 import RespondentTimeline from '@/components/admin/respondents/RespondentTimeline.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Button } from '@/components/ui/button';
 
 const route = useRoute();
@@ -29,7 +29,7 @@ const BACK =
 </script>
 
 <template>
-  <LoadingState v-if="isPending" label="Memuat detail responden..." />
+  <AdminSkeleton v-if="isPending" label="Memuat detail responden..." variant="panel" :rows="6" />
   <div v-else-if="error || !data" class="space-y-4">
     <div
       class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"

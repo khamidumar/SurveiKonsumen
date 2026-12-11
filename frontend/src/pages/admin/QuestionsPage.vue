@@ -1,4 +1,5 @@
 <script setup>
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -248,7 +249,7 @@ function onDrop(targetId) {
     />
 
     <div ref="listTop" class="scroll-mt-20 rounded-xl border bg-card">
-      <p v-if="isPending" class="p-6 text-sm text-muted-foreground">Memuat soal...</p>
+      <AdminSkeleton v-if="isPending" label="Memuat soal..." variant="table" :rows="6" />
       <p v-else-if="questions.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada soal.
       </p>

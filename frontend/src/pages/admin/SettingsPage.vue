@@ -10,7 +10,7 @@ import { ref, watch } from 'vue';
 import { getSettings, updateSettings } from '@/api/admin/settings.js';
 import DangerZone from '@/components/admin/settings/DangerZone.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -82,7 +82,7 @@ async function onSave() {
 </script>
 
 <template>
-  <LoadingState v-if="isPending" label="Memuat pengaturan..." />
+  <AdminSkeleton v-if="isPending" label="Memuat pengaturan..." variant="panel" :rows="6" />
   <ErrorState v-else-if="loadError && !form" :message="loadError.message" @retry="refetch()" />
   <div v-else-if="form" class="space-y-6">
     <h1 class="text-2xl font-bold tracking-tight">Pengaturan</h1>

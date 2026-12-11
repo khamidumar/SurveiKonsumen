@@ -4,7 +4,7 @@ export { default as Button } from './Button.vue';
 
 /** Varian tombol bersama responden dan admin; warna mengikuti token tema aktif. */
 export const buttonVariants = cva(
-  'inline-flex min-h-touch items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex min-h-touch items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors admin:transition-[color,background-color,box-shadow,transform] admin:duration-150 admin:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {

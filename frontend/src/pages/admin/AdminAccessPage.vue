@@ -16,7 +16,7 @@ import FormAlert from '@/components/admin/auth/FormAlert.vue';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import EmptyState from '@/components/common/EmptyState.vue';
 import ErrorState from '@/components/common/ErrorState.vue';
-import LoadingState from '@/components/common/LoadingState.vue';
+import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -191,7 +191,7 @@ async function onSetPassword(account, password, done) {
           ({{ activeCount }} aktif dari {{ admins.length }})
         </span>
       </h2>
-      <LoadingState v-if="isPending" label="Memuat daftar admin..." />
+      <AdminSkeleton v-if="isPending" label="Memuat daftar admin..." variant="table" :rows="3" />
       <ErrorState
         v-else-if="isError"
         message="Daftar admin gagal dimuat. Periksa koneksi lalu coba lagi."

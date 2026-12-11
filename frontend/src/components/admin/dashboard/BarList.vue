@@ -19,7 +19,7 @@ const width = (v) => `${Math.max(0, Math.min(100, (v / scale.value) * 100))}%`;
 
 <template>
   <ul class="space-y-3">
-    <li v-for="item in items" :key="item.key">
+    <li v-for="(item, i) in items" :key="item.key">
       <div class="flex items-baseline justify-between gap-3 text-sm">
         <span class="min-w-0">{{ item.label }}</span>
         <span class="shrink-0 font-semibold tabular-nums">{{
@@ -28,8 +28,8 @@ const width = (v) => `${Math.max(0, Math.min(100, (v / scale.value) * 100))}%`;
       </div>
       <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <div
-          class="h-full rounded-full bg-[var(--chart-completed)]"
-          :style="{ width: width(item.value) }"
+          class="bar-grow h-full rounded-full bg-[var(--chart-completed)]"
+          :style="{ width: width(item.value), '--i': i }"
         />
       </div>
       <p v-if="item.hint" class="mt-1 text-xs text-muted-foreground">{{ item.hint }}</p>

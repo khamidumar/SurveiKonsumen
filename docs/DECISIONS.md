@@ -710,3 +710,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: satu elemen penanda yang digerakkan dengan `transform` (+ `height`/`opacity`), 250 ms `ease-out` (`.nav-slide` di `admin-theme.css`). Sidebar: posisi diukur dari `li[data-active]` lewat `useNavIndicator` (`components/admin/use-nav-indicator.js`); pengukuran pertama dan perubahan tata letak (ciut/besar, resize) meloncat tanpa gerak, hanya pindah halaman yang meluncur. Menu bawah HP: tanpa JS pengukur, `translateX(calc(var(--i) * (100% + 2px)))` dari indeks menu aktif. Tautan aktif hanya menebal; `aria-current` tidak berubah. Reduced motion mematikan transisi. Helper axe e2e menunggu transisi di `#admin-root` selesai.
 - Alasan: satu elemen jauh lebih sedikit dari bayangan per menu, hanya properti compositor, tanpa library.
 - Dampak/Alternatif yang ditolak: pudar-dan-tumbuh per menu (tanpa gerak berpindah), CSS anchor positioning (dukungan browser belum merata).
+
+## 2026-12-11 — Skeleton, angka dan bar tumbuh, tekan tombol (admin)
+- Konteks: admin hanya menampilkan teks "Memuat..." dan angka/bar muncul tiba-tiba.
+- Keputusan: `AdminSkeleton` (kerangka sesuai tinggi isi, label sr-only), `AnimatedNumber` (hitung naik sekali 400 ms, dilewati reduced-motion), kelas `.bar-grow` (scaleX, 40 ms per batang), tombol admin `active:scale-[0.98]`.
+- Alasan: memberi tahu bahwa data baru tiba tanpa loop; hanya transform/opacity, token gerak admin.
+- Dampak/Alternatif yang ditolak: `LoadingState` dibiarkan karena dipakai halaman responden; toast bertema ditunda karena Toaster berada di luar `#admin-root`.

@@ -218,6 +218,23 @@
   --motion-slow: 300ms;
 }
 
+/* Bar tumbuh dari kiri sekali saat pertama tampil; transform saja, bergilir 40 ms per batang. */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.bar-grow {
+  transform-origin: left center;
+  animation: bar-grow var(--motion-slow, 300ms) var(--motion-ease, ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-grow {
+    animation: none;
+  }
+}
+
 /* Penanda menu aktif meluncur: hanya transform/height/opacity (compositor). */
 .nav-slide {
   transition:
