@@ -682,3 +682,24 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: `<Transition name="admin-page" mode="out-in">` pada `RouterView` di `AdminLayout.vue` (kunci `route.path`, jadi ganti filter/halaman daftar tidak beranimasi). CSS di `admin-theme.css` hanya menganimasikan `opacity` dan `transform` (masuk 200 ms dengan geser 6 px, keluar 120 ms tanpa geser). Responden tidak berubah. Helper axe e2e menunggu transisi selesai sebelum memindai.
 - Alasan: opacity dan transform diproses compositor tanpa layout/repaint; tanpa dependensi dan tanpa View Transitions API (dukungan belum merata). Reduced motion: durasi dipaksa 0,01 ms oleh `base.css` dan geser dimatikan eksplisit.
 - Dampak/Alternatif yang ditolak: View Transitions API (belum merata di browser), animasi shadow/blur (berat), library animasi (dependensi baru). Halaman admin baru wajib punya satu elemen akar (dijaga `e2e/admin-transition.spec.js`).
+
+## 2026-12-11 — Dropdown admin hibrida (panah sendiri + daftar base-select di desktop)
+
+- Konteks: dropdown admin adalah `<select>` bawaan browser (9 tempat); daftar terbukanya digambar sistem operasi sehingga kotak dan tidak ikut tema neumorphism.
+- Keputusan: hanya CSS di `admin-theme.css` (scope `.theme-admin select`). Semua perangkat: `appearance: none` + panah SVG sendiri. Desktop pointer halus di Chrome/Edge >= 135 (`@supports (appearance: base-select)`): daftar membulat, timbul, mengikuti tema, opsi terpilih berteks aksen dengan centang, fade 150 ms. HP, layar sentuh, dan browser lain tetap picker bawaan.
+- Alasan: tanpa JS dan tanpa library; markup, `v-model`, aksesibilitas, dan 13 pemanggilan `selectOption` di e2e tidak berubah; picker HP asli paling nyaman disentuh. Kontras: teks terpilih vs hover 5,4:1 (terang dan gelap), panah 5,9:1 dan 6,7:1.
+- Dampak/Alternatif yang ditolak: mengganti ke komponen `Select` Reka UI (picker HP hilang, 9 file dan 13 tes ditulis ulang). Firefox/Safari tidak mendapat daftar membulat (dicatat, tidak diuji).
+
+## 2026-12-11 — Filter Kategori dan Grup produk memakai select, pilihan dari server
+
+- Konteks: Kategori dan Grup di filter produk adalah `<input list>` + `<datalist>`. Daftar saran datalist digambar browser dan tidak bisa mengikuti tema (hitam di tema gelap). Pilihannya juga hanya diambil dari 20 produk di halaman yang tampil.
+- Keputusan: keduanya menjadi `<select>` ("Semua" + nilai). `GET /api/admin/products` menambah field `filterOptions: { kategori, grup }` (nilai unik seluruh produk yang belum dihapus) sehingga pilihan lengkap dan stabil walau filter/halaman berubah. Filter backend memang mencocokkan persis (`lower(kolom) = lower(?)`), jadi perilaku hasil filter tidak berubah. Isian "Grup produk" di form tetap teks bebas.
+- Alasan: select otomatis memakai gaya dropdown tema admin; tanpa dependensi baru; satu query ringan tambahan.
+- Dampak/Alternatif yang ditolak: combobox kustom (komponen dan tes baru, lebih berat); mengumpulkan opsi di klien (tidak lengkap saat paginasi).
+
+## 2026-12-11 — Grafik "Responden per hari": area lembut + garis, sumbu bulat
+
+- Konteks: grafik lama (bar tebal + garis bertitik di tiap hari) terasa kasar: sumbu berdesimal (`2,5`) untuk data hitungan, titik di hari kosong, tanpa akses keyboard. Pengguna memilih varian B dari tiga mock.
+- Keputusan: Daftar = area transparan dengan garis 1,5 px, Selesai = garis 2,5 px; kurva monoton (Fritsch-Carlson) agar tidak melewati nol. Sumbu Y hanya bilangan bulat (`niceTicks` di `frontend/src/lib/chart-scale.js`, diuji unit). Titik hanya di puncak penyelesaian dan hari aktif. Tooltip lewat pointer dan panah kiri/kanan/Home/End (Escape menutup), diumumkan lewat `aria-live`; tabel sr-only yang sudah ada dipertahankan. Ruang atas grafik disisakan untuk tooltip agar tidak menutupi garis.
+- Alasan: SVG murni, tanpa library, hanya satu kurva halus; keyboard dan pembaca layar tercakup.
+- Dampak/Alternatif yang ditolak: bar berpasangan (A) dan bar + garis tipis (C). Kurva halus menyiratkan nilai di antara dua hari; diterima karena dipilih pengguna dan datanya tetap terbaca di tooltip dan tabel.
