@@ -42,3 +42,7 @@ Thumbs.db
 
 # Dokumen sumber survei (tidak dibagikan)
 docs/SURVEI PERILAKU KONSUMEN/
+
+# Mockup desain lokal dan lock skill
+docs/mockups/
+skills-lock.json
