@@ -20,9 +20,9 @@ const ADMIN_ROUTES = [
 ];
 const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/lanjutkan', '/ditutup'];
 
-// Latar tema: terang #F6F5F1, gelap #161513 (toleransi pembulatan HSL ±2).
-const LIGHT_BG = /^rgb\(24[4-8], 24[3-7], (239|24[0-3])\)$/;
-const DARK_BG = /^rgb\((19|2[0-4]), (19|2[0-3]), (1[6-9]|2[01])\)$/;
+// Latar tema (neumorphism): terang #E0E5EC, gelap #252B3A (toleransi pembulatan HSL ±2).
+const LIGHT_BG = /^rgb\((22[2-6]), (22[7-9]|23[01]), (23[4-8])\)$/;
+const DARK_BG = /^rgb\((3[5-9]), (4[1-5]), (5[6-9]|60)\)$/;
 
 async function themeBackground(page) {
   return page.evaluate(() => {

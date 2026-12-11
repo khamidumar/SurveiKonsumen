@@ -26,7 +26,7 @@ function popupPosition(index) {
 
 function stateClass(href) {
   return isNavActive(route.path, href)
-    ? 'bg-primary/10 font-semibold text-primary'
+    ? 'bg-primary/10 font-semibold text-primary admin:bg-background admin:shadow-nm-inset-sm'
     : 'text-muted-foreground hover:text-foreground active:bg-accent';
 }
 
@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
             :id="`admin-popup-${item.label.toLowerCase()}`"
             :class="
               cn(
-                'absolute bottom-full mb-3 w-48 rounded-lg border bg-card p-1.5 shadow-lg shadow-black/10',
+                'absolute bottom-full mb-3 w-48 rounded-lg border bg-card p-1.5 shadow-lg shadow-black/10 admin:border-transparent admin:shadow-nm',
                 popupPosition(index),
               )
             "

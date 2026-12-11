@@ -33,7 +33,7 @@ const linkClass = (href) =>
     'relative flex min-h-touch items-center gap-3 rounded-md px-3 text-sm transition-colors',
     "before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:content-['']",
     isNavActive(route.path, href)
-      ? 'bg-sidebar-active font-semibold text-sidebar-foreground before:bg-sidebar-mark'
+      ? 'bg-sidebar-active font-semibold text-sidebar-foreground before:bg-sidebar-mark admin:shadow-nm-inset-sm'
       : 'font-medium text-sidebar-muted hover:bg-sidebar-active/60 hover:text-sidebar-foreground active:bg-sidebar-active',
   );
 </script>
@@ -50,7 +50,7 @@ const linkClass = (href) =>
     :data-collapsed="collapsed ? 'true' : 'false'"
     :class="
       cn(
-        'fixed inset-y-0 left-0 z-40 hidden flex-col bg-sidebar text-sidebar-foreground transition-[width] md:flex [&_:focus-visible]:ring-sidebar-mark [&_:focus-visible]:ring-offset-sidebar',
+        'fixed inset-y-0 left-0 z-40 hidden flex-col bg-sidebar text-sidebar-foreground transition-[width] admin:shadow-nm-side md:flex [&_:focus-visible]:ring-sidebar-mark [&_:focus-visible]:ring-offset-sidebar',
         collapsed ? 'w-16' : 'w-60',
       )
     "

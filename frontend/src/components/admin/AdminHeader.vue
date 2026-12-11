@@ -22,7 +22,7 @@ const themeName = computed(() => `Ganti ke tema ${themeText.value.toLowerCase()}
 
 <template>
   <header
-    class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 md:h-16 md:px-6"
+    class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 admin:border-b-0 admin:shadow-nm-head md:h-16 md:px-6"
   >
     <p class="flex-1 truncate text-base font-bold tracking-tight md:invisible">Survei Konsumen</p>
     <Button

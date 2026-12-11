@@ -1,4 +1,5 @@
 import animate from 'tailwindcss-animate';
+import plugin from 'tailwindcss/plugin';
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -40,7 +41,7 @@ export default {
         success: { DEFAULT: 'hsl(var(--success))', foreground: 'hsl(var(--success-foreground))' },
         warning: { DEFAULT: 'hsl(var(--warning))', foreground: 'hsl(var(--warning-foreground))' },
         info: { DEFAULT: 'hsl(var(--info))', foreground: 'hsl(var(--info-foreground))' },
-        // Sidebar admin (tinta gelap di kedua tema); token hanya didefinisikan di admin-theme.css.
+        // Sidebar admin (warna dasar yang sama dengan halaman); token hanya di admin-theme.css.
         sidebar: {
           DEFAULT: 'hsl(var(--sidebar))',
           foreground: 'hsl(var(--sidebar-foreground))',
@@ -59,7 +60,20 @@ export default {
       minHeight: { touch: '2.75rem' },
       minWidth: { touch: '2.75rem' },
       transitionDuration: { DEFAULT: '200ms' },
+      // Bayangan neumorphism admin; nilainya (dua lapis, statis) ada di admin-theme.css.
+      boxShadow: {
+        nm: 'var(--nm-raised)',
+        'nm-sm': 'var(--nm-raised-sm)',
+        'nm-inset': 'var(--nm-inset)',
+        'nm-inset-sm': 'var(--nm-inset-sm)',
+        'nm-side': 'var(--nm-side)',
+        'nm-head': 'var(--nm-head)',
+      },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    // Varian `admin:` hanya aktif di dalam `.theme-admin`, jadi komponen bersama tidak bocor ke responden.
+    plugin(({ addVariant }) => addVariant('admin', '.theme-admin &')),
+  ],
 };

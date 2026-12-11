@@ -110,14 +110,22 @@ const tip = computed(() => {
         <h2 id="daily-title" class="text-base font-semibold">Responden per hari</h2>
         <p class="mt-0.5 text-xs text-muted-foreground">{{ days }} hari terakhir, waktu Jakarta</p>
       </div>
-      <div class="inline-flex rounded-md border p-0.5" role="group" aria-label="Rentang hari">
+      <div
+        class="inline-flex rounded-md border p-0.5 admin:border-transparent admin:shadow-nm-inset-sm"
+        role="group"
+        aria-label="Rentang hari"
+      >
         <button
           v-for="opt in DASHBOARD_DAY_OPTIONS"
           :key="opt"
           type="button"
           :aria-pressed="days === opt"
           class="min-h-touch rounded px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          :class="days === opt ? 'bg-foreground text-background' : 'hover:bg-muted'"
+          :class="
+            days === opt
+              ? 'bg-foreground text-background admin:bg-background admin:text-primary admin:shadow-nm-sm'
+              : 'hover:bg-muted'
+          "
           @click="emit('update:days', opt)"
         >
           {{ opt }} hari

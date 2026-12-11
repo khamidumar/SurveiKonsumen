@@ -20,6 +20,8 @@ export default [
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      // Skill agen pihak ketiga (bukan kode proyek).
+      '.claude/**',
     ],
   },
   js.configs.recommended,

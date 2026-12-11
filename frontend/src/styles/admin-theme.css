@@ -8,104 +8,123 @@
  * Semua pasangan warna dicek dengan rumus WCAG: teks >= 5:1, batas input >= 3:1.
  * (docs/DECISIONS.md 2026-12-08, "Tema admin kertas & tinta")
  */
+/*
+ * Tema admin: neumorphism hibrida, terang dan gelap, KHUSUS halaman admin. File ini hanya
+ * di-import oleh AdminLayout (chunk admin), sehingga halaman responden tidak ikut memuatnya.
+ *
+ * Arah: satu warna dasar untuk halaman, kartu, dan sidebar; kedalaman dari bayangan ganda
+ * (sorot kiri atas, bayang kanan bawah), bukan dari warna isi. Satu aksen biru, hanya untuk
+ * elemen interaktif. Timbul untuk kerangka dan kontrol (panel, tombol, sidebar, header,
+ * overlay); cekung untuk isian dan item aktif. Tabel dan daftar tetap rata karena data padat.
+ * Ringan: dua lapis bayangan statis, tanpa filter/blur latar, tanpa animasi bayangan.
+ * Teks isi >= 7:1, teks lain >= 4,5:1, batas isian dan cincin fokus >= 3:1 (WCAG, dihitung
+ * dengan .claude/skills/antislop-human/contrast-check.py). Bayangan bukan satu-satunya
+ * petunjuk: tombol punya label/garis aksen, menu aktif punya penanda tepi.
+ * (docs/DECISIONS.md 2026-12-11, "Tema admin neumorphism")
+ */
 .theme-admin {
   color-scheme: light;
 
   --font-sans: 'Plus Jakarta Sans';
 
-  --background: 48 22% 95%; /* #F6F5F1 kertas */
-  --foreground: 36 9% 10%; /* #1D1B18 tinta */
+  --background: 215 24% 90%; /* #E0E5EC dasar tunggal: halaman = kartu = sidebar */
+  --foreground: 220 26% 16%; /* #1E2533 teks 12,1:1 */
+  --card: 215 24% 90%; /* #E0E5EC */
+  --card-foreground: 220 26% 16%; /* #1E2533 */
+  --primary: 230 61% 47%; /* #2F46C0 aksen; teks 6,0:1 di atas dasar */
+  --primary-foreground: 0 0% 100%; /* #FFFFFF */
+  --secondary: 217 22% 86%; /* #D3D9E3 permukaan hover/aktif */
+  --secondary-foreground: 220 26% 16%; /* #1E2533 */
+  --muted: 217 22% 86%; /* #D3D9E3 */
+  --muted-foreground: 218 17% 35%; /* #4A5568 5,9:1 */
+  --accent: 217 22% 86%; /* #D3D9E3 */
+  --accent-foreground: 220 26% 16%; /* #1E2533 */
+  --destructive: 4 78% 35%; /* #9F1D14 teks 6,2:1; lencana tint 4,9:1 */
+  --destructive-foreground: 0 0% 100%; /* #FFFFFF */
+  --success: 143 64% 24%; /* #166534 */
+  --success-foreground: 0 0% 100%; /* #FFFFFF */
+  --warning: 32 100% 24%; /* #7A4200 teks 6,4:1; lencana tint >= 4,9:1 */
+  --warning-foreground: 0 0% 100%; /* #FFFFFF */
+  --info: 230 61% 47%; /* #2F46C0 */
+  --info-foreground: 0 0% 100%; /* #FFFFFF */
+  --border: 216 21% 81%; /* #C5CDD9 garis pemisah dekoratif */
+  --input: 218 16% 50%; /* #6B7A94 batas isian 3,4:1 */
+  --ring: 228 71% 58%; /* #4A68E0 cincin fokus 3,8:1 */
+  --sidebar: 215 24% 90%; /* #E0E5EC */
+  --sidebar-foreground: 220 26% 16%; /* #1E2533 */
+  --sidebar-muted: 218 17% 35%; /* #4A5568 */
+  --sidebar-active: 217 22% 86%; /* #D3D9E3 */
+  --sidebar-mark: 230 61% 47%; /* #2F46C0 */
 
-  --card: 0 0% 100%;
-  --card-foreground: 36 9% 10%;
+  --radius: 1.1rem;
 
-  --primary: 170 77% 24%; /* #0E6B5C */
-  --primary-foreground: 0 0% 100%;
+  /* Bayangan: sumber cahaya selalu kiri atas. Di HP offset/blur diperkecil (lihat bawah). */
+  --nm-l: #ffffff; /* sorot */
+  --nm-d: #a3b1c6; /* bayang */
+  --nm-off: 5px;
+  --nm-blur: 10px;
+  --nm-raised:
+    calc(var(--nm-off) * -1) calc(var(--nm-off) * -1) var(--nm-blur) var(--nm-l),
+    var(--nm-off) var(--nm-off) var(--nm-blur) var(--nm-d);
+  --nm-raised-sm: -3px -3px 6px var(--nm-l), 3px 3px 6px var(--nm-d);
+  --nm-inset:
+    inset var(--nm-off) var(--nm-off) var(--nm-blur) var(--nm-d),
+    inset calc(var(--nm-off) * -1) calc(var(--nm-off) * -1) var(--nm-blur) var(--nm-l);
+  --nm-inset-sm: inset 2px 2px 5px var(--nm-d), inset -2px -2px 5px var(--nm-l);
+  --nm-side: 6px 0 10px -4px var(--nm-d);
+  --nm-head: 0 6px 10px -6px var(--nm-d);
+  --scrim: rgb(24 30 44 / 0.55);
 
-  --secondary: 45 19% 92%;
-  --secondary-foreground: 36 9% 10%;
-
-  --muted: 45 19% 92%;
-  --muted-foreground: 40 7% 34%; /* #5C5850 */
-
-  --accent: 47 19% 91%;
-  --accent-foreground: 36 9% 10%;
-
-  --destructive: 3 71% 41%; /* #B3261E */
-  --destructive-foreground: 0 0% 100%;
-
-  --success: 147 63% 25%;
-  --success-foreground: 0 0% 100%;
-
-  --warning: 36 100% 27%;
-  --warning-foreground: 0 0% 100%;
-
-  --info: 212 71% 39%;
-  --info-foreground: 0 0% 100%;
-
-  --border: 44 16% 86%;
-  --input: 40 6% 52%;
-  --ring: 170 77% 24%;
-
-  --sidebar: 36 9% 11%;
-  --sidebar-foreground: 43 21% 94%;
-  --sidebar-muted: 40 9% 68%;
-  --sidebar-active: 38 8% 20%;
-  --sidebar-mark: 167 46% 57%;
-
-  --radius: 0.5rem;
-
-  /* Grafik dashboard (dicek scripts/validate_palette.js skill dataviz vs kartu #FFFFFF). */
-  --chart-registered: #c0873a;
-  --chart-completed: #00846c;
+  /* Grafik dashboard: abu-biru vs aksen, keduanya >= 3:1 terhadap dasar. */
+  --chart-registered: #6b7a94;
+  --chart-completed: #2f46c0;
 }
 
 .theme-admin[data-theme='dark'] {
   color-scheme: dark;
 
-  --background: 40 7% 8%; /* #161513 */
-  --foreground: 45 17% 91%;
+  --background: 223 22% 19%; /* #252B3A dasar biru tinta */
+  --foreground: 224 43% 93%; /* #E6EAF5 teks 11,8:1 */
+  --card: 223 22% 19%; /* #252B3A */
+  --card-foreground: 224 43% 93%; /* #E6EAF5 */
+  --primary: 227 100% 79%; /* #94ABFF aksen; teks 6,4:1 */
+  --primary-foreground: 234 49% 15%; /* #14183A 7,8:1 di atas aksen */
+  --secondary: 221 21% 23%; /* #2F3748 */
+  --secondary-foreground: 224 43% 93%; /* #E6EAF5 */
+  --muted: 221 21% 23%; /* #2F3748 */
+  --muted-foreground: 221 23% 73%; /* #A9B3C9 6,7:1 */
+  --accent: 221 21% 23%; /* #2F3748 */
+  --accent-foreground: 224 43% 93%; /* #E6EAF5 */
+  --destructive: 0 94% 82%; /* #FCA5A5 */
+  --destructive-foreground: 0 40% 12%; /* #2A1212 */
+  --success: 142 69% 58%; /* #4ADE80 */
+  --success-foreground: 140 47% 11%; /* #0F2A18 */
+  --warning: 43 96% 56%; /* #FBBF24 */
+  --warning-foreground: 43 100% 8%; /* #2A1E00 */
+  --info: 227 100% 79%; /* #94ABFF */
+  --info-foreground: 234 49% 15%; /* #14183A */
+  --border: 224 23% 28%; /* #363F57 */
+  --input: 222 19% 57%; /* #7B88A6 batas isian 4,0:1 */
+  --ring: 227 100% 71%; /* #6C8CFF 4,6:1 */
+  --sidebar: 223 22% 19%; /* #252B3A */
+  --sidebar-foreground: 224 43% 93%; /* #E6EAF5 */
+  --sidebar-muted: 221 23% 73%; /* #A9B3C9 */
+  --sidebar-active: 221 21% 23%; /* #2F3748 */
+  --sidebar-mark: 227 100% 79%; /* #94ABFF */
 
-  --card: 36 9% 11%;
-  --card-foreground: 45 17% 91%;
+  --nm-l: #2f3748;
+  --nm-d: #181c26;
+  --scrim: rgb(8 10 18 / 0.7);
 
-  --primary: 167 43% 52%; /* #4FB8A2 */
-  --primary-foreground: 167 41% 9%;
+  --chart-registered: #8c97b3;
+  --chart-completed: #94abff;
+}
 
-  --secondary: 40 8% 15%;
-  --secondary-foreground: 45 17% 91%;
-
-  --muted: 40 8% 15%;
-  --muted-foreground: 39 9% 63%;
-
-  --accent: 34 8% 17%;
-  --accent-foreground: 45 17% 91%;
-
-  --destructive: 6 80% 71%;
-  --destructive-foreground: 40 7% 8%;
-
-  --success: 146 50% 57%;
-  --success-foreground: 40 7% 8%;
-
-  --warning: 39 76% 61%;
-  --warning-foreground: 40 7% 8%;
-
-  --info: 212 77% 72%;
-  --info-foreground: 40 7% 8%;
-
-  --border: 38 8% 19%;
-  --input: 40 7% 40%;
-  --ring: 167 43% 52%;
-
-  --sidebar: 30 7% 6%;
-  --sidebar-foreground: 45 17% 91%;
-  --sidebar-muted: 39 9% 63%;
-  --sidebar-active: 40 8% 15%;
-  --sidebar-mark: 167 43% 52%;
-
-  /* Grafik dashboard (divalidasi vs kartu gelap #1E1C19). */
-  --chart-registered: #b98b48;
-  --chart-completed: #3fa892;
+@media (max-width: 767px) {
+  .theme-admin {
+    --nm-off: 3px;
+    --nm-blur: 6px;
+  }
 }
 
 /*
@@ -139,4 +158,54 @@
 }
 .theme-admin :is(select, input, button):disabled {
   cursor: not-allowed;
+}
+
+/*
+ * Neumorphism hibrida.
+ * Panel = elemen dengan kelas `rounded-xl` dan `border` (konvensi panel admin): timbul.
+ * Panel di dalam panel rata (garis tipis) agar jumlah bayangan per layar tetap kecil.
+ */
+.theme-admin [class~='rounded-xl'][class~='border'] {
+  border-color: transparent;
+  border-radius: 1.25rem;
+  box-shadow: var(--nm-raised);
+}
+.theme-admin [class~='rounded-xl'][class~='border'] [class~='rounded-xl'][class~='border'] {
+  border-color: hsl(var(--border));
+  box-shadow: none;
+}
+
+/* Isian: cekung, dengan garis batas 1 px (kontras batas komponen >= 3:1). */
+.theme-admin
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+    select,
+    textarea
+  ) {
+  background-color: hsl(var(--background));
+  border: 1px solid hsl(var(--input));
+  border-radius: 0.9rem;
+  box-shadow: var(--nm-inset-sm);
+}
+.theme-admin
+  :is(
+    input:not([type='checkbox'], [type='radio'], [type='file'], [type='range']),
+    select,
+    textarea
+  ):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+  box-shadow: var(--nm-inset-sm);
+}
+.theme-admin :is(button, a, summary, [role='switch'], [role='tab']):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Tabel dan daftar tetap rata; hover datar. */
+.theme-admin table,
+.theme-admin tr,
+.theme-admin td,
+.theme-admin th {
+  box-shadow: none;
 }

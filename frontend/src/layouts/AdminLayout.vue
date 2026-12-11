@@ -16,7 +16,7 @@ const ui = useAdminUiStore();
 const isLogin = computed(() => route.meta.adminPublic === true);
 
 // Warna bilah browser HP mengikuti latar tema admin.
-const THEME_COLOR = { light: '#F6F5F1', dark: '#161513' };
+const THEME_COLOR = { light: '#E0E5EC', dark: '#252B3A' };
 
 let prevTitle = '';
 let themeMeta = null;

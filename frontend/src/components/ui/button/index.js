@@ -8,11 +8,15 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:brightness-90',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+        default:
+          'bg-primary text-primary-foreground hover:brightness-90 admin:border admin:border-primary admin:bg-background admin:font-semibold admin:text-primary admin:shadow-nm-sm admin:hover:brightness-100 admin:active:shadow-nm-inset-sm admin:disabled:border-border admin:disabled:text-muted-foreground',
+        secondary:
+          'bg-secondary text-secondary-foreground hover:bg-secondary/80 admin:bg-background admin:shadow-nm-sm admin:hover:bg-background admin:hover:text-primary admin:active:shadow-nm-inset-sm',
+        outline:
+          'border border-input bg-background hover:bg-accent hover:text-accent-foreground admin:border-transparent admin:shadow-nm-sm admin:hover:bg-background admin:hover:text-primary admin:active:shadow-nm-inset-sm',
+        ghost: 'hover:bg-accent hover:text-accent-foreground admin:active:shadow-nm-inset-sm',
+        destructive:
+          'bg-destructive text-destructive-foreground hover:bg-destructive/90 admin:shadow-nm-sm admin:active:shadow-nm-inset-sm',
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
