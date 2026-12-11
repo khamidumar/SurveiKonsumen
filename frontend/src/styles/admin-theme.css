@@ -209,3 +209,28 @@
 .theme-admin th {
   box-shadow: none;
 }
+
+/*
+ * Pindah halaman admin: pudar + naik 6 px. Hanya opacity dan transform (diproses compositor,
+ * tanpa layout/repaint), jadi ringan di HP kelas bawah. Keluar lebih cepat dari masuk.
+ */
+.admin-page-enter-active {
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+.admin-page-leave-active {
+  transition: opacity 120ms ease-out;
+}
+.admin-page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.admin-page-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-page-enter-from {
+    transform: none;
+  }
+}

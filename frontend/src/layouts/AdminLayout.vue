@@ -51,7 +51,11 @@ onBeforeUnmount(() => {
         <AdminHeader />
         <!-- pb-28 di HP: ruang untuk menu bawah melayang. -->
         <div class="mx-auto max-w-[1600px] px-4 pb-28 pt-6 md:px-6 md:pb-10 md:pt-8">
-          <RouterView />
+          <RouterView v-slot="{ Component, route: current }">
+            <Transition name="admin-page" mode="out-in">
+              <component :is="Component" :key="current.path" />
+            </Transition>
+          </RouterView>
         </div>
       </template>
     </main>

@@ -6,7 +6,15 @@ export const VIEWPORTS = [
   { width: 1280, height: 800, name: '1280' },
 ];
 
+/** Tunggu transisi pindah halaman admin selesai agar axe tidak membaca warna setengah transparan. */
+async function waitForPageTransition(page) {
+  await page.waitForFunction(
+    () => !document.querySelector('.admin-page-enter-active, .admin-page-leave-active'),
+  );
+}
+
 export async function expectNoContrastViolations(page) {
+  await waitForPageTransition(page);
   const result = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
   const summary = result.violations.flatMap((v) =>
     v.nodes.map((n) => `${n.target.join(' ')} — ${n.failureSummary ?? ''}`),
@@ -18,6 +26,7 @@ export async function expectNoContrastViolations(page) {
 export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
 export async function expectNoAxeViolations(page) {
+  await waitForPageTransition(page);
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const summary = result.violations.flatMap((v) =>
     v.nodes.map((n) => `[${v.id}] ${n.target.join(' ')}: ${n.failureSummary ?? ''}`),
