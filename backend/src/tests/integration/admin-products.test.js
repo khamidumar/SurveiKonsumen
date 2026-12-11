@@ -81,6 +81,9 @@ describe('Admin produk CRUD', () => {
     expect(list.status).toBe(200);
     expect(list.body.products).toHaveLength(1);
     expect(list.body.summary.totalActive).toBeGreaterThan(0);
+    // Pilihan filter berasal dari seluruh produk, bukan hanya halaman/hasil filter ini.
+    expect(list.body.filterOptions.kategori).toContain(BODY.kategori);
+    expect(list.body.filterOptions.grup).toContain(BODY.grup);
 
     const up = await send('put', `/api/admin/products/${id}`, {
       ...BODY,

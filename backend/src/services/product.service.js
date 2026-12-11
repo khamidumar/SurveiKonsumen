@@ -43,14 +43,16 @@ export function parseProductQuery(query) {
 export async function listProducts(query) {
   const db = getPool();
   const { filters, page, pageSize } = parseProductQuery(query);
-  const [{ total, products: rows }, summary] = await Promise.all([
+  const [{ total, products: rows }, summary, filterOptions] = await Promise.all([
     products.listProducts(db, filters, { limit: pageSize, offset: (page - 1) * pageSize }),
     products.compositionSummary(db),
+    products.filterOptions(db),
   ]);
   return {
     products: rows.map(toProductResponse),
     pagination: { page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) },
     summary,
+    filterOptions,
   };
 }
 

@@ -234,3 +234,87 @@
     transform: none;
   }
 }
+
+/*
+ * Dropdown admin (hibrida). Semua perangkat: panah sendiri (appearance: none).
+ * Desktop dengan pointer halus di Chrome/Edge >= 135: daftar terbuka ikut tema lewat
+ * appearance: base-select. HP, layar sentuh, dan browser lain tetap memakai picker bawaan
+ * sistem (paling nyaman disentuh). Markup <select>/<option> tidak berubah.
+ */
+.theme-admin select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234A5568' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.theme-admin[data-theme='dark'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A9B3C9' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .theme-admin select,
+    .theme-admin select::picker(select) {
+      appearance: base-select;
+    }
+    .theme-admin select,
+    .theme-admin[data-theme='dark'] select {
+      background-image: none;
+      padding-right: 0.75rem;
+      display: flex;
+      align-items: center;
+    }
+    .theme-admin select::picker-icon {
+      content: '';
+      width: 1rem;
+      height: 1rem;
+      margin-left: auto;
+      background: currentColor;
+      opacity: 0.7;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+        center / contain no-repeat;
+    }
+    .theme-admin select::picker(select) {
+      border: 0;
+      border-radius: 1rem;
+      padding: 0.375rem;
+      margin-top: 0.375rem;
+      background: hsl(var(--background));
+      color: hsl(var(--foreground));
+      box-shadow: var(--nm-raised);
+      opacity: 1;
+      transition:
+        opacity 150ms ease-out,
+        display 150ms allow-discrete,
+        overlay 150ms allow-discrete;
+    }
+    @starting-style {
+      .theme-admin select:open::picker(select) {
+        opacity: 0;
+      }
+    }
+    .theme-admin select option {
+      border-radius: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+    }
+    .theme-admin select option:focus-visible {
+      outline: none;
+    }
+    .theme-admin select option:hover,
+    .theme-admin select option:focus-visible {
+      background: hsl(var(--accent));
+    }
+    .theme-admin select option:checked {
+      color: hsl(var(--primary));
+      font-weight: 600;
+    }
+    .theme-admin select option::checkmark {
+      color: hsl(var(--primary));
+    }
+  }
+}

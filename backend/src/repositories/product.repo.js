@@ -85,6 +85,18 @@ export async function compositionSummary(db) {
   };
 }
 
+/** Nilai kategori dan grup yang ada (produk belum dihapus), untuk pilihan filter admin. */
+export async function filterOptions(db) {
+  const { rows } = await db.query(
+    `SELECT 'kategori' AS field, kategori AS value FROM products WHERE deleted_at IS NULL
+     UNION
+     SELECT 'grup', grup FROM products WHERE deleted_at IS NULL
+     ORDER BY field, value`,
+  );
+  const pick = (field) => rows.filter((r) => r.field === field && r.value).map((r) => r.value);
+  return { kategori: pick('kategori'), grup: pick('grup') };
+}
+
 export async function findById(db, id) {
   if (!isUuid(id)) return null;
   const { rows } = await db.query(`SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = $1`, [id]);

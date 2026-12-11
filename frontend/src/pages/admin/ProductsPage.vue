@@ -45,9 +45,9 @@ const summary = computed(() => data.value?.summary ?? null);
 const page = computed(() => applied.value.page);
 const totalPages = computed(() => data.value?.pagination?.totalPages ?? 1);
 const total = computed(() => data.value?.pagination?.total ?? 0);
-const uniqueSorted = (key) => [...new Set(products.value.map((p) => p[key]))].sort();
-const kategoriOptions = computed(() => uniqueSorted('kategori'));
-const grupOptions = computed(() => uniqueSorted('grup'));
+// Pilihan filter dari seluruh produk (server), bukan hanya halaman/hasil filter yang tampil.
+const kategoriOptions = computed(() => data.value?.filterOptions?.kategori ?? []);
+const grupOptions = computed(() => data.value?.filterOptions?.grup ?? []);
 const kriteriaSummary = computed(
   () =>
     Object.entries(summary.value?.byKriteria ?? {})

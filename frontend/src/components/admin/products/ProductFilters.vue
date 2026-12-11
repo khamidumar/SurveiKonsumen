@@ -22,17 +22,17 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
       </label>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Kategori</span>
-        <input v-model="filters.kategori" :class="INPUT" list="kategori-list" />
-        <datalist id="kategori-list">
-          <option v-for="k in kategoriOptions" :key="k" :value="k" />
-        </datalist>
+        <select v-model="filters.kategori" :class="INPUT">
+          <option value="">Semua</option>
+          <option v-for="k in kategoriOptions" :key="k" :value="k">{{ k }}</option>
+        </select>
       </label>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Grup</span>
-        <input v-model="filters.grup" :class="INPUT" list="grup-list" />
-        <datalist id="grup-list">
-          <option v-for="g in grupOptions" :key="g" :value="g" />
-        </datalist>
+        <select v-model="filters.grup" :class="INPUT">
+          <option value="">Semua</option>
+          <option v-for="g in grupOptions" :key="g" :value="g">{{ g }}</option>
+        </select>
       </label>
       <label class="space-y-1 text-sm">
         <span class="font-medium">Kriteria</span>
