@@ -4,6 +4,7 @@ import { Plus } from '@lucide/vue';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import { vReveal } from '@/directives/reveal.js';
 
 import {
   createProduct,
@@ -178,7 +179,7 @@ async function remove(p) {
       </div>
     </div>
 
-    <div v-if="summary" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div v-if="summary" v-reveal class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div class="rounded-xl border bg-card p-4">
         <p class="text-xs text-muted-foreground">Total produk (aktif + nonaktif)</p>
         <p class="text-2xl font-semibold">{{ summary.total }}</p>
@@ -227,7 +228,7 @@ async function remove(p) {
       @upload="upload"
     />
 
-    <div class="rounded-xl border bg-card">
+    <div v-reveal class="rounded-xl border bg-card">
       <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
       <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada produk.

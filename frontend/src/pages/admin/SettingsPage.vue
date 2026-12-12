@@ -6,6 +6,7 @@ import {
 } from '@survei/shared/constants.js';
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ref, watch } from 'vue';
+import { vReveal } from '@/directives/reveal.js';
 
 import { getSettings, updateSettings } from '@/api/admin/settings.js';
 import DangerZone from '@/components/admin/settings/DangerZone.vue';
@@ -148,7 +149,7 @@ async function onSave() {
         </div>
       </div>
 
-      <DangerZone />
+      <DangerZone v-reveal />
     </div>
   </div>
 </template>

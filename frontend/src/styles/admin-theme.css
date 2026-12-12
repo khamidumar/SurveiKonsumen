@@ -275,6 +275,30 @@
 }
 
 /*
+ * Scroll reveal (v-reveal): blok di bawah layar muncul sekali saat masuk viewport, memandu mata ke
+ * blok yang baru terlihat. Opacity + naik 12 px saja. Direktif tidak menyembunyikan apa pun saat
+ * reduced-motion, jadi aturan di bawah hanya jaring pengaman.
+ */
+.reveal {
+  transition:
+    opacity var(--motion-slow, 300ms) var(--motion-ease, ease-out),
+    transform var(--motion-slow, 300ms) var(--motion-ease, ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.reveal-pending {
+  opacity: 0;
+  transform: translateY(12px);
+}
+@media (prefers-reduced-motion: reduce), print {
+  .reveal,
+  .reveal-pending {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/*
  * Data sedang diganti (filter berubah, data lama masih tampil): panel meredup pelan. Angka dan
  * batang di dalamnya bergerak ke nilai baru lewat transisi masing-masing, bukan muncul ulang.
  */

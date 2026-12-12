@@ -2,6 +2,7 @@
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { keepPreviousData, useQuery } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
+import { vReveal } from '@/directives/reveal.js';
 
 import { listRespondents } from '@/api/admin/respondents.js';
 import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
@@ -80,7 +81,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
       <Button variant="ghost" class="min-h-11" @click="selected = []">Batal pilih</Button>
     </div>
 
-    <div class="rounded-xl border bg-card">
+    <div v-reveal class="rounded-xl border bg-card">
       <AdminSkeleton v-if="isPending" label="Memuat responden..." variant="table" :rows="6" />
       <p v-else-if="items.length === 0" class="p-6 text-sm text-muted-foreground">
         Tidak ada responden yang cocok dengan filter ini.

@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, GripVertical, Pencil, Plus, Trash2 } from '@luc
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, nextTick, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
+import { vReveal } from '@/directives/reveal.js';
 
 import {
   createQuestion,
@@ -248,7 +249,7 @@ function onDrop(targetId) {
       @image-changed="onImageChanged"
     />
 
-    <div ref="listTop" class="scroll-mt-20 rounded-xl border bg-card">
+    <div ref="listTop" v-reveal class="scroll-mt-20 rounded-xl border bg-card">
       <AdminSkeleton v-if="isPending" label="Memuat soal..." variant="table" :rows="6" />
       <p v-else-if="questions.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada soal.

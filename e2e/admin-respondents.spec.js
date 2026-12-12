@@ -74,7 +74,10 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
 
-      await page.getByRole('link', { name: /^Detail R-/ }).click();
+      await page
+        .getByRole('link', { name: /^Detail R-/ })
+        .first()
+        .click();
       await expect(page).toHaveURL(/\/admin\/responden\/[0-9a-f-]{36}$/);
       await expect(page.getByRole('heading', { name: 'Bima Adminuji' })).toBeVisible();
       for (const title of ['Profil', 'Waktu', 'Durasi', 'Transaksi']) {
@@ -98,7 +101,10 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     await page.goto('/admin/responden');
     await page.getByLabel('Cari nama').fill('Bima Adminuji');
     await page.getByRole('button', { name: 'Terapkan filter' }).click();
-    await page.getByRole('link', { name: /^Detail R-/ }).click();
+    await page
+      .getByRole('link', { name: /^Detail R-/ })
+      .first()
+      .click();
     const link = page.getByTestId('respondent-export');
     await expect(link).toBeVisible();
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);

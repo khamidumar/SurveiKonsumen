@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { vReveal } from '@/directives/reveal.js';
 
 import { getRespondent, respondentExportUrl } from '@/api/admin/respondents.js';
 import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
@@ -87,11 +88,11 @@ const BACK =
     </div>
 
     <RespondentSummary :respondent="data.respondent" />
-    <RespondentProfile :profile="data.profile" :answers="data.answers" />
-    <RespondentAnswers :answers="data.answers" />
-    <RespondentCatalog :catalog="data.catalog" />
-    <RespondentCartOrder :cart="data.cart" :order="data.order" />
-    <RespondentTimeline :events="data.events" />
+    <RespondentProfile v-reveal :profile="data.profile" :answers="data.answers" />
+    <RespondentAnswers v-reveal :answers="data.answers" />
+    <RespondentCatalog v-reveal :catalog="data.catalog" />
+    <RespondentCartOrder v-reveal :cart="data.cart" :order="data.order" />
+    <RespondentTimeline v-reveal :events="data.events" />
     <DeleteRespondentsDialog
       v-model:open="deleteOpen"
       :targets="[{ id: data.respondent.id, label: data.respondent.idResponden }]"

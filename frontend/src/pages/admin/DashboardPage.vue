@@ -12,6 +12,7 @@ import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respo
 import ErrorState from '@/components/common/ErrorState.vue';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import AnimatedNumber from '@/components/admin/AnimatedNumber.vue';
+import { vReveal } from '@/directives/reveal.js';
 import { cn } from '@/lib/utils.js';
 
 const days = ref(14);
@@ -109,15 +110,15 @@ const facts = computed(() => [
       </div>
     </section>
 
-    <div class="rise grid gap-6 lg:grid-cols-2" style="--i: 2">
+    <div v-reveal class="rise grid gap-6 lg:grid-cols-2" style="--i: 2">
       <DailyChart v-model:days="days" :daily="stats.daily" :loading="isPlaceholderData" />
       <FunnelPanel :funnel="stats.funnel" />
     </div>
 
-    <QualityPanel class="rise" style="--i: 3" :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
+    <QualityPanel v-reveal :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
 
-    <ProfilePanel class="rise" style="--i: 4" />
+    <ProfilePanel v-reveal />
 
-    <ExportPanel class="rise" style="--i: 5" />
+    <ExportPanel v-reveal />
   </div>
 </template>
