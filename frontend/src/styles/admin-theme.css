@@ -231,6 +231,15 @@
   --motion-fast: 120ms;
   --motion-base: 200ms;
   --motion-slow: 300ms;
+  /* Saklar tema: ikon matahari (4,0:1 di atas dasar), kilau dan sorot tepi gelembung. */
+  --ts-sun: #b45309;
+  --ts-glint: rgb(255 255 255 / 0.5);
+  --ts-rim: rgb(255 255 255 / 0.75);
+}
+.theme-admin[data-theme='dark'] {
+  --ts-sun: #fcd34d;
+  --ts-glint: rgb(255 255 255 / 0.14);
+  --ts-rim: rgb(255 255 255 / 0.35);
 }
 
 /* Bar tumbuh dari kiri sekali saat pertama tampil; transform saja, bergilir 40 ms per batang. */

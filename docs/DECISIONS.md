@@ -722,3 +722,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: `ShoppingPanel.vue` dihapus dan tidak dipasang di `DashboardPage.vue`; `getShoppingStats` di sisi frontend dihapus karena tidak terpakai. Backend (`GET /api/admin/stats/shopping`, service, tes) dan ekspor Excel tidak diubah. PRD naik ke v1.22.
 - Alasan: permintaan hanya menyangkut tampilan; data tetap bisa dipulihkan atau dipakai analisis tanpa migrasi.
 - Dampak/Alternatif yang ditolak: menghapus endpoint backend (perubahan lebih besar, sulit dibatalkan); menyimpan ringkasan 5 angka (mock B) dan hanya menghapus 3 kartu rata-rata bayar (mock C), tidak dipilih. `BarList.vue` dipertahankan karena dipakai `FunnelPanel` dan `RespondentProfile`.
+
+## 2026-12-12 — Saklar tema gelembung di header admin
+- Konteks: tombol tema berupa tombol ghost biasa; pemilik meminta saklar berbentuk gelembung kaca yang bergeser halus (referensi video, varian A dipilih dari mock).
+- Keputusan: `ThemeSwitch.vue` menggantikan tombol di `AdminHeader.vue`. Tetap satu `<button>` (`aria-pressed` = tema gelap aktif, nama "Ganti ke tema gelap/terang"), gelembung bergeser 300 ms dan melar sebentar, ikon matahari/bulan bertukar. Warna ikon dan kilau lewat variabel `--ts-*` di `admin-theme.css`. Ukuran dalam px (root font admin 12 px): 52x26 di HP tanpa label, 84x28 dari lebar sm dengan label tujuan; area sentuh 44 px.
+- Alasan: komponen sendiri tanpa library, hanya transform/opacity, tes dan keyboard yang ada tetap berlaku.
+- Dampak/Alternatif yang ditolak: `role="switch"` (mengubah nama dan tes). Pelajaran: aturan `:global(.x) .y` di SFC scoped dikompilasi menjadi aturan untuk `.x` sendiri sehingga warna ikon bocor ke seluruh teks; gunakan variabel CSS tema. Tes e2e kini menjaga warna h1 tidak kuning.
