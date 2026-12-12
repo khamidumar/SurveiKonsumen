@@ -11,3 +11,18 @@ export const deleteRespondents = ({ ids, password }) =>
 export function exportUrl({ scope, format = 'xlsx', sheet }) {
   return `/api/admin/export${qs(format === 'csv' ? { scope, format, sheet } : { scope })}`;
 }
+
+/** Rangkuman dashboard (Excel ringkas); filter sama dengan panel "Kecenderungan belanja". */
+export function summaryExportUrl({ gender, pendapatan, usia, groupBy, includeFlagged } = {}) {
+  return `/api/admin/export/summary${qs({
+    gender,
+    pendapatan,
+    usia,
+    groupBy,
+    includeFlagged: includeFlagged ? 'true' : undefined,
+  })}`;
+}
+
+/** Rangkuman satu responden (profil, tipe, skor, belanja). */
+export const respondentExportUrl = (id) =>
+  `/api/admin/respondents/${encodeURIComponent(id)}/export`;

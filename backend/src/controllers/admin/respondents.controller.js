@@ -1,6 +1,11 @@
 import { getLogger } from '../../middleware/logger.js';
 import { createCsvSink, createXlsxSink } from '../../lib/excel/export-writer.js';
 import * as respondents from '../../services/admin-respondent.service.js';
+import {
+  dashboardSummaryWorkbook,
+  respondentSummaryWorkbook,
+  summaryFilename,
+} from '../../services/export-summary.service.js';
 import { auditExport, exportFilename, writeExport } from '../../services/export.service.js';
 
 export async function list(req, res) {
@@ -46,4 +51,25 @@ export async function exportData(req, res) {
     }
     res.destroy(error);
   }
+}
+
+/** Buku kerja kecil: dibentuk penuh dulu (error jadi respons JSON biasa), baru ditulis ke respons. */
+async function sendWorkbook(res, workbook, filename) {
+  res.set({
+    'Content-Type': XLSX_TYPE,
+    'Content-Disposition': `attachment; filename="${filename}"`,
+    'Cache-Control': 'no-store',
+  });
+  await workbook.xlsx.write(res);
+  res.end();
+}
+
+export async function exportDashboardSummary(req, res) {
+  const workbook = await dashboardSummaryWorkbook(req.admin, req.valid.query);
+  await sendWorkbook(res, workbook, summaryFilename('dashboard'));
+}
+
+export async function exportRespondentSummary(req, res) {
+  const workbook = await respondentSummaryWorkbook(req.admin, req.params.id);
+  await sendWorkbook(res, workbook, summaryFilename('responden'));
 }

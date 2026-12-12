@@ -11,9 +11,11 @@ import {
 } from '@survei/shared/profile/config.js';
 import { computed, reactive } from 'vue';
 
+import { summaryExportUrl } from '@/api/admin/respondents.js';
 import { getProfileStats } from '@/api/admin/settings.js';
 import ErrorState from '@/components/common/ErrorState.vue';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
+import { buttonVariants } from '@/components/ui/button';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 import TypeDonut from './TypeDonut.vue';
@@ -132,10 +134,24 @@ const reliabilityStatus = (r) => {
         >
           Hapus filter
         </button>
+        <a
+          :href="summaryExportUrl(filters)"
+          :class="buttonVariants({ variant: 'outline' })"
+          class="min-h-11"
+          download
+          data-testid="profile-export"
+        >
+          Ekspor rangkuman sesuai filter
+        </a>
       </div>
     </form>
 
-    <AdminSkeleton v-if="isPending" label="Memuat kecenderungan belanja..." variant="panel" :rows="4" />
+    <AdminSkeleton
+      v-if="isPending"
+      label="Memuat kecenderungan belanja..."
+      variant="panel"
+      :rows="4"
+    />
     <ErrorState
       v-else-if="error || !data"
       :message="error?.message ?? 'Data tidak tersedia.'"

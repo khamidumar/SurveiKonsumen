@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { EXPORT_SHEET_NAMES } from '../constants.js';
+import { profileStatsQuerySchema } from './admin-profile.js';
 
 export const exportQuerySchema = z
   .strictObject({
@@ -22,3 +23,6 @@ export const exportQuerySchema = z
       path: ['sheet'],
     },
   );
+
+/** `GET /api/admin/export/summary`: filter yang sama dengan panel profil di dashboard. */
+export const summaryExportQuerySchema = profileStatsQuerySchema;

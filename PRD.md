@@ -3,11 +3,18 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.22** (revisi dari v1.21)                             |
+| Versi dokumen | **1.23** (revisi dari v1.22)                             |
 | Tanggal       | 12 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.22 → v1.23
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Ekspor rangkuman** (arahan pemilik 12 Des 2026), terpisah dari ekspor 8 sheet: `GET /api/admin/export/summary` (dashboard: Ringkasan progres dan kualitas, Tipe_Pembeli, Catatan; filter sama dengan panel Kecenderungan belanja) dan `GET /api/admin/respondents/:id/export` (Ringkasan profil, tipe, skor; Belanja). Rangkuman responden memuat nama (bukan tanggal lahir); sel teks aman formula; audit `ADMIN_EXPORT`; batas 5/menit. |
+| 2   | Data demo dev menjadi 13 responden `[DEMO]` (ditambah satu responden selesai).                                                                                                                                                                                                                                                                                                           |
 
 ## Changelog v1.21 → v1.22
 
@@ -495,6 +502,7 @@ Kolom template impor:
 
 - **FR-A-40** Tabel responden: ID, nama, usia, status, waktu mulai/selesai, durasi, flag (`dupFlag`, `attentionPassed = false`), tombol detail (jawaban, katalog tampil, keranjang/transaksi, timeline event).
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
+- **FR-A-42a** (v1.23) **Ekspor rangkuman** Excel ringkas: tombol di panel Ekspor data dan di panel Kecenderungan belanja (mengikuti filter aktif) untuk dashboard; tombol "Ekspor rangkuman" di detail responden. Isi hanya hal penting (progres, kualitas, tipe pembeli, skor, belanja); rangkuman responden memuat nama, tanggal lahir tidak.
 - **FR-A-42** Tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dengan opsi filter (hanya `COMPLETED` / semua) dan **CSV per sheet** (`?format=csv&sheet=...`) sebagai P1.
 - **FR-A-44** (v1.19) Detail responden memuat kartu profil kecenderungan belanja (tipe utama, skor enam kecenderungan, prioritas, kriteria dominan belanja); "Belum cukup data" bila soal skala belum terjawab.
 - **FR-A-45** (v1.20) Hapus responden terpilih: centang baris di daftar (atau tombol di detail), dialog konfirmasi `HAPUS` + password admin, maks 100 id sekali hapus. Menghapus responden + turunannya; soal, produk, pengaturan tidak tersentuh. Dicatat di `AuditLog` dengan ID saja.
@@ -613,6 +621,8 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `POST products/photos/commit`                                                              | Body `{importToken, overwriteExisting:boolean}` (commit atomik tautan DB + cleanup file yatim) |
 | `GET respondents`, `GET respondents/:id`                                                   | Daftar & detail                                                                                |
 | `GET export?scope=completed\|all&format=xlsx\|csv&sheet=...`                               | Ekspor                                                                                         |
+| `GET export/summary?gender&pendapatan&usia&groupBy&includeFlagged`                         | Ekspor rangkuman dashboard, Excel 3 sheet (v1.23)                                              |
+| `GET respondents/:id/export`                                                               | Ekspor rangkuman satu responden, Excel 2 sheet (v1.23)                                         |
 | `POST danger/purge-respondents`                                                            | Hapus data uji coba (konfirmasi + password)                                                    |
 
 ---

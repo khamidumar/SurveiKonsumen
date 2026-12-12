@@ -39,7 +39,7 @@ Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/
 | Dev server yang bisa dibuka dari HP (Wi-Fi sama) | `pnpm dev:lan`        |
 | Migrasi database                                 | `pnpm db:migrate`     |
 | Data awal (idempoten)                            | `pnpm db:seed`        |
-| Data demo (12 responden `[DEMO]`)                | `pnpm db:seed:demo`   |
+| Data demo (13 responden `[DEMO]`)                | `pnpm db:seed:demo`   |
 | Reset database dev/tes saja                      | `pnpm db:reset`       |
 | Lint                                             | `pnpm lint`           |
 | Tes unit & integrasi                             | `pnpm test`           |

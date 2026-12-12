@@ -93,6 +93,43 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     });
   }
 
+  test('ekspor rangkuman: detail responden dan dashboard', async ({ browser, page }) => {
+    await adminPage(browser, page, VIEWPORTS[0]);
+    await page.goto('/admin/responden');
+    await page.getByLabel('Cari nama').fill('Bima Adminuji');
+    await page.getByRole('button', { name: 'Terapkan filter' }).click();
+    await page.getByRole('link', { name: /^Detail R-/ }).click();
+    const link = page.getByTestId('respondent-export');
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await assertNoHorizontalScroll(page, VIEWPORTS[0].width);
+    const [one] = await Promise.all([page.waitForEvent('download'), link.click()]);
+    expect(one.suggestedFilename()).toMatch(/rangkuman-responden_.*\.xlsx$/);
+    const detail = new ExcelJS.Workbook();
+    await detail.xlsx.readFile(await one.path());
+    expect(detail.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Belanja']);
+    let text = '';
+    detail.eachSheet((sheet) => sheet.eachRow((row) => (text += `${row.values.join('|')}\n`)));
+    expect(text).toContain('Responden ini belum checkout.');
+    expect(text).toContain('Nama|Bima Adminuji');
+
+    await page.goto('/admin');
+    const [all] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('export-summary').click(),
+    ]);
+    expect(all.suggestedFilename()).toMatch(/rangkuman-dashboard_.*\.xlsx$/);
+    const summary = new ExcelJS.Workbook();
+    await summary.xlsx.readFile(await all.path());
+    expect(summary.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Tipe_Pembeli', 'Catatan']);
+
+    const [filtered] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId('profile-export').click(),
+    ]);
+    expect(filtered.suggestedFilename()).toMatch(/rangkuman-dashboard_.*\.xlsx$/);
+  });
+
   test('filter tanpa hasil dan detail tidak ditemukan', async ({ browser, page }) => {
     await adminPage(browser, page, VIEWPORTS[0]);
     await page.goto('/admin/responden');

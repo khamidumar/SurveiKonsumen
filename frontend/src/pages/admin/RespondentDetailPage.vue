@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
-import { getRespondent } from '@/api/admin/respondents.js';
+import { getRespondent, respondentExportUrl } from '@/api/admin/respondents.js';
 import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
 import RespondentAnswers from '@/components/admin/respondents/RespondentAnswers.vue';
 import RespondentCartOrder from '@/components/admin/respondents/RespondentCartOrder.vue';
@@ -13,7 +13,7 @@ import RespondentSummary from '@/components/admin/respondents/RespondentSummary.
 import RespondentTimeline from '@/components/admin/respondents/RespondentTimeline.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 
 const route = useRoute();
 const router = useRouter();
@@ -71,6 +71,14 @@ const BACK =
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
+        <a
+          :href="respondentExportUrl(data.respondent.id)"
+          :class="buttonVariants({ variant: 'outline' })"
+          download
+          data-testid="respondent-export"
+        >
+          Ekspor rangkuman
+        </a>
         <Button variant="outline" class="min-h-11 text-destructive" @click="deleteOpen = true">
           Hapus responden ini
         </Button>

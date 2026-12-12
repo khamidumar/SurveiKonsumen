@@ -1,6 +1,9 @@
 import { Router } from 'express';
 
-import { exportQuerySchema } from '@survei/shared/validators/admin-export.js';
+import {
+  exportQuerySchema,
+  summaryExportQuerySchema,
+} from '@survei/shared/validators/admin-export.js';
 import {
   deleteRespondentsSchema,
   purgeRespondentsSchema,
@@ -21,6 +24,17 @@ adminRespondentsRouter.get(
   ctrl.list,
 );
 adminRespondentsRouter.get('/respondents/:id', ctrl.detail);
+const summaryLimit = rateLimit('adminExport', {
+  keyFn: (req) => `admin-export:${req.admin.userId}`,
+  message: 'Batas eksport (5/menit) tercapai. Coba lagi sebentar lagi.',
+});
+adminRespondentsRouter.get('/respondents/:id/export', summaryLimit, ctrl.exportRespondentSummary);
+adminRespondentsRouter.get(
+  '/export/summary',
+  summaryLimit,
+  validate({ query: summaryExportQuerySchema }, 'Parameter rangkuman tidak valid.'),
+  ctrl.exportDashboardSummary,
+);
 
 adminRespondentsRouter.post(
   '/respondents/delete',

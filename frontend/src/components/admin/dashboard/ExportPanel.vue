@@ -2,7 +2,7 @@
 import { EXPORT_SHEET_NAMES } from '@survei/shared/constants.js';
 import { ref } from 'vue';
 
-import { exportUrl } from '@/api/admin/respondents.js';
+import { exportUrl, summaryExportUrl } from '@/api/admin/respondents.js';
 import { buttonVariants } from '@/components/ui/button';
 
 const scope = ref('all');
@@ -41,6 +41,21 @@ const SELECT = 'flex h-11 w-full rounded-lg border border-input bg-background px
       >
         Ekspor CSV
       </a>
+    </div>
+    <div class="mt-5 flex flex-wrap items-center gap-3 border-t pt-5">
+      <a
+        :href="summaryExportUrl({ groupBy: 'gender' })"
+        :class="buttonVariants({ variant: 'secondary' })"
+        class="min-h-11"
+        download
+        data-testid="export-summary"
+      >
+        Ekspor rangkuman (Excel)
+      </a>
+      <p class="max-w-2xl text-sm text-muted-foreground">
+        Hanya yang penting: progres, kualitas data, dan sebaran tipe pembeli. Untuk rangkuman dengan
+        filter tertentu, pakai tombol di panel Kecenderungan belanja.
+      </p>
     </div>
   </section>
 </template>

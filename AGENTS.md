@@ -34,7 +34,7 @@ Gunakan **pnpm**. Jangan pakai npm/yarn.
 | Migrasi database                                        | `pnpm db:migrate`   |
 | Isi data awal (idempoten)                               | `pnpm db:seed`      |
 | Reset database dev (hanya `survei_v2`/`survei_v2_test`) | `pnpm db:reset`     |
-| Data demo dev (12 responden `[DEMO]`)                   | `pnpm db:seed:demo` |
+| Data demo dev (13 responden `[DEMO]`)                   | `pnpm db:seed:demo` |
 | Jalankan dev server                                     | `pnpm dev`          |
 | Dev server terbuka ke Wi-Fi (coba dari HP)              | `pnpm dev:lan`      |
 | Lint                                                    | `pnpm lint`         |

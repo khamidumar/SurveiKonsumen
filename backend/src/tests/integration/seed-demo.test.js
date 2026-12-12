@@ -51,15 +51,15 @@ describe('db:seed:demo', () => {
     expect(rows[0].n).toBe(0);
   });
 
-  it('12 responden beragam, idempoten, tidak menyentuh responden asli', async () => {
+  it('13 responden beragam, idempoten, tidak menyentuh responden asli', async () => {
     const { rows: real } = await q(
       `INSERT INTO respondents (token_hash, resume_code, nama, tanggal_lahir, usia, pendapatan, paylater, seed)
        VALUES (repeat('a', 64), 'ABCD2345', 'Asli', '2000-01-01', 26, '1_3JT', 'SESEKALI', 1) RETURNING id`,
     );
     const first = await withClient((c) => runDemoSeed(c, { yes: true, databaseUrl: url() }));
     const second = await withClient((c) => runDemoSeed(c, { yes: true, databaseUrl: url() }));
-    expect(first).toEqual({ deleted: 0, respondents: 12, orders: 6 });
-    expect(second).toEqual({ deleted: 12, respondents: 12, orders: 6 });
+    expect(first).toEqual({ deleted: 0, respondents: 13, orders: 7 });
+    expect(second).toEqual({ deleted: 13, respondents: 13, orders: 7 });
 
     const { rows } = await q(
       `SELECT status, count(*)::int AS n FROM respondents WHERE resume_code LIKE 'DEMO%'
@@ -92,7 +92,7 @@ describe('db:seed:demo', () => {
     const names = sheetRows(wb, 'Data_Responden')
       .slice(1)
       .map((r) => r[1]);
-    expect(names).toHaveLength(12);
+    expect(names).toHaveLength(13);
     for (const token of ['=', '+', '-', '@', '\t', '\r']) {
       // XML menormalkan CR menjadi LF saat file dibaca; awalan kutip tetap ada.
       const variants = token === '\r' ? ['\r', '\n'] : [token];
