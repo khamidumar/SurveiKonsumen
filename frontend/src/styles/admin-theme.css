@@ -78,6 +78,14 @@
   /* Grafik dashboard: abu-biru vs aksen, keduanya >= 3:1 terhadap dasar. */
   --chart-registered: #6b7a94;
   --chart-completed: #2f46c0;
+  /* Tipe pembeli (urutan TYPE_KEYS: H K S I W P Campuran), tiap segmen >= 3:1 terhadap #E0E5EC. */
+  --chart-type-1: #2f46c0;
+  --chart-type-2: #0f7b6c;
+  --chart-type-3: #7c3aed;
+  --chart-type-4: #c2410c;
+  --chart-type-5: #a16207;
+  --chart-type-6: #be185d;
+  --chart-type-7: #5f6e8a;
 }
 
 .theme-admin[data-theme='dark'] {
@@ -118,6 +126,13 @@
 
   --chart-registered: #8c97b3;
   --chart-completed: #94abff;
+  --chart-type-1: #94abff;
+  --chart-type-2: #4fd1b5;
+  --chart-type-3: #a78bfa;
+  --chart-type-4: #fb923c;
+  --chart-type-5: #fcd34d;
+  --chart-type-6: #f472b6;
+  --chart-type-7: #9aa7c0;
 }
 
 @media (max-width: 767px) {

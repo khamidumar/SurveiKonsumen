@@ -16,7 +16,7 @@ import ErrorState from '@/components/common/ErrorState.vue';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
-import BarList from './BarList.vue';
+import TypeDonut from './TypeDonut.vue';
 
 const GROUP_BY_LABEL = {
   none: 'Tanpa pengelompokan',
@@ -56,15 +56,9 @@ function resetFilters() {
 const overallItems = computed(() =>
   [...data.value.overall.distribution]
     .filter((d) => d.count > 0)
-    .sort((a, b) => b.count - a.count || TYPE_KEYS.indexOf(a.key) - TYPE_KEYS.indexOf(b.key))
-    .map((d) => ({
-      key: d.key,
-      label: d.label,
-      value: d.percent,
-      text: `${d.percent}%`,
-      hint: `${fmt(d.count)} responden`,
-    })),
+    .sort((a, b) => b.count - a.count || TYPE_KEYS.indexOf(a.key) - TYPE_KEYS.indexOf(b.key)),
 );
+const overallCounted = computed(() => overallItems.value.reduce((sum, d) => sum + d.count, 0));
 
 const percentOf = (group, key) => group.distribution.find((d) => d.key === key)?.percent ?? 0;
 /** Arsiran sel mengikuti persen (maks 40% opasitas) agar teks tetap terbaca di dua tema. */
@@ -170,7 +164,12 @@ const reliabilityStatus = (r) => {
         <p v-if="data.overall.insufficient > 0" class="mt-1 text-xs text-muted-foreground">
           {{ fmt(data.overall.insufficient) }} responden belum cukup data dan tidak masuk persen.
         </p>
-        <BarList v-if="overallItems.length" class="mt-4" :items="overallItems" :max="100" />
+        <TypeDonut
+          v-if="overallItems.length"
+          class="mt-4"
+          :items="overallItems"
+          :total="overallCounted"
+        />
         <p v-else class="mt-3 text-sm text-muted-foreground">Belum ada responden bertipe.</p>
       </section>
 

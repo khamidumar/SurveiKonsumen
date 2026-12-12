@@ -74,7 +74,10 @@ test.describe('Admin: profil kecenderungan belanja', () => {
       const panel = page.getByTestId('profile-panel');
       await expect(panel).toBeVisible();
       await expect(panel.getByTestId('profile-total')).toContainText('responden dihitung');
-      await expect(panel.getByText('Sebaran tipe pembeli')).toBeVisible();
+      await expect(panel.getByText('Sebaran tipe pembeli').first()).toBeVisible();
+      const dist = panel.getByRole('list', { name: /^Sebaran tipe pembeli:/ });
+      await expect(dist.getByText('Pemburu harga')).toBeVisible();
+      await expect(dist.getByText('100%')).toBeVisible();
 
       const groups = panel.getByTestId('profile-groups');
       await expect(groups.getByRole('row', { name: /Perempuan/ })).toBeVisible();
