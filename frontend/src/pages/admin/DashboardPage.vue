@@ -8,7 +8,6 @@ import ExportPanel from '@/components/admin/dashboard/ExportPanel.vue';
 import FunnelPanel from '@/components/admin/dashboard/FunnelPanel.vue';
 import ProfilePanel from '@/components/admin/dashboard/ProfilePanel.vue';
 import QualityPanel from '@/components/admin/dashboard/QualityPanel.vue';
-import ShoppingPanel from '@/components/admin/dashboard/ShoppingPanel.vue';
 import { STATUS_CLASS, STATUS_LABEL } from '@/components/admin/respondents/respondent-format.js';
 import ErrorState from '@/components/common/ErrorState.vue';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
@@ -119,8 +118,6 @@ const facts = computed(() => [
 
     <ProfilePanel class="rise" style="--i: 4" />
 
-    <ShoppingPanel class="rise" style="--i: 5" />
-
-    <ExportPanel class="rise" style="--i: 6" />
+    <ExportPanel class="rise" style="--i: 5" />
   </div>
 </template>

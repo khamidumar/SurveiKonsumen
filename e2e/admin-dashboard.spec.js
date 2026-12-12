@@ -60,10 +60,8 @@ test.describe('Admin: dashboard (tren, tahap, kualitas, belanja)', () => {
         await expect(funnel.getByText('Selesai survei')).toBeVisible();
         await expect(funnel.getByText('Checkout')).toBeVisible();
 
-        const shopping = page.getByRole('region', { name: 'Hasil belanja' });
-        await expect(
-          shopping.getByTestId('shopping-facts').or(shopping.getByText('Belum ada yang checkout')),
-        ).toBeVisible();
+        // Panel "Hasil belanja" sudah dihapus dari dashboard (DECISIONS 2026-12-12).
+        await expect(page.getByRole('region', { name: 'Hasil belanja' })).toHaveCount(0);
 
         await assertNoHorizontalScroll(page, vp.width);
         await expectNoContrastViolations(page);

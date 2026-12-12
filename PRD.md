@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.21** (revisi dari v1.20)                             |
-| Tanggal       | 10 Desember 2026                                         |
+| Versi dokumen | **1.22** (revisi dari v1.21)                             |
+| Tanggal       | 12 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.21 → v1.22
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Panel "Hasil belanja" dihapus dari dashboard admin** (arahan pemilik 12 Des 2026: dinilai tidak terlalu penting). Hanya tampilan: `GET /api/admin/stats/shopping`, tes backend, dan ekspor Excel tidak berubah. Responden tetap dapat dianalisis lewat ekspor dan panel "Kecenderungan belanja". |
 
 ## Changelog v1.20 → v1.21
 
@@ -394,7 +400,7 @@ v1.15, panel tambahan (semua tanpa responden pratinjau, tanpa nama/tanggal lahir
 - **Responden per hari:** kolom = mendaftar (`started_at`), garis = selesai (`finished_at`), per tanggal Asia/Jakarta, pilihan 14 atau 30 hari; hari tanpa data = 0. Tabel angka tersedia untuk pembaca layar.
 - **Tahap pengisian:** daftar → selesai survei (`survey_done_at` atau status `SHOPPING`/`COMPLETED`) → mengisi keranjang (punya item keranjang atau order) → checkout; persen dari semua yang mendaftar dan jumlah yang berhenti per tahap.
 - **Perlu ditinjau:** maks 10 responden terbaru dengan alasan: terlalu cepat (durasi selesai < 50% median durasi responden selesai), gagal cek perhatian, atau `dupFlag`; tautan ke detail. Penanda saja, tidak menghapus/mengubah data.
-- **Hasil belanja** (hanya responden yang checkout): jumlah checkout; rata-rata total bayar, sisa saldo, ongkir; jumlah responden yang pernah kena saldo kurang; qty & pembeli per kriteria dan per kategori; 5 produk paling banyak dibeli; peluang dibeli produk gratis ongkir vs berongkir (dibeli ÷ kali tampil di katalog); rata-rata total bayar per pendapatan dan per PayLater.
+- ~~**Hasil belanja**~~ (**dihapus dari tampilan dashboard sejak v1.22**; data tetap tersedia lewat `GET stats/shopping` dan ekspor; dulu hanya responden yang checkout): jumlah checkout; rata-rata total bayar, sisa saldo, ongkir; jumlah responden yang pernah kena saldo kurang; qty & pembeli per kriteria dan per kategori; 5 produk paling banyak dibeli; peluang dibeli produk gratis ongkir vs berongkir (dibeli ÷ kali tampil di katalog); rata-rata total bayar per pendapatan dan per PayLater.
 - **Kecenderungan belanja** (v1.19, responden `COMPLETED` non-pratinjau): sebaran tipe pembeli (persen jumlah 100, metode sisa terbesar), tabel tipe dan rata-rata skor per kelompok (jenis kelamin, pendapatan, usia, atau jenis kelamin × usia; n < 5 berlabel sampel kecil), silang tipe × kriteria dominan terbeli, dan mutu skala Cronbach α (mulai 30 responden). Respons bermasalah dikecualikan kecuali saklar dinyalakan.
 
 ### 6.3 Pengaturan (`Setting`, satu baris)
@@ -593,7 +599,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`                          | Akses admin (v1.17): daftar, tambah, aktif/nonaktif, password sementara                        |
 | `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
-| `GET stats/shopping`                                                                       | Ringkasan hasil belanja untuk dashboard (v1.15)                                                |
+| `GET stats/shopping`                                                                       | Ringkasan hasil belanja (v1.15); tidak lagi dipakai dashboard sejak v1.22                                                |
 | `POST respondents/delete`                                                                  | Hapus responden terpilih + turunannya (HAPUS + password, audit; v1.20)                         |
 | `GET stats/profile`                                                                        | Kecenderungan belanja per kelompok untuk dashboard (v1.19)                                     |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |

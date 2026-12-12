@@ -716,3 +716,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: `AdminSkeleton` (kerangka sesuai tinggi isi, label sr-only), `AnimatedNumber` (hitung naik sekali 400 ms, dilewati reduced-motion), kelas `.bar-grow` (scaleX, 40 ms per batang), tombol admin `active:scale-[0.98]`.
 - Alasan: memberi tahu bahwa data baru tiba tanpa loop; hanya transform/opacity, token gerak admin.
 - Dampak/Alternatif yang ditolak: `LoadingState` dibiarkan karena dipakai halaman responden; toast bertema ditunda karena Toaster berada di luar `#admin-root`.
+
+## 2026-12-12 — Panel "Hasil belanja" dihapus dari dashboard admin
+- Konteks: pemilik menilai ringkasan 5 angka dan 7 kartu batang hasil belanja tidak terlalu penting setelah dilihat kembali.
+- Keputusan: `ShoppingPanel.vue` dihapus dan tidak dipasang di `DashboardPage.vue`; `getShoppingStats` di sisi frontend dihapus karena tidak terpakai. Backend (`GET /api/admin/stats/shopping`, service, tes) dan ekspor Excel tidak diubah. PRD naik ke v1.22.
+- Alasan: permintaan hanya menyangkut tampilan; data tetap bisa dipulihkan atau dipakai analisis tanpa migrasi.
+- Dampak/Alternatif yang ditolak: menghapus endpoint backend (perubahan lebih besar, sulit dibatalkan); menyimpan ringkasan 5 angka (mock B) dan hanya menghapus 3 kartu rata-rata bayar (mock C), tidak dipilih. `BarList.vue` dipertahankan karena dipakai `FunnelPanel` dan `RespondentProfile`.
