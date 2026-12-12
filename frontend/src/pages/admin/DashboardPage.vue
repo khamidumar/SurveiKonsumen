@@ -54,7 +54,7 @@ const facts = computed(() => [
     @retry="refetch()"
   />
   <div v-else class="space-y-6">
-    <div class="flex flex-wrap items-center gap-3">
+    <div class="rise flex flex-wrap items-center gap-3">
       <h1>Dashboard</h1>
       <span
         :class="
@@ -68,7 +68,11 @@ const facts = computed(() => [
       </span>
     </div>
 
-    <section class="rounded-xl border bg-card p-5 md:p-6" aria-labelledby="progress-title">
+    <section
+      class="rise rounded-xl border bg-card p-5 md:p-6"
+      style="--i: 1"
+      aria-labelledby="progress-title"
+    >
       <h2 id="progress-title" class="text-sm font-medium text-muted-foreground">
         Responden selesai
       </h2>
@@ -106,17 +110,17 @@ const facts = computed(() => [
       </div>
     </section>
 
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="rise grid gap-6 lg:grid-cols-2" style="--i: 2">
       <DailyChart v-model:days="days" :daily="stats.daily" :loading="isPlaceholderData" />
       <FunnelPanel :funnel="stats.funnel" />
     </div>
 
-    <QualityPanel :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
+    <QualityPanel class="rise" style="--i: 3" :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
 
-    <ProfilePanel />
+    <ProfilePanel class="rise" style="--i: 4" />
 
-    <ShoppingPanel />
+    <ShoppingPanel class="rise" style="--i: 5" />
 
-    <ExportPanel />
+    <ExportPanel class="rise" style="--i: 6" />
   </div>
 </template>

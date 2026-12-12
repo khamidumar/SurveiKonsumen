@@ -182,8 +182,8 @@ const tip = computed(() => {
     <div
       v-else
       ref="box"
-      class="relative mt-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      :class="loading && 'opacity-60'"
+      class="stale-fade relative mt-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      :aria-busy="loading"
       data-testid="daily-chart"
       tabindex="0"
       role="group"

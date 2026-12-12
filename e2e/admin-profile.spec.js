@@ -79,6 +79,16 @@ test.describe('Admin: profil kecenderungan belanja', () => {
       await expect(dist.getByText('Pemburu harga')).toBeVisible();
       await expect(dist.getByText('100%')).toBeVisible();
 
+      // Sorotan terhubung: menunjuk satu irisan donut mengganti angka tengah dengan tipe itu.
+      const center = panel.locator('.donut-center');
+      await expect(center).toContainText('responden');
+      const seg = panel.locator('.donut-seg').first();
+      await seg.dispatchEvent('mouseenter');
+      await expect(center).toContainText('Pemburu harga');
+      await expect(center).toContainText('100%');
+      await seg.dispatchEvent('mouseleave');
+      await expect(center).not.toContainText('Pemburu harga');
+
       const groups = panel.getByTestId('profile-groups');
       await expect(groups.getByRole('row', { name: /Perempuan/ })).toBeVisible();
       await panel.getByTestId('profile-groupby').selectOption('usia');

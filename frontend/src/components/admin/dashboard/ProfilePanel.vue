@@ -152,7 +152,7 @@ const reliabilityStatus = (r) => {
           : 'Belum ada responden yang selesai. Profil muncul setelah responden pertama menyelesaikan survei.'
       }}
     </p>
-    <div v-else class="space-y-4" :aria-busy="isPlaceholderData">
+    <div v-else class="stale-fade space-y-4" :aria-busy="isPlaceholderData">
       <p class="text-sm text-muted-foreground" aria-live="polite" data-testid="profile-total">
         {{ fmt(data.total) }} responden dihitung<template v-if="data.excludedFlagged > 0"
           >, {{ fmt(data.excludedFlagged) }} respons bermasalah dikecualikan</template
@@ -205,7 +205,7 @@ const reliabilityStatus = (r) => {
                 <td
                   v-for="k in TYPE_KEYS"
                   :key="k"
-                  class="p-2 text-right tabular-nums"
+                  class="cell-morph p-2 text-right tabular-nums"
                   :style="cellStyle(percentOf(g, k))"
                 >
                   {{ percentOf(g, k) }}%
@@ -238,7 +238,7 @@ const reliabilityStatus = (r) => {
                 <td
                   v-for="c in TENDENCY_CODES"
                   :key="c"
-                  class="p-2 text-right tabular-nums"
+                  class="cell-morph p-2 text-right tabular-nums"
                   :style="g.means[c] === null ? null : cellStyle(g.means[c])"
                 >
                   {{ fmtScore(g.means[c]) }}

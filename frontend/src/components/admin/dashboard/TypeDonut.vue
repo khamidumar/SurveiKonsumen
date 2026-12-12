@@ -37,6 +37,8 @@ const segments = computed(() => {
   });
 });
 
+const activeItem = computed(() => props.items.find((i) => i.key === active.value) ?? null);
+
 const summary = computed(() =>
   props.items.map((i) => `${i.label} ${i.percent} persen`).join(', '),
 );
@@ -62,11 +64,20 @@ const summary = computed(() =>
           :stroke="seg.color"
           :stroke-dasharray="seg.dash"
           :stroke-dashoffset="seg.offset"
+          @mouseenter="active = seg.key"
+          @mouseleave="active = null"
         />
       </svg>
-      <div class="absolute inset-0 grid place-content-center text-center">
-        <span class="text-3xl font-bold leading-tight tabular-nums">{{ fmt(total) }}</span>
-        <span class="text-xs text-muted-foreground">responden</span>
+      <div class="donut-center pointer-events-none absolute inset-0 grid place-content-center px-9 text-center">
+        <template v-if="activeItem">
+          <span class="text-3xl font-bold leading-tight tabular-nums">{{ activeItem.percent }}%</span>
+          <span class="text-xs leading-snug">{{ activeItem.label }}</span>
+          <span class="text-xs text-muted-foreground">{{ fmt(activeItem.count) }} responden</span>
+        </template>
+        <template v-else>
+          <span class="text-3xl font-bold leading-tight tabular-nums">{{ fmt(total) }}</span>
+          <span class="text-xs text-muted-foreground">responden</span>
+        </template>
       </div>
     </div>
 
@@ -100,6 +111,13 @@ const summary = computed(() =>
   transition:
     opacity var(--motion-base, 200ms) var(--motion-ease, ease-out),
     background-color var(--motion-base, 200ms) var(--motion-ease, ease-out);
+}
+/* Filter berubah: irisan bergeser ke ukuran baru, bukan loncat. */
+.donut-seg {
+  transition:
+    opacity var(--motion-base, 200ms) var(--motion-ease, ease-out),
+    stroke-dasharray var(--motion-slow, 300ms) var(--motion-ease, ease-out),
+    stroke-dashoffset var(--motion-slow, 300ms) var(--motion-ease, ease-out);
 }
 .donut-seg.is-dim {
   opacity: 0.25;

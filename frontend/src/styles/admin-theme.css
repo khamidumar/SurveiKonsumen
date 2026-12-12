@@ -250,6 +250,44 @@
   }
 }
 
+/*
+ * Panel dashboard masuk bergilir 40 ms (urutan baca atas ke bawah) supaya mata mengikuti alur,
+ * bukan semua muncul sekaligus. Opacity + naik 4 px saja, sekali saat halaman dibuka.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.rise {
+  animation: rise var(--motion-base, 200ms) var(--motion-ease, ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+/*
+ * Data sedang diganti (filter berubah, data lama masih tampil): panel meredup pelan. Angka dan
+ * batang di dalamnya bergerak ke nilai baru lewat transisi masing-masing, bukan muncul ulang.
+ */
+.stale-fade {
+  transition: opacity var(--motion-base, 200ms) var(--motion-ease, ease-out);
+}
+.stale-fade[aria-busy='true'] {
+  opacity: 0.6;
+}
+.cell-morph {
+  transition: background-color var(--motion-slow, 300ms) var(--motion-ease, ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+  .stale-fade,
+  .cell-morph {
+    transition: none;
+  }
+}
+
 /* Penanda menu aktif meluncur: hanya transform/height/opacity (compositor). */
 .nav-slide {
   transition:
