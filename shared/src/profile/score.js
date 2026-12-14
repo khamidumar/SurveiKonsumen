@@ -106,13 +106,30 @@ function choicePattern(byCode) {
 }
 
 /** Urut: skor turun, lalu pola pilihan terbanyak, lalu urutan kode tetap. */
-function pickType(tendencies, counts) {
-  const ranked = TENDENCY_CODES.filter((c) => tendencies[c].score !== null).sort(
+function rankTendencies(tendencies, counts) {
+  return TENDENCY_CODES.filter((c) => tendencies[c].score !== null).sort(
     (a, b) =>
       tendencies[b].score - tendencies[a].score ||
       counts[b] - counts[a] ||
       TENDENCY_CODES.indexOf(a) - TENDENCY_CODES.indexOf(b),
   );
+}
+
+/**
+ * Kecenderungan tertinggi dan terendah sebuah profil (`{ code, score }`), untuk daftar
+ * responden. `lowest` null bila hanya satu kecenderungan yang punya skor.
+ */
+export function tendencyExtremes({ tendencies, choicePattern: pattern }) {
+  const ranked = rankTendencies(tendencies, pattern.counts);
+  const entry = (code) => (code ? { code, score: tendencies[code].score } : null);
+  return {
+    highest: entry(ranked[0]),
+    lowest: ranked.length > 1 ? entry(ranked.at(-1)) : null,
+  };
+}
+
+function pickType(tendencies, counts) {
+  const ranked = rankTendencies(tendencies, counts);
   if (ranked.length === 0) return { kind: 'INSUFFICIENT', codes: [], label: 'Belum cukup data' };
   const [first, second] = ranked;
   if (second && tendencies[first].score - tendencies[second].score < MIXED_MARGIN - EPSILON) {

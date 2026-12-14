@@ -1,15 +1,18 @@
 <script setup>
-import { formatWibDateTime } from '@survei/shared/time.js';
+import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
+import { TENDENCY_LABEL } from '@survei/shared/profile/config.js';
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
-import { durationLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
+import { STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
 
 const props = defineProps({
   items: { type: Array, required: true },
   sort: { type: String, required: true },
   order: { type: String, required: true },
+  /** Nomor urut baris pertama (berlanjut antar halaman). */
+  startNumber: { type: Number, required: true },
 });
 const emit = defineEmits(['sort']);
 /** id responden yang dicentang (dikelola halaman induk). */
@@ -27,14 +30,17 @@ function toggleOne(id, checked) {
 }
 const CHECKBOX = 'size-5 cursor-pointer';
 
-const SORTABLE = [
-  ['nama', 'Nama'],
-  ['usia', 'Usia'],
-  ['status', 'Status'],
-  ['startedAt', 'Mulai'],
-  ['finishedAt', 'Selesai'],
-];
-const sortable = Object.fromEntries(SORTABLE);
+const router = useRouter();
+const detailPath = (row) => `/admin/responden/${row.id}`;
+// Seluruh baris bisa diklik; link nama tetap jalur untuk keyboard dan Ctrl+klik.
+function openDetail(row, event) {
+  if (event.target.closest('a, input, label')) return;
+  if (window.getSelection()?.toString()) return;
+  router.push(detailPath(row));
+}
+
+const TENDENCY_COLUMNS = ['tertinggi', 'terendah'];
+const sortable = { nama: 'Nama', usia: 'Usia', status: 'Status' };
 const ariaSort = (field) =>
   props.sort === field ? (props.order === 'asc' ? 'ascending' : 'descending') : 'none';
 const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑' : ' ↓') : '');
@@ -42,7 +48,7 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
 
 <template>
   <ScrollRegion label="Tabel responden">
-    <table class="w-full min-w-[960px] text-sm">
+    <table class="w-full min-w-[1000px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
           <th class="w-12 p-3">
@@ -55,29 +61,31 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
               @change="toggleAll"
             />
           </th>
+          <th class="p-3 font-medium">No</th>
           <th class="p-3 font-medium">ID</th>
-          <template v-for="col in ['nama', 'usia']" :key="col">
-            <th class="p-3 font-medium" :aria-sort="ariaSort(col)">
-              <button type="button" class="min-h-11 hover:underline" @click="emit('sort', col)">
-                {{ sortable[col] }}{{ arrow(col) }}
-              </button>
-            </th>
-          </template>
-          <template v-for="col in ['status', 'startedAt', 'finishedAt']" :key="col">
-            <th class="p-3 font-medium" :aria-sort="ariaSort(col)">
-              <button type="button" class="min-h-11 hover:underline" @click="emit('sort', col)">
-                {{ sortable[col] }}{{ arrow(col) }}
-              </button>
-            </th>
-          </template>
-          <th class="p-3 font-medium">Durasi</th>
-          <th class="p-3 font-medium">Flag</th>
-          <th class="p-3 font-medium">Aksi</th>
+          <th
+            v-for="col in ['nama', 'usia', 'status']"
+            :key="col"
+            class="p-3 font-medium"
+            :aria-sort="ariaSort(col)"
+          >
+            <button type="button" class="min-h-11 hover:underline" @click="emit('sort', col)">
+              {{ sortable[col] }}{{ arrow(col) }}
+            </button>
+          </th>
+          <th class="p-3 font-medium">Kecenderungan tertinggi</th>
+          <th class="p-3 font-medium">Kecenderungan terendah</th>
+          <th class="p-3 font-medium">Kriteria dominan dibeli</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in items" :key="row.id" class="border-t align-top">
-          <td class="p-3">
+        <tr
+          v-for="(row, index) in items"
+          :key="row.id"
+          class="group cursor-pointer border-t align-top"
+          @click="openDetail(row, $event)"
+        >
+          <td class="cursor-auto p-3" @click.stop>
             <input
               type="checkbox"
               :class="CHECKBOX"
@@ -86,50 +94,32 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
               @change="toggleOne(row.id, $event.target.checked)"
             />
           </td>
+          <td class="p-3 tabular-nums">{{ startNumber + index }}</td>
           <td class="p-3 font-mono text-xs">{{ row.idResponden }}</td>
-          <td class="p-3 font-medium">{{ row.nama }}</td>
-          <td class="p-3">{{ row.usia }}</td>
+          <td class="p-3 font-medium">
+            <RouterLink
+              :to="detailPath(row)"
+              class="-my-3 inline-flex min-h-11 items-center group-hover:underline"
+            >
+              {{ row.nama }}
+            </RouterLink>
+          </td>
+          <td class="p-3 tabular-nums">{{ row.usia }}</td>
           <td class="p-3">
             <span class="rounded px-2 py-0.5 text-xs" :class="STATUS_CLASS[row.status]">
               {{ STATUS_LABEL[row.status] }}
             </span>
           </td>
-          <td class="whitespace-nowrap p-3 text-xs">{{ formatWibDateTime(row.startedAt) }}</td>
-          <td class="whitespace-nowrap p-3 text-xs">
-            {{ row.finishedAt ? formatWibDateTime(row.finishedAt) : '-' }}
-          </td>
-          <td class="whitespace-nowrap p-3">{{ durationLabel(row.durasiMenit) }}</td>
-          <td class="p-3">
-            <div class="flex flex-wrap gap-1">
-              <span
-                v-if="row.dupFlag"
-                class="rounded bg-destructive/15 px-2 py-0.5 text-xs text-destructive"
-              >
-                Duplikat
+          <td v-for="col in TENDENCY_COLUMNS" :key="col" class="p-3">
+            <template v-if="row[col]">
+              {{ TENDENCY_LABEL[row[col].code] }}
+              <span class="block text-xs tabular-nums text-muted-foreground">
+                skor {{ row[col].score.toLocaleString('id-ID') }}
               </span>
-              <span
-                v-if="row.attentionPassed === false"
-                class="rounded bg-destructive/15 px-2 py-0.5 text-xs text-destructive"
-              >
-                Gagal atensi
-              </span>
-              <span
-                v-if="!row.dupFlag && row.attentionPassed !== false"
-                class="text-xs text-muted-foreground"
-              >
-                -
-              </span>
-            </div>
+            </template>
+            <template v-else>-</template>
           </td>
-          <td class="p-3">
-            <RouterLink
-              :to="`/admin/responden/${row.id}`"
-              class="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium hover:bg-muted"
-              :aria-label="`Detail ${row.idResponden}`"
-            >
-              Detail
-            </RouterLink>
-          </td>
+          <td class="p-3">{{ PRODUCT_CRITERIA_LABEL[row.kriteriaDominan] ?? '-' }}</td>
         </tr>
       </tbody>
     </table>

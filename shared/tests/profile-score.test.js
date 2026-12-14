@@ -8,7 +8,7 @@ import {
   TENDENCY_VARIABLES,
   VARIABLES,
 } from '../src/profile/config.js';
-import { ageBand, levelOf, scoreRespondent } from '../src/profile/score.js';
+import { ageBand, levelOf, scoreRespondent, tendencyExtremes } from '../src/profile/score.js';
 
 const variable = (code) => VARIABLES.find((v) => v.code === code);
 
@@ -299,5 +299,30 @@ describe('deterministik', () => {
     const a = scoreRespondent(answers);
     const b = scoreRespondent([...answers].reverse());
     expect(b).toEqual(a);
+  });
+});
+
+describe('kecenderungan tertinggi dan terendah', () => {
+  const extremes = (answers) => tendencyExtremes(scoreRespondent(answers));
+
+  it('skor tertinggi dan terendah dari enam kecenderungan', () => {
+    const res = extremes(baseline({ V14: 6, V15: 6, V06: 1 }));
+    expect(res.highest).toEqual({ code: 'H', score: 100 });
+    expect(res.lowest).toEqual({ code: 'S', score: 0 });
+  });
+
+  it('seri: urutan sama dengan penentu tipe utama (pola pilihan, lalu kode)', () => {
+    expect(extremes(baseline())).toMatchObject({ highest: { code: 'H' }, lowest: { code: 'P' } });
+    // V14_1 opsi D = W: pola pilihan mengangkat W saat skor seri.
+    const withChoice = extremes([...baseline(), { code: 'V14_1', value: 4 }]);
+    expect(withChoice.highest.code).toBe('W');
+  });
+
+  it('hanya satu skor → terendah null; tanpa jawaban → keduanya null', () => {
+    expect(extremes(likertAnswers({ V06: 5 }))).toEqual({
+      highest: { code: 'S', score: 80 },
+      lowest: null,
+    });
+    expect(extremes([])).toEqual({ highest: null, lowest: null });
   });
 });

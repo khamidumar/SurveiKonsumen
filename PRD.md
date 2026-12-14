@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.25** (revisi dari v1.24)                             |
+| Versi dokumen | **1.26** (revisi dari v1.25)                             |
 | Tanggal       | 14 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.25 → v1.26
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Daftar responden menjadi rangkuman hasil** (arahan pemilik 14 Des 2026): kolom No, ID, nama, usia, status, kecenderungan tertinggi dan terendah, serta kriteria dominan dibeli (FR-A-40). Kolom waktu mulai/selesai, durasi, flag, dan tombol detail dihapus dari daftar; klik baris membuka detail. |
 
 ## Changelog v1.24 → v1.25
 
@@ -512,7 +518,7 @@ Kolom template impor:
 
 ### 6.6 Responden & Ekspor
 
-- **FR-A-40** Tabel responden: ID, nama, usia, status, waktu mulai/selesai, durasi, flag (`dupFlag`, `attentionPassed = false`), tombol detail (jawaban, katalog tampil, keranjang/transaksi, timeline event).
+- **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail.
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
 - **FR-A-42a** (v1.23) **Ekspor rangkuman** Excel ringkas: tombol di panel Ekspor data dan di panel Kecenderungan belanja (mengikuti filter aktif) untuk dashboard; tombol "Ekspor rangkuman" di detail responden. Isi hanya hal penting (progres, kualitas, tipe pembeli, skor, belanja); rangkuman responden memuat nama, tanggal lahir tidak.
 - **FR-A-42** Tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dengan opsi filter (hanya `COMPLETED` / semua) dan **CSV per sheet** (`?format=csv&sheet=...`) sebagai P1.

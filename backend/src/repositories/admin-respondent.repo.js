@@ -37,7 +37,9 @@ export async function listRespondents(db, filter) {
     db.query(`SELECT count(*)::int AS total FROM respondents WHERE ${where}`, params),
     db.query(
       `SELECT id, seq, nama, usia, status, started_at, survey_done_at, finished_at,
-              dup_flag, attention_passed
+              dup_flag, attention_passed,
+              (SELECT o.kriteria_dominan FROM orders o WHERE o.respondent_id = respondents.id)
+                AS kriteria_dominan
          FROM respondents WHERE ${where}
         ORDER BY ${column} ${direction}, id ASC
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,

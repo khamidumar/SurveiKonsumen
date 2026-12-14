@@ -74,10 +74,12 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
 
-      await page
-        .getByRole('link', { name: /^Detail R-/ })
-        .first()
-        .click();
+      const row = page.getByRole('row').filter({ hasText: 'Bima Adminuji' });
+      await expect(row.getByRole('cell').nth(1)).toHaveText('1');
+      await row.getByRole('checkbox').check();
+      await expect(page).toHaveURL(/\/admin\/responden$/);
+      // Klik sel biasa (bukan link nama): seluruh baris membuka detail.
+      await row.getByRole('cell', { name: 'Belanja' }).click();
       await expect(page).toHaveURL(/\/admin\/responden\/[0-9a-f-]{36}$/);
       await expect(page.getByRole('heading', { name: 'Bima Adminuji' })).toBeVisible();
       for (const title of ['Profil', 'Waktu', 'Durasi', 'Transaksi']) {
@@ -101,10 +103,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     await page.goto('/admin/responden');
     await page.getByLabel('Cari nama').fill('Bima Adminuji');
     await page.getByRole('button', { name: 'Terapkan filter' }).click();
-    await page
-      .getByRole('link', { name: /^Detail R-/ })
-      .first()
-      .click();
+    await page.getByRole('link', { name: 'Bima Adminuji' }).click();
     const link = page.getByTestId('respondent-export');
     await expect(link).toBeVisible();
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);

@@ -29,6 +29,12 @@ const page = computed(() => applied.value.page);
 const total = computed(() => data.value?.pagination.total ?? 0);
 const totalPages = computed(() => data.value?.pagination.totalPages ?? 1);
 
+// Dari respons, bukan `applied`, agar nomor cocok dengan baris yang sedang tampil.
+const startNumber = computed(() => {
+  const p = data.value?.pagination;
+  return p ? (p.page - 1) * p.pageSize + 1 : 1;
+});
+
 const selected = ref([]);
 const deleteOpen = ref(false);
 // Pilihan hanya berlaku untuk halaman, filter, dan sortir yang sedang tampil.
@@ -95,6 +101,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
         :items="items"
         :sort="applied.sort"
         :order="applied.order"
+        :start-number="startNumber"
         @sort="toggleSort"
       />
       <div class="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm">

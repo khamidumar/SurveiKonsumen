@@ -794,3 +794,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Keputusan:** pemilik memilih `backend/.env` dan `frontend/.env`. Frontend tidak lagi membaca file env backend; alamat proxy dev berasal dari `VITE_BACKEND_URL` (bawaan port 3000).
 - **Alasan:** batas tiap aplikasi jelas, dan rahasia backend tidak lagi berada di sumber env yang dipakai untuk bundle browser.
 - **Dampak/Alternatif yang ditolak:** bila `PORT` backend diubah, `VITE_BACKEND_URL` harus ikut diubah. Server yang sudah terpasang harus memindahkan `.env` ke `backend/`. Tetap satu file di akar (lebih sederhana) tidak dipilih.
+
+## 2026-12-14 — Daftar responden menjadi rangkuman hasil
+
+- **Konteks:** pemilik ingin membuka detail dengan klik baris dan melihat ringkasan hasil langsung di daftar.
+- **Keputusan:** pemilik menyetujui mock. Skor dihitung saat daftar dibaca (`scoreRespondent` + `tendencyExtremes`, maksimal 100 baris per halaman); seri diurutkan sama seperti penentu tipe utama. Tanda duplikat dan gagal atensi disembunyikan dari daftar (pilihan pemilik).
+- **Alasan:** satu rumus dengan halaman detail, tanpa migrasi.
+- **Dampak/Alternatif yang ditolak:** responden bertanda hanya terlihat setelah detail dibuka; sortir menurut waktu tidak lagi ada di header (urutan bawaan tetap terbaru di atas). Menyimpan skor di database ditolak karena bisa basi saat konfigurasi profil berubah.

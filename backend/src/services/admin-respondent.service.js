@@ -1,5 +1,6 @@
 import { CHOICE_LETTERS } from '@survei/shared/constants.js';
 import { formatRespondentId } from '@survei/shared/format.js';
+import { scoreRespondent, tendencyExtremes } from '@survei/shared/profile/score.js';
 import { endOfWibDay, minutesBetween, startOfWibDay } from '@survei/shared/time.js';
 
 import { getPool } from '../db/pool.js';
@@ -7,9 +8,12 @@ import { withTransaction } from '../db/transaction.js';
 import { apiError } from '../lib/api-error.js';
 import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.js';
 import * as repo from '../repositories/admin-respondent.repo.js';
+import { answersByRespondent } from '../repositories/profile.repo.js';
 import { verifyAdminPassword } from './admin-auth.service.js';
 import { createAuditLog } from './audit.service.js';
 import { buildRespondentProfile } from './profile.service.js';
+
+const toSummary = ({ highest, lowest }) => ({ tertinggi: highest, terendah: lowest });
 
 /** Daftar responden asli (tanpa pratinjau) dengan filter, sortir, dan pagination server. */
 export async function listRespondents(filter) {
@@ -18,6 +22,11 @@ export async function listRespondents(filter) {
     startedFrom: filter.dateFrom ? startOfWibDay(filter.dateFrom) : undefined,
     startedTo: filter.dateTo ? endOfWibDay(filter.dateTo) : undefined,
   });
+  const answers = await answersByRespondent(
+    getPool(),
+    items.map((r) => r.id),
+  );
+  const extremes = (id) => tendencyExtremes(scoreRespondent(answers.get(id) ?? []));
   return {
     items: items.map((r) => ({
       id: r.id,
@@ -31,6 +40,8 @@ export async function listRespondents(filter) {
       durasiMenit: minutesBetween(r.startedAt, r.finishedAt),
       dupFlag: r.dupFlag,
       attentionPassed: r.attentionPassed,
+      ...toSummary(extremes(r.id)),
+      kriteriaDominan: r.kriteriaDominan,
     })),
     pagination: {
       page: filter.page,

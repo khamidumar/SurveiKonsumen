@@ -160,6 +160,26 @@ describe('GET /api/admin/stats/profile', () => {
   });
 });
 
+describe('GET /api/admin/respondents memuat ringkasan hasil', () => {
+  it('kecenderungan tertinggi/terendah dan kriteria dominan; null bila belum ada data', async () => {
+    const done = await completedWithType('H', { kriteria: 'HARGA_MURAH' });
+    const empty = await insertRespondent({ status: 'SURVEYING' });
+    const res = await api().get('/api/admin/respondents').set('Cookie', admin.cookie);
+    expect(res.status).toBe(200);
+    const byId = Object.fromEntries(res.body.items.map((r) => [r.id, r]));
+    expect(byId[done.id]).toMatchObject({
+      tertinggi: { code: 'H', score: 100 },
+      terendah: { code: 'P', score: 40 },
+      kriteriaDominan: 'HARGA_MURAH',
+    });
+    expect(byId[empty.id]).toMatchObject({
+      tertinggi: null,
+      terendah: null,
+      kriteriaDominan: null,
+    });
+  });
+});
+
 describe('GET /api/admin/respondents/:id memuat profil', () => {
   it('profil dari jawaban + kriteria dominan belanja', async () => {
     const r = await completedWithType('H', { kriteria: 'HARGA_MURAH' });
