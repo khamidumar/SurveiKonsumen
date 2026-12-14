@@ -58,10 +58,14 @@ async function respondentAt(browser, status) {
   const { products } = await (await ctx.request.get('/api/shop/catalog')).json();
   if (status === 'COMPLETED') {
     const headers = { origin: E2E_BASE_URL };
-    await ctx.request.put(`/api/shop/cart/items/${products.at(-1).id}`, {
+    // Urutan katalog acak per responden dan ada produk di atas saldo awal: ambil yang termurah.
+    const price = (p) => p.hargaEfektif + p.ongkir;
+    const cheapest = products.reduce((a, b) => (price(b) < price(a) ? b : a));
+    const put = await ctx.request.put(`/api/shop/cart/items/${cheapest.id}`, {
       headers,
       data: { qty: 1 },
     });
+    expect(put.ok(), `tambah ke keranjang gagal: ${put.status()}`).toBeTruthy();
     const res = await ctx.request.post('/api/shop/checkout', { headers });
     expect(res.ok(), `checkout gagal: ${res.status()}`).toBeTruthy();
   }
