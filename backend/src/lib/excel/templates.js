@@ -3,6 +3,20 @@ import { PRODUCT_IMPORT_HEADERS } from '@survei/shared/validators/product-import
 import { QUESTION_IMPORT_HEADERS } from '@survei/shared/validators/question-import.js';
 import ExcelJS from 'exceljs';
 
+/** Sheet `Petunjuk`: kolom, wajib, keterangan. Dipakai bersama oleh semua template impor. */
+export function addGuideSheet(wb, guideRows, guideWidth) {
+  const guide = wb.addWorksheet('Petunjuk');
+  guide.columns = [
+    { header: 'kolom', key: 'kolom', width: 22 },
+    { header: 'wajib', key: 'wajib', width: 10 },
+    { header: 'keterangan', key: 'keterangan', width: guideWidth },
+  ];
+  guide.getRow(1).font = { bold: true };
+  guide.getColumn('keterangan').alignment = { wrapText: true, vertical: 'top' };
+  for (const [kolom, wajib, keterangan] of guideRows) guide.addRow({ kolom, wajib, keterangan });
+  return guide;
+}
+
 function buildTemplate({ sheetName, headers, example, guideWidth, guideRows }) {
   const examples = Array.isArray(example) ? example : [example];
   const wb = new ExcelJS.Workbook();
@@ -12,14 +26,7 @@ function buildTemplate({ sheetName, headers, example, guideWidth, guideRows }) {
   ws.getRow(1).font = { bold: true };
   ws.views = [{ state: 'frozen', ySplit: 1 }];
 
-  const guide = wb.addWorksheet('Petunjuk');
-  guide.columns = [
-    { header: 'kolom', key: 'kolom', width: 22 },
-    { header: 'wajib', key: 'wajib', width: 10 },
-    { header: 'keterangan', key: 'keterangan', width: guideWidth },
-  ];
-  guide.getRow(1).font = { bold: true };
-  for (const [kolom, wajib, keterangan] of guideRows) guide.addRow({ kolom, wajib, keterangan });
+  addGuideSheet(wb, guideRows, guideWidth);
   return wb.xlsx.writeBuffer();
 }
 
@@ -73,6 +80,42 @@ export function productTemplateBuffer() {
   });
 }
 
+/** Petunjuk kolom impor soal: dipakai template unduhan dan berkas instrumen 60 soal. */
+export const QUESTION_GUIDE_ROWS = [
+  [
+    'kode_soal',
+    'Tidak',
+    'Opsional. Jika kosong, sistem memberi kode otomatis berikutnya. Jika terisi dan kode sudah ada: update/versi baru.',
+  ],
+  ['jenis', 'Tidak', 'likert/pilihan (default likert).'],
+  [
+    'bagian',
+    'Tidak',
+    'Judul bagian (maks 100 karakter). Soal berurutan dengan bagian sama tampil sebagai satu kelompok halaman.',
+  ],
+  ['teks_soal', 'Ya', 'Teks pernyataan/pertanyaan soal (maks 500 karakter).'],
+  ['label_1..label_6', 'Tidak', 'Label skala 1-6 untuk soal likert (opsional).'],
+  [
+    'opsi_a..opsi_f',
+    'Kondisional',
+    'Wajib untuk jenis pilihan: minimal 2 opsi, diisi berurutan mulai opsi_a (maks 200 karakter).',
+  ],
+  [
+    'opsi_lain',
+    'Tidak',
+    'Huruf opsi "lainnya" (A-F). Responden yang memilihnya wajib mengisi teks (maks 200 karakter).',
+  ],
+  ['reverse_coded', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
+  ['attention_check', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
+  ['nilai_diharapkan', 'Kondisional', 'Wajib integer 1-6 bila attention_check=ya.'],
+  ['aktif', 'Tidak', 'ya/tidak (default ya).'],
+  [
+    'catatan',
+    '-',
+    'Urutan soal mengikuti urutan baris file. Soal baru ditambah di akhir. Soal yang tidak ada di file TIDAK dihapus/dinonaktifkan. Jika teks, jenis, atau opsi soal berjawaban berubah, dibuat versi baru (jawaban lama aman).',
+  ],
+];
+
 export function questionTemplateBuffer() {
   return buildTemplate({
     sheetName: 'Soal',
@@ -110,39 +153,6 @@ export function questionTemplateBuffer() {
       },
     ],
     guideWidth: 90,
-    guideRows: [
-      [
-        'kode_soal',
-        'Tidak',
-        'Opsional. Jika kosong, sistem memberi kode otomatis berikutnya. Jika terisi dan kode sudah ada: update/versi baru.',
-      ],
-      ['jenis', 'Tidak', 'likert/pilihan (default likert).'],
-      [
-        'bagian',
-        'Tidak',
-        'Judul bagian (maks 100 karakter). Soal berurutan dengan bagian sama tampil sebagai satu kelompok halaman.',
-      ],
-      ['teks_soal', 'Ya', 'Teks pernyataan/pertanyaan soal (maks 500 karakter).'],
-      ['label_1..label_6', 'Tidak', 'Label skala 1-6 untuk soal likert (opsional).'],
-      [
-        'opsi_a..opsi_f',
-        'Kondisional',
-        'Wajib untuk jenis pilihan: minimal 2 opsi, diisi berurutan mulai opsi_a (maks 200 karakter).',
-      ],
-      [
-        'opsi_lain',
-        'Tidak',
-        'Huruf opsi "lainnya" (A-F). Responden yang memilihnya wajib mengisi teks (maks 200 karakter).',
-      ],
-      ['reverse_coded', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
-      ['attention_check', 'Tidak', 'ya/tidak (default tidak). Hanya untuk likert.'],
-      ['nilai_diharapkan', 'Kondisional', 'Wajib integer 1-6 bila attention_check=ya.'],
-      ['aktif', 'Tidak', 'ya/tidak (default ya).'],
-      [
-        'catatan',
-        '-',
-        'Urutan soal mengikuti urutan baris file. Soal baru ditambah di akhir. Soal yang tidak ada di file TIDAK dihapus/dinonaktifkan. Jika teks, jenis, atau opsi soal berjawaban berubah, dibuat versi baru (jawaban lama aman).',
-      ],
-    ],
+    guideRows: QUESTION_GUIDE_ROWS,
   });
 }

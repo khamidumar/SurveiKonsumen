@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
 
+import { QUESTION_IMPORT_HEADERS } from '@survei/shared/validators/question-import.js';
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { resetImportTokenStoreForTest } from '../../lib/excel/import-token.js';
+import { QUESTION_GUIDE_ROWS } from '../../lib/excel/templates.js';
 import { nextAutoCode } from '../../services/question-import.service.js';
 import { api, ensureAdmin, ORIGIN, resetLimits } from '../helpers/app.js';
 import { insertRespondent, q } from '../helpers/db.js';
@@ -204,6 +207,29 @@ describe('Impor soal', () => {
     const res = await preview(file);
     expect(res.status).toBe(200);
     expect(res.body.summary).toMatchObject({ totalRows: 60, validCount: 60, errorCount: 0 });
+  });
+
+  it('kuesioner-60.xlsx berstruktur seperti template: sheet Soal + Petunjuk, 60 soal berurutan', async () => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(
+      await readFile(new URL('../../../../docs/instrumen/kuesioner-60.xlsx', import.meta.url)),
+    );
+    expect(wb.worksheets.map((w) => w.name)).toEqual(['Soal', 'Petunjuk']);
+    const [soal, petunjuk] = wb.worksheets;
+    expect(soal.getRow(1).values.slice(1)).toEqual(QUESTION_IMPORT_HEADERS);
+    expect(soal.rowCount).toBe(61);
+    expect(soal.getCell('A2').value).toBe('V01_1');
+    const codes = [];
+    soal.eachRow((row, i) => i > 1 && codes.push(row.getCell(1).value));
+    expect(new Set(codes).size).toBe(60);
+    // Teks instrumen tidak boleh berawalan karakter formula (berkas ini dibaca apa adanya oleh importer).
+    soal.eachRow(
+      (row, i) => i > 1 && expect(String(row.getCell(4).value)).not.toMatch(/^[=+\-@\t\r]/),
+    );
+    // Petunjuk memakai sumber yang sama dengan template unduhan.
+    const guide = [];
+    petunjuk.eachRow((row, i) => i > 1 && guide.push(row.values.slice(1)));
+    expect(guide.slice(0, QUESTION_GUIDE_ROWS.length)).toEqual(QUESTION_GUIDE_ROWS);
   });
 
   it('template soal dapat diunduh', async () => {
