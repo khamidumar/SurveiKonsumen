@@ -31,12 +31,6 @@ export function formatWibDateTime(value) {
   return p ? `${p.y}-${p.mo}-${p.d} ${p.h}:${p.mi}:${p.se}` : '';
 }
 
-/** Cap waktu nama berkas: `YYYYMMDD-HHmm` WIB. */
-export function formatWibFileStamp(value) {
-  const p = wibParts(value);
-  return p ? `${p.y}${p.mo}${p.d}-${p.h}${p.mi}` : '';
-}
-
 /** Selisih menit dengan 2 desimal; null bila salah satu waktu belum ada atau terbalik. */
 export function minutesBetween(start, end) {
   const a = toDate(start);

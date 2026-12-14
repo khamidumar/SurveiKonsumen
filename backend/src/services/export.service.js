@@ -1,8 +1,8 @@
 import { EXPORT_SHEET_NAMES } from '@survei/shared/constants.js';
 import { formatRespondentId } from '@survei/shared/format.js';
-import { formatWibFileStamp } from '@survei/shared/time.js';
 
 import { withReadSnapshot } from '../db/transaction.js';
+import { dataCsvFilename, dataWorkbookFilename } from '../lib/export-filename.js';
 import {
   answerHeaders,
   dataRespondenRow,
@@ -22,10 +22,7 @@ const RESPONDENT_BATCH_SIZE = 200;
 const EVENT_BATCH_SIZE = 1000;
 
 export function exportFilename(format, sheet, now = new Date()) {
-  const stamp = formatWibFileStamp(now);
-  return format === 'csv'
-    ? `survei-konsumen_${stamp}_${sheet}.csv`
-    : `survei-konsumen_${stamp}.xlsx`;
+  return format === 'csv' ? dataCsvFilename(sheet, now) : dataWorkbookFilename(now);
 }
 
 async function writeRespondentSheets(client, sink, scope, columns) {

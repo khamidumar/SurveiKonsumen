@@ -28,7 +28,7 @@ describe('GET /api/admin/respondents/:id/export (rangkuman responden)', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toMatch(
-      /attachment; filename="survei-konsumen_rangkuman-responden_\d{8}-\d{4}\.xlsx"/,
+      /^attachment; filename="Rangkuman R-\d{5} - =SUM\(A1\) \(\d{2}-\d{2}-\d{4}\)\.xlsx"$/,
     );
     const wb = await readWorkbook(res.body);
     expect(wb.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Belanja']);
@@ -101,7 +101,7 @@ describe('GET /api/admin/export/summary (rangkuman dashboard)', () => {
     const res = await get('/api/admin/export/summary?groupBy=gender');
     expect(res.status).toBe(200);
     expect(res.headers['content-disposition']).toMatch(
-      /filename="survei-konsumen_rangkuman-dashboard_\d{8}-\d{4}\.xlsx"/,
+      /filename="Rangkuman Dashboard \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.xlsx"/,
     );
     const wb = await readWorkbook(res.body);
     expect(wb.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Tipe_Pembeli', 'Catatan']);

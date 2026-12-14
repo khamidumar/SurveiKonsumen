@@ -110,7 +110,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
     await assertNoHorizontalScroll(page, VIEWPORTS[0].width);
     const [one] = await Promise.all([page.waitForEvent('download'), link.click()]);
-    expect(one.suggestedFilename()).toMatch(/rangkuman-responden_.*\.xlsx$/);
+    expect(one.suggestedFilename()).toMatch(/^Rangkuman R-\d{5} - Bima Adminuji \(.*\)\.xlsx$/);
     const detail = new ExcelJS.Workbook();
     await detail.xlsx.readFile(await one.path());
     expect(detail.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Belanja']);
@@ -124,7 +124,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       page.waitForEvent('download'),
       page.getByTestId('export-summary').click(),
     ]);
-    expect(all.suggestedFilename()).toMatch(/rangkuman-dashboard_.*\.xlsx$/);
+    expect(all.suggestedFilename()).toMatch(/^Rangkuman Dashboard \(.*\)\.xlsx$/);
     const summary = new ExcelJS.Workbook();
     await summary.xlsx.readFile(await all.path());
     expect(summary.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Tipe_Pembeli', 'Catatan']);
@@ -133,7 +133,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       page.waitForEvent('download'),
       page.getByTestId('profile-export').click(),
     ]);
-    expect(filtered.suggestedFilename()).toMatch(/rangkuman-dashboard_.*\.xlsx$/);
+    expect(filtered.suggestedFilename()).toMatch(/^Rangkuman Dashboard \(.*\)\.xlsx$/);
   });
 
   test('filter tanpa hasil dan detail tidak ditemukan', async ({ browser, page }) => {
@@ -154,7 +154,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       page.waitForEvent('download'),
       page.getByRole('link', { name: 'Ekspor Excel' }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+    expect(download.suggestedFilename()).toMatch(/^Data Survei Lengkap \(.*\)\.xlsx$/);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(await download.path());
     expect(workbook.worksheets.map((s) => s.name)).toEqual(SHEETS);
@@ -169,7 +169,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       page.waitForEvent('download'),
       page.getByRole('link', { name: 'Ekspor CSV' }).click(),
     ]);
-    expect(csv.suggestedFilename()).toMatch(/Kamus_Soal.*\.csv$/);
+    expect(csv.suggestedFilename()).toMatch(/^Data Survei - Kamus_Soal \(.*\)\.csv$/);
   });
 
   test('zona bahaya: password salah ditolak, HAPUS + password menghapus', async ({

@@ -3,23 +3,29 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.23** (revisi dari v1.22)                             |
-| Tanggal       | 12 Desember 2026                                         |
+| Versi dokumen | **1.24** (revisi dari v1.23)                             |
+| Tanggal       | 14 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
 
+## Changelog v1.23 → v1.24
+
+| #   | Perubahan                                                                                                                          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Nama file ekspor** (arahan pemilik 14 Des 2026) dibuat mudah dibaca (§11). Rangkuman per responden memuat ID dan nama responden. |
+
 ## Changelog v1.22 → v1.23
 
-| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                 |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **Ekspor rangkuman** (arahan pemilik 12 Des 2026), terpisah dari ekspor 8 sheet: `GET /api/admin/export/summary` (dashboard: Ringkasan progres dan kualitas, Tipe_Pembeli, Catatan; filter sama dengan panel Kecenderungan belanja) dan `GET /api/admin/respondents/:id/export` (Ringkasan profil, tipe, skor; Belanja). Rangkuman responden memuat nama (bukan tanggal lahir); sel teks aman formula; audit `ADMIN_EXPORT`; batas 5/menit. |
-| 2   | Data demo dev menjadi 13 responden `[DEMO]` (ditambah satu responden selesai).                                                                                                                                                                                                                                                                                                           |
+| 2   | Data demo dev menjadi 13 responden `[DEMO]` (ditambah satu responden selesai).                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Changelog v1.21 → v1.22
 
-| #   | Perubahan                                                                                                                                                                                                                                                                                  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| #   | Perubahan                                                                                                                                                                                                                                                                                          |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **Panel "Hasil belanja" dihapus dari dashboard admin** (arahan pemilik 12 Des 2026: dinilai tidak terlalu penting). Hanya tampilan: `GET /api/admin/stats/shopping`, tes backend, dan ekspor Excel tidak berubah. Responden tetap dapat dianalisis lewat ekspor dan panel "Kecenderungan belanja". |
 
 ## Changelog v1.20 → v1.21
@@ -607,7 +613,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`                          | Akses admin (v1.17): daftar, tambah, aktif/nonaktif, password sementara                        |
 | `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
-| `GET stats/shopping`                                                                       | Ringkasan hasil belanja (v1.15); tidak lagi dipakai dashboard sejak v1.22                                                |
+| `GET stats/shopping`                                                                       | Ringkasan hasil belanja (v1.15); tidak lagi dipakai dashboard sejak v1.22                      |
 | `POST respondents/delete`                                                                  | Hapus responden terpilih + turunannya (HAPUS + password, audit; v1.20)                         |
 | `GET stats/profile`                                                                        | Kecenderungan belanja per kelompok untuk dashboard (v1.19)                                     |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |
@@ -645,7 +651,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 ## 11. Spesifikasi Ekspor Excel
 
-File: `survei-konsumen_YYYYMMDD-HHmm.xlsx`. Waktu dalam WIB, format `YYYY-MM-DD HH:mm:ss`. Header baris 1 dibekukan (freeze pane) dan di-autofilter. Lebar kolom otomatis wajar.
+File: `Data Survei Lengkap (DD-MM-YYYY HH.mm).xlsx` (CSV: `Data Survei - <sheet> (DD-MM-YYYY HH.mm).csv`). Rangkuman: `Rangkuman Dashboard (DD-MM-YYYY HH.mm).xlsx` dan `Rangkuman <ID_Responden> - <nama> (DD-MM-YYYY).xlsx`. Waktu dalam WIB, format `YYYY-MM-DD HH:mm:ss`. Header baris 1 dibekukan (freeze pane) dan di-autofilter. Lebar kolom otomatis wajar.
 
 **Proteksi formula injection:** setiap sel string yang diawali `=`, `+`, `-`, `@`, tab, atau CR **wajib** diberi awalan `'` (atau ditulis sebagai string eksplisit) pada ekspor Excel maupun CSV.
 

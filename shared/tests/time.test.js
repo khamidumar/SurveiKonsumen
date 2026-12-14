@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  endOfWibDay,
-  formatWibDateTime,
-  formatWibFileStamp,
-  minutesBetween,
-  startOfWibDay,
-} from '../src/time.js';
+import { endOfWibDay, formatWibDateTime, minutesBetween, startOfWibDay } from '../src/time.js';
 
 describe('waktu WIB', () => {
   it('format tanggal-waktu dan cap berkas melewati batas hari UTC', () => {
     const utc = new Date('2026-12-07T18:30:05.000Z'); // 01:30:05 WIB tanggal 8
     expect(formatWibDateTime(utc)).toBe('2026-12-08 01:30:05');
     expect(formatWibDateTime('2026-12-07T18:30:05.000Z')).toBe('2026-12-08 01:30:05');
-    expect(formatWibFileStamp(utc)).toBe('20261208-0130');
     expect(formatWibDateTime(null)).toBe('');
     expect(formatWibDateTime('bukan tanggal')).toBe('');
   });

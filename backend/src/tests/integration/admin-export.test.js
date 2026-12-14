@@ -68,7 +68,7 @@ describe('GET /api/admin/export (xlsx)', () => {
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toMatch(
-      /attachment; filename="survei-konsumen_\d{8}-\d{4}\.xlsx"/,
+      /attachment; filename="Data Survei Lengkap \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.xlsx"/,
     );
     const wb = await readWorkbook(res.body);
     expect(wb.worksheets.map((w) => w.name)).toEqual(EXPORT_SHEET_NAMES);
@@ -217,7 +217,9 @@ describe('GET /api/admin/export (csv)', () => {
     const res = await exportReq('scope=completed&format=csv&sheet=Data_Responden');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
-    expect(res.headers['content-disposition']).toMatch(/_Data_Responden\.csv"$/);
+    expect(res.headers['content-disposition']).toMatch(
+      /filename="Data Survei - Data_Responden \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.csv"$/,
+    );
     const text = res.body.toString('utf8');
     expect(text.charCodeAt(0)).toBe(0xfeff);
     const lines = text.slice(1).split('\r\n');

@@ -4,7 +4,6 @@ import * as respondents from '../../services/admin-respondent.service.js';
 import {
   dashboardSummaryWorkbook,
   respondentSummaryWorkbook,
-  summaryFilename,
 } from '../../services/export-summary.service.js';
 import { auditExport, exportFilename, writeExport } from '../../services/export.service.js';
 
@@ -36,9 +35,9 @@ export async function exportData(req, res) {
   const { scope, format, sheet } = req.valid.query;
   await auditExport(req.admin, { scope, format, sheet });
   const csv = format === 'csv';
-  res.set({
+  // attachment() menebak Content-Type dari ekstensi, jadi tipe diset sesudahnya.
+  res.attachment(exportFilename(format, sheet)).set({
     'Content-Type': csv ? 'text/csv; charset=utf-8' : XLSX_TYPE,
-    'Content-Disposition': `attachment; filename="${exportFilename(format, sheet)}"`,
     'Cache-Control': 'no-store',
   });
   const sink = csv ? createCsvSink(res, sheet) : createXlsxSink(res);
@@ -55,21 +54,17 @@ export async function exportData(req, res) {
 
 /** Buku kerja kecil: dibentuk penuh dulu (error jadi respons JSON biasa), baru ditulis ke respons. */
 async function sendWorkbook(res, workbook, filename) {
-  res.set({
-    'Content-Type': XLSX_TYPE,
-    'Content-Disposition': `attachment; filename="${filename}"`,
-    'Cache-Control': 'no-store',
-  });
+  res.attachment(filename).set({ 'Content-Type': XLSX_TYPE, 'Cache-Control': 'no-store' });
   await workbook.xlsx.write(res);
   res.end();
 }
 
 export async function exportDashboardSummary(req, res) {
-  const workbook = await dashboardSummaryWorkbook(req.admin, req.valid.query);
-  await sendWorkbook(res, workbook, summaryFilename('dashboard'));
+  const { workbook, filename } = await dashboardSummaryWorkbook(req.admin, req.valid.query);
+  await sendWorkbook(res, workbook, filename);
 }
 
 export async function exportRespondentSummary(req, res) {
-  const workbook = await respondentSummaryWorkbook(req.admin, req.params.id);
-  await sendWorkbook(res, workbook, summaryFilename('responden'));
+  const { workbook, filename } = await respondentSummaryWorkbook(req.admin, req.params.id);
+  await sendWorkbook(res, workbook, filename);
 }

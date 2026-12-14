@@ -712,49 +712,64 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Dampak/Alternatif yang ditolak: pudar-dan-tumbuh per menu (tanpa gerak berpindah), CSS anchor positioning (dukungan browser belum merata).
 
 ## 2026-12-11 — Skeleton, angka dan bar tumbuh, tekan tombol (admin)
+
 - Konteks: admin hanya menampilkan teks "Memuat..." dan angka/bar muncul tiba-tiba.
 - Keputusan: `AdminSkeleton` (kerangka sesuai tinggi isi, label sr-only), `AnimatedNumber` (hitung naik sekali 400 ms, dilewati reduced-motion), kelas `.bar-grow` (scaleX, 40 ms per batang), tombol admin `active:scale-[0.98]`.
 - Alasan: memberi tahu bahwa data baru tiba tanpa loop; hanya transform/opacity, token gerak admin.
 - Dampak/Alternatif yang ditolak: `LoadingState` dibiarkan karena dipakai halaman responden; toast bertema ditunda karena Toaster berada di luar `#admin-root`.
 
 ## 2026-12-12 — Panel "Hasil belanja" dihapus dari dashboard admin
+
 - Konteks: pemilik menilai ringkasan 5 angka dan 7 kartu batang hasil belanja tidak terlalu penting setelah dilihat kembali.
 - Keputusan: `ShoppingPanel.vue` dihapus dan tidak dipasang di `DashboardPage.vue`; `getShoppingStats` di sisi frontend dihapus karena tidak terpakai. Backend (`GET /api/admin/stats/shopping`, service, tes) dan ekspor Excel tidak diubah. PRD naik ke v1.22.
 - Alasan: permintaan hanya menyangkut tampilan; data tetap bisa dipulihkan atau dipakai analisis tanpa migrasi.
 - Dampak/Alternatif yang ditolak: menghapus endpoint backend (perubahan lebih besar, sulit dibatalkan); menyimpan ringkasan 5 angka (mock B) dan hanya menghapus 3 kartu rata-rata bayar (mock C), tidak dipilih. `BarList.vue` dipertahankan karena dipakai `FunnelPanel` dan `RespondentProfile`.
 
 ## 2026-12-12 — Saklar tema gelembung di header admin
+
 - Konteks: tombol tema berupa tombol ghost biasa; pemilik meminta saklar berbentuk gelembung kaca yang bergeser halus (referensi video, varian A dipilih dari mock).
 - Keputusan: `ThemeSwitch.vue` menggantikan tombol di `AdminHeader.vue`. Tetap satu `<button>` (`aria-pressed` = tema gelap aktif, nama "Ganti ke tema gelap/terang"), gelembung bergeser 300 ms dan melar sebentar, ikon matahari/bulan bertukar. Warna ikon dan kilau lewat variabel `--ts-*` di `admin-theme.css`. Ukuran dalam px (root font admin 12 px): 52x26 di HP tanpa label, 84x28 dari lebar sm dengan label tujuan; area sentuh 44 px.
 - Alasan: komponen sendiri tanpa library, hanya transform/opacity, tes dan keyboard yang ada tetap berlaku.
 - Dampak/Alternatif yang ditolak: `role="switch"` (mengubah nama dan tes). Pelajaran: aturan `:global(.x) .y` di SFC scoped dikompilasi menjadi aturan untuk `.x` sendiri sehingga warna ikon bocor ke seluruh teks; gunakan variabel CSS tema. Tes e2e kini menjaga warna h1 tidak kuning.
 
 ## 2026-12-12 — Ekspor rangkuman (dashboard dan per responden)
+
 - Konteks: ekspor yang ada berupa data mentah (8 sheet); pemilik ingin rangkuman hasil survei yang penting saja di dashboard dan di tiap responden.
 - Keputusan: dua endpoint GET baru (`/api/admin/export/summary`, `/api/admin/respondents/:id/export`) menghasilkan Excel kecil lewat exceljs dari service yang sudah ada (`getDashboardStats`, `getProfileStats`, `getRespondentDetail`), tanpa SQL baru. Dashboard: Ringkasan, Tipe_Pembeli, Catatan, mengikuti filter panel profil. Responden: Ringkasan dan Belanja; nama ikut (permintaan pemilik setelah versi awal hanya memuat ID), tanggal lahir tidak. Nama lewat `textCell` (aman formula) dan tidak masuk audit log (hanya id). Rate limit `adminExport` dan audit `ADMIN_EXPORT` dipakai ulang. Data demo menjadi 13 responden (tambah "Selesai Tiga").
 - Alasan: tanpa dependensi baru, konsisten dengan ekspor yang ada, mudah diuji karena pembentuk buku kerja berupa fungsi murni.
 - Dampak/Alternatif yang ditolak: PDF (butuh library PDF atau dialog cetak); menambah sheet ke ekspor 8 sheet (mengubah format yang tercantum di PRD §11).
 
 ## 2026-12-12 — Scroll reveal di halaman admin (`v-reveal`)
+
 - Konteks: gerak masuk admin hanya `.rise` berbasis waktu di dashboard; panel di bawah layar sudah selesai beranimasi sebelum terlihat, jadi saat di-scroll tidak ada gerak.
 - Keputusan: direktif `v-reveal` (`frontend/src/directives/reveal.js`) dengan satu `IntersectionObserver` bersama. Blok yang berada di bawah layar saat dipasang disembunyikan (opacity 0, turun 12 px) lalu muncul sekali (300 ms, hanya opacity + transform) ketika masuk viewport. Blok yang sudah terlihat, sudah terlewat, atau pengguna ber-`prefers-reduced-motion` tidak pernah disembunyikan. Blok yang terlewati saat lompat jauh ikut ditampilkan. `threshold: 0` agar blok yang lebih tinggi dari layar tetap terpicu.
 - Alasan: memandu mata ke blok yang baru terlihat tanpa loop; tanpa dependensi baru; konten tidak pernah terkunci tersembunyi (jaring pengaman reduced-motion dan print di CSS).
 - Dampak/Alternatif yang ditolak: animasi CSS `animation-timeline: view()` (dukungan browser belum merata); library animasi scroll (dependensi tambahan). Tidak dipasang pada header, sidebar, dialog, toast, dan keadaan loading/kosong/error, serta halaman pendek (Akun) yang seluruh isinya sudah terlihat.
 
 ## 2026-12-12 — Berkas instrumen xlsx berformat rapi dan membawa sheet Petunjuk
+
 - Konteks: `docs/instrumen/kuesioner-60.xlsx` hanya berisi sheet Soal dengan semua kolom selebar 18 dan tanpa bungkus teks, sehingga teks soal dan opsi sulit dibaca; template impor dari admin punya sheet Petunjuk.
 - Keputusan: `pnpm instrumen:docs` kini menulis sheet Soal (21 kolom header yang sama dengan template, lebar per kolom, teks dibungkus, header berlatar dan dibekukan bersama kolom `kode_soal`, filter header) dan sheet Petunjuk yang memakai `QUESTION_GUIDE_ROWS` yang sama dengan template unduhan (satu sumber).
 - Alasan: berkas yang diberikan ke peneliti harus terbaca rapi dan identik strukturnya dengan template; importer hanya membaca sheet pertama sehingga sheet tambahan aman. Isi soal tidak berubah (sudah sama dengan `instrument-60.js` dan database).
 - Dampak/Alternatif yang ditolak: sel teks tidak diberi awalan `'` (sanitasi ekspor) karena berkas ini dibaca apa adanya oleh importer; tes memastikan tidak ada teks instrumen berawalan karakter formula. Berkas `.xlsx` tetap di-gitignore (`*.xlsx`), jadi dibangkitkan lokal dengan `pnpm instrumen:docs`.
 
 ## 2026-12-14 — Auto-refresh admin lewat WebSocket
+
 - Konteks: halaman admin hanya mengambil data saat dibuka; pemilik meminta layar memperbarui diri lewat WebSocket.
 - Keputusan: server mengirim sinyal `{ type: 'changed', topics }` di `/api/admin/ws` (sesi admin + cek Origin, dicek ulang tiap 30 detik), lalu admin mengambil ulang data lewat API yang sudah ada. Satu middleware (`publish-changes.js`) mengumumkan setiap mutasi 2xx; sinyal digabung paling banyak sekali per 2 detik. Halaman Pengaturan tidak disegarkan agar isian belum disimpan tidak tertimpa. Dependensi baru: `ws` (Node belum punya server WebSocket bawaan). Penyegaran latar belakang yang gagal kini tidak mengganti data yang sudah tampil.
 - Alasan: tidak ada PII di WebSocket, format API tidak berubah, bebas beban saat tidak ada perubahan.
 - Dampak/Alternatif yang ditolak: SSE (pemilik meminta WebSocket); polling berkala (beban terus-menerus). Bus sinyal ada di memori, jadi hanya berlaku untuk satu proses server; perubahan lewat skrip database (mis. `db:seed:demo`) tidak memicu sinyal.
 
 ## 2026-12-14 — Tata letak Excel rangkuman per responden
+
 - Konteks: rangkuman per responden hanya berupa teks dengan baris tebal; pemilik memintanya terlihat profesional.
 - Keputusan: sheet Ringkasan satu halaman A4 (pita judul, tiga angka utama, profil dua kolom, skor enam kecenderungan urut dari tertinggi dengan tingkat dan batang teks `█░`, kualitas data berwarna sekaligus bertulisan) dan sheet Belanja bertabel dengan baris total dan format `Rp`. Isi data, endpoint, dan rangkuman dashboard tidak berubah. Pembentuknya dipindah ke `summary-respondent.js`.
 - Alasan: batang teks dan gaya sel tampil sama di Excel, WPS, dan Google Sheets tanpa dependensi baru; nilai uang tetap integer.
 - Dampak/Alternatif yang ditolak: grafik radar sebagai gambar dan sheet Jawaban (tidak dipilih pemilik).
+
+## 2026-12-14 — Nama file ekspor admin yang mudah dibaca
+
+- **Konteks:** nama unduhan bergaya kode (`survei-konsumen_rangkuman-responden_20261214-0907.xlsx`) dan file per responden tidak bisa dibedakan.
+- **Keputusan:** permintaan pemilik: file per responden memuat ID + nama + tanggal; ekspor lain memakai judul berbahasa Indonesia + tanggal dan jam WIB. Karakter yang dilarang Windows dibuang, nama dipotong 60 karakter. PRD §11 diperbarui.
+- **Alasan:** mudah dicari di folder unduhan tanpa membuka file.
+- **Dampak:** nama responden kini terlihat di nama file dan riwayat unduhan, jadi file perlu diperlakukan sebagai data pribadi. Nama tidak masuk log server (logger hanya mencatat status respons). Alternatif yang ditolak: ID saja.
