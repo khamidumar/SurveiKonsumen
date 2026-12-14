@@ -33,7 +33,7 @@ describe('GET /api/admin/export (xlsx)', () => {
          VALUES ($1, $2, 3, '=1+1', 'Soal pilihan ekspor')`,
         [s.id, rows[0].id],
       );
-      const wb = await readWorkbook((await exportReq('scope=completed')).body);
+      const wb = await readWorkbook((await exportReq('status=COMPLETED')).body);
       const [head, row] = sheetRows(wb, 'Jawaban_Survei');
       expect(head.slice(-4)).toEqual(['Soal_EXQ1', 'Soal_EXQ2', 'Soal_EXC1', 'Soal_EXC1_Lain']);
       expect(row.slice(-4)).toEqual([1, 2, 'C', "'=1+1"]);
@@ -64,11 +64,11 @@ describe('GET /api/admin/export (xlsx)', () => {
     const preview = await shopper();
     await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
 
-    const res = await exportReq('scope=completed');
+    const res = await exportReq('status=COMPLETED');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toMatch(
-      /attachment; filename="Data Survei Lengkap \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.xlsx"/,
+      /attachment; filename="Data Survei Lengkap - Selesai \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.xlsx"/,
     );
     const wb = await readWorkbook(res.body);
     expect(wb.worksheets.map((w) => w.name)).toEqual(EXPORT_SHEET_NAMES);
@@ -157,15 +157,20 @@ describe('GET /api/admin/export (xlsx)', () => {
     const { rows: audit } = await q(
       "SELECT detail FROM audit_logs WHERE action = 'ADMIN_EXPORT' ORDER BY id DESC LIMIT 1",
     );
-    expect(audit[0].detail).toEqual({ scope: 'completed', format: 'xlsx', sheet: null });
+    expect(audit[0].detail).toEqual({
+      scope: 'data',
+      format: 'xlsx',
+      sheet: null,
+      filters: { status: 'COMPLETED', excludeFlagged: false },
+    });
   });
 
-  it('scope=all memuat semua status kecuali pratinjau', async () => {
+  it('tanpa filter memuat semua status kecuali pratinjau', async () => {
     await shopper({ status: 'SURVEYING' });
     await shopper({ status: 'REGISTERED' });
     const preview = await shopper();
     await q('UPDATE respondents SET is_preview = true WHERE id = $1', [preview.id]);
-    const wb = await readWorkbook((await exportReq('scope=all')).body);
+    const wb = await readWorkbook((await exportReq('')).body);
     expect(
       sheetRows(wb, 'Data_Responden')
         .slice(1)
@@ -176,11 +181,11 @@ describe('GET /api/admin/export (xlsx)', () => {
 
   it('400 untuk parameter tidak valid; 429 setelah 5 ekspor per menit', async () => {
     for (const query of [
-      'scope=x',
-      '',
-      'scope=all&format=csv',
-      'scope=all&sheet=Kamus_Soal',
-      'scope=all&format=csv&sheet=Salah',
+      'scope=all',
+      'status=x',
+      'format=csv',
+      'sheet=Kamus_Soal',
+      'format=csv&sheet=Salah',
     ]) {
       const res = await api().get(`/api/admin/export?${query}`).set('Cookie', ctx.admin.cookie);
       expect(res.status, query).toBe(400);
@@ -188,8 +193,8 @@ describe('GET /api/admin/export (xlsx)', () => {
     }
     resetLimits();
     for (let i = 0; i < 5; i += 1)
-      expect((await exportReq('scope=all&format=csv&sheet=Kamus_Soal')).status).toBe(200);
-    const limited = await api().get('/api/admin/export?scope=all').set('Cookie', ctx.admin.cookie);
+      expect((await exportReq('format=csv&sheet=Kamus_Soal')).status).toBe(200);
+    const limited = await api().get('/api/admin/export').set('Cookie', ctx.admin.cookie);
     expect(limited.status).toBe(429);
     expect(limited.body.error.message).toBe(
       'Batas eksport (5/menit) tercapai. Coba lagi sebentar lagi.',
@@ -206,7 +211,7 @@ describe('GET /api/admin/export (csv)', () => {
          FROM generate_series(1, 2500) AS g`,
       [s.id],
     );
-    const res = await exportReq('scope=all&format=csv&sheet=Log_Perilaku');
+    const res = await exportReq('format=csv&sheet=Log_Perilaku');
     expect(res.status).toBe(200);
     const lines = res.body.toString('utf8').trim().split('\r\n');
     expect(lines).toHaveLength(2501);
@@ -214,11 +219,11 @@ describe('GET /api/admin/export (csv)', () => {
 
   it('satu sheet, BOM UTF-8, kutip RFC 4180, aman formula', async () => {
     await completedShopper({ nama: '+Budi, "Santoso"' });
-    const res = await exportReq('scope=completed&format=csv&sheet=Data_Responden');
+    const res = await exportReq('status=COMPLETED&format=csv&sheet=Data_Responden');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
     expect(res.headers['content-disposition']).toMatch(
-      /filename="Data Survei - Data_Responden \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.csv"$/,
+      /filename="Data_Responden - Selesai \(\d{2}-\d{2}-\d{4} \d{2}\.\d{2}\)\.csv"$/,
     );
     const text = res.body.toString('utf8');
     expect(text.charCodeAt(0)).toBe(0xfeff);

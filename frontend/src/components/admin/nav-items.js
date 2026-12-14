@@ -1,4 +1,13 @@
-import { Eye, KeyRound, LayoutDashboard, ListChecks, Package, Settings, Users } from '@lucide/vue';
+import {
+  Eye,
+  FileSpreadsheet,
+  KeyRound,
+  LayoutDashboard,
+  ListChecks,
+  Package,
+  Settings,
+  Users,
+} from '@lucide/vue';
 
 /**
  * Data menu dipakai bersama oleh sidebar desktop dan menu bawah HP. `group` hanya
@@ -28,6 +37,8 @@ export const ADMIN_NAV_ITEMS = [
     ],
   },
   { href: '/admin/responden', label: 'Responden', icon: Users },
+  // Ikon lembar kerja: isi menu ini adalah unduhan Excel/CSV.
+  { href: '/admin/ekspor', label: 'Data & Ekspor', icon: FileSpreadsheet },
   { href: '/admin/pratinjau', label: 'Pratinjau', icon: Eye },
   { href: '/admin/pengaturan', label: 'Pengaturan', icon: Settings, group: 'Sistem' },
   // Akun membuka Password saya; Akses admin (/admin/akun/akses) lewat tab di halaman itu.
@@ -40,3 +51,27 @@ export function isNavActive(pathname, href) {
     ? pathname === '/admin'
     : pathname === href || pathname.startsWith(`${href}/`);
 }
+
+const RESPONDENT_HREFS = ['/admin/responden', '/admin/ekspor'];
+
+/**
+ * Menu bawah HP tetap 7 item agar tiap area sentuh ≥ 44 px pada layar 360 px:
+ * Data & Ekspor masuk popup Responden.
+ */
+export const ADMIN_BOTTOM_NAV_ITEMS = ADMIN_NAV_ITEMS.filter((i) => i.href !== '/admin/ekspor').map(
+  (item) =>
+    item.href === '/admin/responden'
+      ? {
+          ...item,
+          activeHrefs: RESPONDENT_HREFS,
+          children: [
+            { href: '/admin/responden', label: 'Daftar Responden' },
+            { href: '/admin/ekspor', label: 'Data & Ekspor' },
+          ],
+        }
+      : item,
+);
+
+/** Aktif bila salah satu halaman item (atau turunannya) sedang dibuka. */
+export const isItemActive = (pathname, item) =>
+  (item.activeHrefs ?? [item.href]).some((href) => isNavActive(pathname, href));

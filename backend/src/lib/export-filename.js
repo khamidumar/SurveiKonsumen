@@ -4,6 +4,8 @@
  */
 import { formatWibDateTime } from '@survei/shared/time.js';
 
+import { shortFilterLabel } from './export-filter-text.js';
+
 const MAX_NAME_LENGTH = 60;
 
 function wibDate(now) {
@@ -36,8 +38,6 @@ export function respondentFilename({ idResponden, nama }, now = new Date()) {
 export const dashboardFilename = (now = new Date()) =>
   `Rangkuman Dashboard (${wibDateTime(now)}).xlsx`;
 
-export const dataWorkbookFilename = (now = new Date()) =>
-  `Data Survei Lengkap (${wibDateTime(now)}).xlsx`;
-
-export const dataCsvFilename = (sheet, now = new Date()) =>
-  `Data Survei - ${sheet} (${wibDateTime(now)}).csv`;
+/** Ekspor dari menu "Data & Ekspor": jenis, ringkasan filter, waktu. */
+export const filteredFilename = (kind, filters, extension, now = new Date()) =>
+  `${kind} - ${shortFilterLabel(filters)} (${wibDateTime(now)}).${extension}`;

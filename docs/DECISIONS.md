@@ -801,3 +801,18 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Keputusan:** pemilik menyetujui mock. Skor dihitung saat daftar dibaca (`scoreRespondent` + `tendencyExtremes`, maksimal 100 baris per halaman); seri diurutkan sama seperti penentu tipe utama. Tanda duplikat dan gagal atensi disembunyikan dari daftar (pilihan pemilik).
 - **Alasan:** satu rumus dengan halaman detail, tanpa migrasi.
 - **Dampak/Alternatif yang ditolak:** responden bertanda hanya terlihat setelah detail dibuka; sortir menurut waktu tidak lagi ada di header (urutan bawaan tetap terbaru di atas). Menyimpan skor di database ditolak karena bisa basi saat konfigurasi profil berubah.
+
+---
+
+## 2026-12-14 — Menu Data & Ekspor dengan filter
+
+- Konteks: pemilik ingin melihat dan mengekspor data dengan filter dari menu sendiri, bukan panel ekspor di dasar dashboard yang hanya punya pilihan semua/selesai.
+- Keputusan:
+  1. Menu `/admin/ekspor` dengan filter langsung berlaku, daftar responden yang cocok, lalu tombol ekspor. Semua ekspor (8 sheet, CSV, rangkuman) memakai filter yang sama lewat satu fungsi `findMatchingRespondents`; ekspor 8 sheet memakai daftar id dari snapshot transaksi yang sama.
+  2. Filter kecenderungan = kecenderungan tertinggi (sama dengan kolom menu Responden), dihitung di service karena skor tidak disimpan. Tanpa pilihan "Campuran".
+  3. Parameter `scope` diganti filter `status`; tanpa filter berarti semua responden asli.
+  4. Menu bawah HP tetap 7 kolom: Data & Ekspor masuk popup Responden. Delapan kolom membuat area sentuh sekitar 40 px pada layar 360 px (di bawah 44 px).
+  5. Lebar kolom 8 sheet diukur dari 200 baris pertama per sheet yang ditahan sebelum sheet ditulis (ExcelJS streaming harus menulis lebar sebelum baris). Sheet dibuka berurutan agar urutan sheet tetap.
+  6. Rangkuman dari menu ini memuat nama di sheet `Daftar_Responden` (keputusan pemilik). Rangkuman dari panel Kecenderungan belanja tetap tanpa nama.
+- Alasan: isi file sama dengan yang terlihat di layar; nama file berbeda per filter memudahkan arsip.
+- Dampak/Alternatif yang ditolak: filter hanya di pemanggil ekspor tanpa daftar (pemilik memilih lihat dulu lalu ekspor); delapan item menu bawah HP (area sentuh terlalu kecil).

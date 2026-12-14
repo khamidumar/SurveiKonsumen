@@ -2,7 +2,7 @@ import { EXPORT_SHEET_NAMES } from '@survei/shared/constants.js';
 import { formatRespondentId } from '@survei/shared/format.js';
 
 import { withReadSnapshot } from '../db/transaction.js';
-import { dataCsvFilename, dataWorkbookFilename } from '../lib/export-filename.js';
+import { filteredFilename } from '../lib/export-filename.js';
 import {
   answerHeaders,
   dataRespondenRow,
@@ -17,19 +17,24 @@ import {
 } from '../lib/excel/export-sheets.js';
 import * as repo from '../repositories/export.repo.js';
 import { createAuditLog } from './audit.service.js';
+import { findMatchingRespondents } from './data-export.service.js';
 
 const RESPONDENT_BATCH_SIZE = 200;
 const EVENT_BATCH_SIZE = 1000;
 
-export function exportFilename(format, sheet, now = new Date()) {
-  return format === 'csv' ? dataCsvFilename(sheet, now) : dataWorkbookFilename(now);
+/** `Data Survei Lengkap - <filter> (...).xlsx` atau `<Sheet> - <filter> (...).csv`. */
+export function exportFilename({ format, sheet, ...filters }, now = new Date()) {
+  return format === 'csv'
+    ? filteredFilename(sheet, filters, 'csv', now)
+    : filteredFilename('Data Survei Lengkap', filters, 'xlsx', now);
 }
 
-async function writeRespondentSheets(client, sink, scope, columns) {
-  let afterSeq = 0;
-  for (;;) {
-    const batch = await repo.listRespondentBatch(client, scope, afterSeq, RESPONDENT_BATCH_SIZE);
-    if (batch.length === 0) return;
+async function writeRespondentSheets(client, sink, ids, columns) {
+  for (let start = 0; start < ids.length; start += RESPONDENT_BATCH_SIZE) {
+    const batch = await repo.listRespondentsByIds(
+      client,
+      ids.slice(start, start + RESPONDENT_BATCH_SIZE),
+    );
     const d = await repo.loadBatchDetails(
       client,
       batch.map((r) => r.id),
@@ -46,15 +51,15 @@ async function writeRespondentSheets(client, sink, scope, columns) {
         sink.addRow('Katalog_Ditampilkan', row);
       }
     }
-    afterSeq = batch[batch.length - 1].seq;
     await sink.flush();
   }
 }
 
-async function writeLogSheet(client, sink, scope) {
+async function writeLogSheet(client, sink, ids) {
+  if (ids.length === 0) return;
   let cursor = null;
   for (;;) {
-    const events = await repo.listEventBatch(client, scope, cursor, EVENT_BATCH_SIZE);
+    const events = await repo.listEventBatch(client, ids, cursor, EVENT_BATCH_SIZE);
     if (events.length === 0) return;
     for (const event of events) sink.addRow('Log_Perilaku', logRow(event));
     const last = events[events.length - 1];
@@ -65,16 +70,18 @@ async function writeLogSheet(client, sink, scope) {
 
 /**
  * Tulis 8 sheet PRD §11 ke `sink` dari satu snapshot data (REPEATABLE READ), per batch
- * agar aman untuk ribuan responden. Responden pratinjau tidak pernah ikut.
+ * agar aman untuk ribuan responden. Hanya responden yang cocok dengan `filters` (menu
+ * "Data & Ekspor"); kamus soal dan produk tidak disaring. Responden pratinjau tidak pernah ikut.
  */
-export async function writeExport(sink, scope) {
+export async function writeExport(sink, filters) {
   await withReadSnapshot(async (client) => {
+    const ids = (await findMatchingRespondents(client, filters)).map((r) => r.id);
     const columns = await repo.listAnsweredQuestionCodes(client);
     for (const name of EXPORT_SHEET_NAMES) {
       sink.addSheet(name, name === 'Jawaban_Survei' ? answerHeaders(columns) : SHEET_HEADERS[name]);
     }
-    await writeRespondentSheets(client, sink, scope, columns);
-    await writeLogSheet(client, sink, scope);
+    await writeRespondentSheets(client, sink, ids, columns);
+    await writeLogSheet(client, sink, ids);
     for (const q of await repo.listQuestionDictionary(client)) {
       sink.addRow('Kamus_Soal', kamusSoalRow(q));
     }
@@ -86,6 +93,12 @@ export async function writeExport(sink, scope) {
   await sink.finish();
 }
 
-export async function auditExport(admin, { scope, format, sheet }) {
-  await createAuditLog(admin.email, 'ADMIN_EXPORT', { scope, format, sheet: sheet ?? null });
+/** Audit memuat filter (tanpa nama atau tanggal lahir). */
+export async function auditExport(admin, { format, sheet, ...filters }) {
+  await createAuditLog(admin.email, 'ADMIN_EXPORT', {
+    scope: 'data',
+    format,
+    sheet: sheet ?? null,
+    filters,
+  });
 }

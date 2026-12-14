@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router';
 
 import { cn } from '@/lib/utils.js';
 
-import { ADMIN_NAV_ITEMS, isNavActive } from './nav-items.js';
+import { ADMIN_BOTTOM_NAV_ITEMS as ITEMS, isItemActive } from './nav-items.js';
 
 /**
  * Menu bawah melayang khusus HP (< 768 px). Menu dengan sub-halaman membuka popup
@@ -20,17 +20,15 @@ const navRef = ref(null);
 
 function popupPosition(index) {
   if (index === 0) return 'left-0';
-  if (index === ADMIN_NAV_ITEMS.length - 1) return 'right-0';
+  if (index === ITEMS.length - 1) return 'right-0';
   return 'left-1/2 -translate-x-1/2';
 }
 
 // Penanda aktif = satu elemen yang meluncur (translateX per kolom); item aktif hanya menebal.
-const activeIndex = computed(() =>
-  ADMIN_NAV_ITEMS.findIndex((i) => isNavActive(route.path, i.href)),
-);
+const activeIndex = computed(() => ITEMS.findIndex((i) => isItemActive(route.path, i)));
 
-function stateClass(href) {
-  return isNavActive(route.path, href)
+function stateClass(item) {
+  return isItemActive(route.path, item)
     ? 'font-semibold text-primary'
     : 'text-muted-foreground hover:text-foreground active:bg-accent';
 }
@@ -81,12 +79,12 @@ onBeforeUnmount(() => {
         "
         style="transform: translateX(calc(var(--i) * (100% + 0.125rem)))"
       />
-      <li v-for="(item, index) in ADMIN_NAV_ITEMS" :key="item.href" class="relative">
+      <li v-for="(item, index) in ITEMS" :key="item.href" class="relative">
         <RouterLink
           v-if="!item.children"
           :to="item.href"
-          :aria-current="isNavActive(route.path, item.href) ? 'page' : undefined"
-          :class="cn(ITEM_CLASS, stateClass(item.href))"
+          :aria-current="isItemActive(route.path, item) ? 'page' : undefined"
+          :class="cn(ITEM_CLASS, stateClass(item))"
           @click="close"
         >
           <component :is="item.icon" class="size-5 shrink-0" aria-hidden="true" />
@@ -100,7 +98,7 @@ onBeforeUnmount(() => {
             :class="
               cn(
                 ITEM_CLASS,
-                stateClass(item.href),
+                stateClass(item),
                 openHref === item.href && 'bg-accent text-foreground',
               )
             "

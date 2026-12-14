@@ -1,6 +1,8 @@
 import { Router } from 'express';
 
 import {
+  dataListQuerySchema,
+  dataSummaryQuerySchema,
   exportQuerySchema,
   summaryExportQuerySchema,
 } from '@survei/shared/validators/admin-export.js';
@@ -29,6 +31,17 @@ const summaryLimit = rateLimit('adminExport', {
   message: 'Batas eksport (5/menit) tercapai. Coba lagi sebentar lagi.',
 });
 adminRespondentsRouter.get('/respondents/:id/export', summaryLimit, ctrl.exportRespondentSummary);
+adminRespondentsRouter.get(
+  '/export/respondents',
+  validate({ query: dataListQuerySchema }, 'Filter data tidak valid.'),
+  ctrl.listMatching,
+);
+adminRespondentsRouter.get(
+  '/export/data-summary',
+  summaryLimit,
+  validate({ query: dataSummaryQuerySchema }, 'Filter data tidak valid.'),
+  ctrl.exportDataSummary,
+);
 adminRespondentsRouter.get(
   '/export/summary',
   summaryLimit,

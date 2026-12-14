@@ -3,11 +3,19 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.26** (revisi dari v1.25)                             |
+| Versi dokumen | **1.27** (revisi dari v1.26)                             |
 | Tanggal       | 14 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.26 → v1.27
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Menu Data & Ekspor** (arahan pemilik 14 Des 2026), `/admin/ekspor` setelah Responden; panel Ekspor data di dashboard dihapus. Filter: status, tanggal daftar, jenis kelamin, usia, pendapatan, PayLater, kecenderungan tertinggi, buang data bermasalah. Daftar responden yang cocok tampil dulu (20 per halaman), lalu ekspor Excel 8 sheet, rangkuman, dan CSV memakai filter yang sama (FR-A-42, FR-A-46). Di HP, menu ini ada di popup Responden. |
+| 2   | **Rangkuman dari menu Data & Ekspor** menambah sheet `Daftar_Responden` berisi nama (FR-A-42a). Rangkuman dari panel Kecenderungan belanja tetap tanpa nama.                                                                                                                                                                                                                                                                                            |
+| 3   | **Nama file mengikuti filter** dan **tampilan Excel rapi** (header biru, garis, format Rupiah, lebar kolom menurut isi, rangkuman siap cetak A4) (§11). Parameter `scope` diganti filter (`status`, dst.).                                                                                                                                                                                                                                              |
 
 ## Changelog v1.25 → v1.26
 
@@ -520,8 +528,9 @@ Kolom template impor:
 
 - **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail.
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
-- **FR-A-42a** (v1.23) **Ekspor rangkuman** Excel ringkas: tombol di panel Ekspor data dan di panel Kecenderungan belanja (mengikuti filter aktif) untuk dashboard; tombol "Ekspor rangkuman" di detail responden. Isi hanya hal penting (progres, kualitas, tipe pembeli, skor, belanja); rangkuman responden memuat nama, tanggal lahir tidak.
-- **FR-A-42** Tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dengan opsi filter (hanya `COMPLETED` / semua) dan **CSV per sheet** (`?format=csv&sheet=...`) sebagai P1.
+- **FR-A-42a** (v1.23, v1.27) **Ekspor rangkuman** Excel ringkas: tombol di panel Kecenderungan belanja (mengikuti filter panel, tanpa nama), di menu Data & Ekspor (mengikuti filter menu; angka progres, kualitas, dan tipe pembeli dihitung dari responden yang cocok, ditambah sheet `Daftar_Responden`: No, ID, nama, usia, status, kecenderungan belanja, kecenderungan tertinggi dan terendah beserta skor, kriteria dominan dibeli), dan "Ekspor rangkuman" di detail responden. Tanggal lahir tidak pernah ada di rangkuman.
+- **FR-A-42** (v1.27) Menu **Data & Ekspor**: tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dan **CSV per sheet** (`?format=csv&sheet=...`), keduanya hanya berisi responden yang cocok dengan filter FR-A-46. `Kamus_Soal` dan `Kamus_Produk` tidak disaring. Tombol nonaktif bila tidak ada responden yang cocok.
+- **FR-A-46** (v1.27) Filter menu Data & Ekspor, langsung berlaku: status, tanggal daftar (WIB, inklusif), jenis kelamin, kelompok usia, pendapatan, PayLater, kecenderungan tertinggi (enam pilihan, definisi sama dengan FR-A-40; responden tanpa skor tidak cocok), dan centang "Buang data bermasalah" (duplikat, gagal cek perhatian, atau terlalu cepat seperti panel mutu dashboard; bawaan: ikut). Daftar responden yang cocok (No, ID, nama, usia, jenis kelamin, status, tanggal daftar, kecenderungan tertinggi) tampil 20 per halaman; klik baris membuka detail.
 - **FR-A-44** (v1.19) Detail responden memuat kartu profil kecenderungan belanja (tipe utama, skor enam kecenderungan, prioritas, kriteria dominan belanja); "Belum cukup data" bila soal skala belum terjawab.
 - **FR-A-45** (v1.20) Hapus responden terpilih: centang baris di daftar (atau tombol di detail), dialog konfirmasi `HAPUS` + password admin, maks 100 id sekali hapus. Menghapus responden + turunannya; soal, produk, pengaturan tidak tersentuh. Dicatat di `AuditLog` dengan ID saja.
 - **FR-A-43** **Zona bahaya:** "Hapus data uji coba" — menghapus responden dan seluruh data turunannya (jawaban, katalog, keranjang, order, event). Memerlukan mengetik kata `HAPUS` dan password admin. Dicatat di `AuditLog`. Tidak menghapus soal/produk/setting.
@@ -638,7 +647,9 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `POST products/photos/preview`                                                             | Unggah foto massal & pratinjau pencocokan (tanpa simpan), kembalikan `importToken` sementara   |
 | `POST products/photos/commit`                                                              | Body `{importToken, overwriteExisting:boolean}` (commit atomik tautan DB + cleanup file yatim) |
 | `GET respondents`, `GET respondents/:id`                                                   | Daftar & detail                                                                                |
-| `GET export?scope=completed\|all&format=xlsx\|csv&sheet=...`                               | Ekspor                                                                                         |
+| `GET export?<filter FR-A-46>&format=xlsx\|csv&sheet=...`                                   | Ekspor 8 sheet / CSV satu sheet sesuai filter (v1.27)                                          |
+| `GET export/respondents?<filter FR-A-46>&page&pageSize`                                    | Daftar responden yang cocok dengan filter (v1.27)                                              |
+| `GET export/data-summary?<filter FR-A-46>`                                                 | Rangkuman sesuai filter, Excel 4 sheet dengan `Daftar_Responden` (v1.27)                       |
 | `GET export/summary?gender&pendapatan&usia&groupBy&includeFlagged`                         | Ekspor rangkuman dashboard, Excel 3 sheet (v1.23)                                              |
 | `GET respondents/:id/export`                                                               | Ekspor rangkuman satu responden, Excel 2 sheet (v1.23)                                         |
 | `POST danger/purge-respondents`                                                            | Hapus data uji coba (konfirmasi + password)                                                    |
@@ -663,7 +674,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 ## 11. Spesifikasi Ekspor Excel
 
-File: `Data Survei Lengkap (DD-MM-YYYY HH.mm).xlsx` (CSV: `Data Survei - <sheet> (DD-MM-YYYY HH.mm).csv`). Rangkuman: `Rangkuman Dashboard (DD-MM-YYYY HH.mm).xlsx` dan `Rangkuman <ID_Responden> - <nama> (DD-MM-YYYY).xlsx`. Waktu dalam WIB, format `YYYY-MM-DD HH:mm:ss`. Header baris 1 dibekukan (freeze pane) dan di-autofilter. Lebar kolom otomatis wajar.
+File (v1.27): `Data Survei Lengkap - <filter> (DD-MM-YYYY HH.mm).xlsx`, CSV `<sheet> - <filter> (DD-MM-YYYY HH.mm).csv`, rangkuman menu Data & Ekspor `Rangkuman Survei - <filter> (DD-MM-YYYY HH.mm).xlsx`. `<filter>` = label pendek filter aktif dengan urutan tetap (status, tanggal daftar `Daftar 01-12 sd 14-12`, jenis kelamin, usia, pendapatan, PayLater, kecenderungan, `Tanpa data bermasalah`), paling banyak tiga lalu `+N filter`; tanpa filter `Semua Responden`. Rincian filter lengkap tertulis di dalam rangkuman. Rangkuman lain tetap: `Rangkuman Dashboard (DD-MM-YYYY HH.mm).xlsx` dan `Rangkuman <ID_Responden> - <nama> (DD-MM-YYYY).xlsx`. Waktu dalam WIB, format `YYYY-MM-DD HH:mm:ss`. Header baris 1 berwarna, dibekukan (freeze pane), dan di-autofilter; sel bergaris; kolom uang tetap angka integer dengan format tampilan Rupiah; lebar kolom mengikuti isi (maks. 60) dan teks panjang dibungkus. Rangkuman memakai judul berwarna dan siap cetak A4.
 
 **Proteksi formula injection:** setiap sel string yang diawali `=`, `+`, `-`, `@`, tab, atau CR **wajib** diberi awalan `'` (atau ditulis sebagai string eksplisit) pada ekspor Excel maupun CSV.
 

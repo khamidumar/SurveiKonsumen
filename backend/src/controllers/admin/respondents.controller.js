@@ -1,8 +1,10 @@
 import { getLogger } from '../../middleware/logger.js';
 import { createCsvSink, createXlsxSink } from '../../lib/excel/export-writer.js';
 import * as respondents from '../../services/admin-respondent.service.js';
+import { listMatchingRespondents } from '../../services/data-export.service.js';
 import {
   dashboardSummaryWorkbook,
+  dataSummaryWorkbook,
   respondentSummaryWorkbook,
 } from '../../services/export-summary.service.js';
 import { auditExport, exportFilename, writeExport } from '../../services/export.service.js';
@@ -10,6 +12,12 @@ import { auditExport, exportFilename, writeExport } from '../../services/export.
 export async function list(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json(await respondents.listRespondents(req.valid.query));
+}
+
+/** Menu "Data & Ekspor": responden yang cocok dengan filter. */
+export async function listMatching(req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json(await listMatchingRespondents(req.valid.query));
 }
 
 export async function detail(req, res) {
@@ -32,21 +40,21 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
  * kegagalan di tengah jalan memutus koneksi (unduhan gagal, bukan file setengah jadi).
  */
 export async function exportData(req, res) {
-  const { scope, format, sheet } = req.valid.query;
-  await auditExport(req.admin, { scope, format, sheet });
+  const { format, sheet, ...filters } = req.valid.query;
+  await auditExport(req.admin, req.valid.query);
   const csv = format === 'csv';
   // attachment() menebak Content-Type dari ekstensi, jadi tipe diset sesudahnya.
-  res.attachment(exportFilename(format, sheet)).set({
+  res.attachment(exportFilename(req.valid.query)).set({
     'Content-Type': csv ? 'text/csv; charset=utf-8' : XLSX_TYPE,
     'Cache-Control': 'no-store',
   });
   const sink = csv ? createCsvSink(res, sheet) : createXlsxSink(res);
   try {
-    await writeExport(sink, scope);
+    await writeExport(sink, filters);
     if (csv) res.end();
   } catch (error) {
     if (error?.message !== 'EXPORT_ABORTED') {
-      getLogger().error({ code: error?.code ?? 'UNKNOWN', scope, format }, '[export] gagal');
+      getLogger().error({ code: error?.code ?? 'UNKNOWN', format }, '[export] gagal');
     }
     res.destroy(error);
   }
@@ -61,6 +69,11 @@ async function sendWorkbook(res, workbook, filename) {
 
 export async function exportDashboardSummary(req, res) {
   const { workbook, filename } = await dashboardSummaryWorkbook(req.admin, req.valid.query);
+  await sendWorkbook(res, workbook, filename);
+}
+
+export async function exportDataSummary(req, res) {
+  const { workbook, filename } = await dataSummaryWorkbook(req.admin, req.valid.query);
   await sendWorkbook(res, workbook, filename);
 }
 

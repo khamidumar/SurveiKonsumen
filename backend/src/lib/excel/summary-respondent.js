@@ -13,6 +13,22 @@ import {
 import { levelOf } from '@survei/shared/profile/score.js';
 import { formatWibDateTime } from '@survei/shared/time.js';
 
+import {
+  banner,
+  BLUE,
+  bottomLine,
+  fill,
+  INK,
+  MUTED,
+  NOTE_FONT,
+  RUPIAH,
+  section,
+  setup,
+  style,
+  TINT,
+  WHITE,
+  wide,
+} from './excel-style.js';
 import { numberCell, textCell } from './sanitize.js';
 import { newWorkbook, NOTE_DRAFT, num, STATUS_LABEL } from './summary-workbook.js';
 
@@ -20,63 +36,11 @@ import { newWorkbook, NOTE_DRAFT, num, STATUS_LABEL } from './summary-workbook.j
  * Rangkuman satu responden: satu halaman A4 siap cetak (Ringkasan) dan tabel belanja.
  * Memuat nama (permintaan pemilik), tanpa tanggal lahir. Semua teks dari data lewat `textCell`.
  */
-const BLUE = 'FF2F46C0';
-const TINT = 'FFEEF1FA';
-const INK = 'FF1E2533';
-const MUTED = 'FF4A5568';
-const LINE = 'FFC5CDD9';
 const GOOD = { bg: 'FFE3F4E8', fg: 'FF166534' };
 const BAD = { bg: 'FFFBE4E2', fg: 'FF9F1D14' };
-const RUPIAH = '"Rp "#,##0';
 const BAR_SLOTS = 10;
 
-const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-const bottomLine = { bottom: { style: 'thin', color: { argb: LINE } } };
 const money = (value) => numberCell(num(value));
-
-function setup(sheet, widths, page) {
-  sheet.columns = widths.map((width) => ({ width }));
-  sheet.pageSetup = {
-    paperSize: 9, // A4
-    fitToPage: true,
-    fitToWidth: 1,
-    horizontalCentered: true,
-    margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 },
-    ...page,
-  };
-  sheet.headerFooter.oddFooter = '&RHalaman &P dari &N';
-}
-
-function style(row, columns, props) {
-  for (let c = 1; c <= columns; c += 1) Object.assign(row.getCell(c), props);
-}
-
-/** Baris satu sel selebar tabel (judul, keterangan, catatan). */
-function wide(sheet, columns, value, { height, ...props } = {}) {
-  const row = sheet.addRow([value]);
-  sheet.mergeCells(row.number, 1, row.number, columns);
-  Object.assign(row.getCell(1), props);
-  if (height) row.height = height;
-  return row;
-}
-
-function banner(sheet, columns, title, subtitle) {
-  const props = { fill: fill(BLUE), alignment: { vertical: 'middle', indent: 1 } };
-  wide(sheet, columns, title, {
-    ...props,
-    font: { bold: true, size: 16, color: { argb: 'FFFFFFFF' } },
-    height: 30,
-  });
-  wide(sheet, columns, subtitle, { ...props, font: { color: { argb: 'FFFFFFFF' } }, height: 20 });
-}
-
-function section(sheet, columns, title) {
-  sheet.addRow([]);
-  const row = wide(sheet, columns, title, {
-    font: { bold: true, size: 12, color: { argb: BLUE } },
-  });
-  style(row, columns, { border: { bottom: { style: 'medium', color: { argb: BLUE } } } });
-}
 
 /** Tiga angka utama: label kecil di atas nilai besar. Sisa saldo memakai kolom C:D. */
 function keyFigures(sheet, { profile, order }) {
@@ -195,7 +159,7 @@ function overviewSheet(workbook, detail, exportedAt) {
   qualityBlock(sheet, r);
   sheet.addRow([]);
   wide(sheet, 4, NOTE_DRAFT, {
-    font: { italic: true, size: 9, color: { argb: MUTED } },
+    font: NOTE_FONT,
     alignment: { wrapText: true, vertical: 'top' },
     height: 30,
   });
@@ -235,7 +199,7 @@ function itemTable(sheet, items) {
   ]);
   style(head, 8, {
     fill: fill(BLUE),
-    font: { bold: true, color: { argb: 'FFFFFFFF' } },
+    font: { bold: true, color: { argb: WHITE } },
     alignment: { vertical: 'middle' },
   });
   head.height = 20;

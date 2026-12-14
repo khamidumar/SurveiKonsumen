@@ -26,6 +26,7 @@ const adminChildren = [
   },
   { path: 'responden', component: () => import('../pages/admin/RespondentsPage.vue') },
   { path: 'responden/:id', component: () => import('../pages/admin/RespondentDetailPage.vue') },
+  { path: 'ekspor', component: () => import('../pages/admin/DataExportPage.vue') },
   { path: 'pratinjau', component: () => import('../pages/admin/PreviewPage.vue') },
 ].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
 

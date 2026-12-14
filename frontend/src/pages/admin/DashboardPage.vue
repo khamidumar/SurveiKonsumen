@@ -4,7 +4,6 @@ import { computed, ref } from 'vue';
 
 import { getStats } from '@/api/admin/settings.js';
 import DailyChart from '@/components/admin/dashboard/DailyChart.vue';
-import ExportPanel from '@/components/admin/dashboard/ExportPanel.vue';
 import FunnelPanel from '@/components/admin/dashboard/FunnelPanel.vue';
 import ProfilePanel from '@/components/admin/dashboard/ProfilePanel.vue';
 import QualityPanel from '@/components/admin/dashboard/QualityPanel.vue';
@@ -118,7 +117,5 @@ const facts = computed(() => [
     <QualityPanel v-reveal :quality="stats.quality" :speeder-ratio="stats.speederRatio" />
 
     <ProfilePanel v-reveal />
-
-    <ExportPanel v-reveal />
   </div>
 </template>

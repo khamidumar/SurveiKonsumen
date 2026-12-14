@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { GENDER_VALUES, RESPONDENT_STATUS_VALUES } from '../constants.js';
 
-const dateString = z
+export const dateString = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal harus YYYY-MM-DD.')
   .refine((value) => {

@@ -34,10 +34,8 @@ test.describe('Admin: login, pengaturan, ganti password', () => {
     await page.getByRole('button', { name: 'Masuk' }).click();
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Ekspor Excel' })).toHaveAttribute(
-      'href',
-      '/api/admin/export?scope=all',
-    );
+    // Ekspor pindah ke menu Data & Ekspor.
+    await expect(page.getByRole('link', { name: /Ekspor Excel/ })).toHaveCount(0);
   });
 
   test('ubah pengaturan tersimpan di server', async ({ browser, page }) => {

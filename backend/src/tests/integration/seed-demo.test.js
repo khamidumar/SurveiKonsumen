@@ -84,7 +84,7 @@ describe('db:seed:demo', () => {
     resetLimits();
     const admin = await ensureAdmin();
     const res = await api()
-      .get('/api/admin/export?scope=all')
+      .get('/api/admin/export')
       .set('Cookie', admin.cookie)
       .responseType('blob');
     expect(res.status).toBe(200);

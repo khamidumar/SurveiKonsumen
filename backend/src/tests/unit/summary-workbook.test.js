@@ -205,4 +205,72 @@ describe('buildDashboardSummary', () => {
     expect(means).toBeTruthy();
     expect(rows(wb, 'Catatan').flat().join(' ')).toContain('dikecualikan');
   });
+
+  it('rapi: banner biru, judul kolom berwarna, siap cetak A4', () => {
+    const wb = buildDashboardSummary(input([]));
+    const sheet = wb.getWorksheet('Ringkasan');
+    expect(sheet.getCell('A1').value).toBe('Rangkuman survei konsumen');
+    expect(sheet.getCell('A1').fill.fgColor.argb).toBe('FF2F46C0');
+    expect(sheet.pageSetup).toMatchObject({ paperSize: 9, fitToWidth: 1 });
+    expect(value(rows(wb, 'Ringkasan'), 'Filter')).toBe('Jenis kelamin: Perempuan');
+    let head = null;
+    sheet.eachRow((row) => {
+      if (!head && row.getCell(1).value === 'Keterangan') head = row;
+    });
+    expect(head.getCell(1).fill.fgColor.argb).toBe('FF2F46C0');
+  });
+
+  it('daftar responden (menu Data & Ekspor): nama aman formula, skor, tanda kosong', () => {
+    const wb = buildDashboardSummary({
+      ...input([]),
+      filterLabel: 'Semua responden',
+      flaggedNote: 'Data bermasalah ikut dihitung.',
+      respondents: [
+        {
+          idResponden: 'R-00001',
+          nama: '=HYPERLINK("x")',
+          usia: 22,
+          status: 'COMPLETED',
+          typeLabel: 'Pemburu harga',
+          tertinggi: { code: 'H', score: 72.5 },
+          terendah: { code: 'W', score: 10 },
+          kriteriaDominan: 'HARGA_MURAH',
+        },
+        {
+          idResponden: 'R-00002',
+          nama: 'Budi',
+          usia: null,
+          status: 'REGISTERED',
+          typeLabel: 'Belum cukup data',
+          tertinggi: null,
+          terendah: null,
+          kriteriaDominan: null,
+        },
+      ],
+    });
+    expect(wb.worksheets.map((w) => w.name)).toEqual([
+      'Ringkasan',
+      'Daftar_Responden',
+      'Tipe_Pembeli',
+      'Catatan',
+    ]);
+    const list = rows(wb, 'Daftar_Responden');
+    expect(list[1]).toEqual([
+      1,
+      'R-00001',
+      '\'=HYPERLINK("x")',
+      22,
+      'Selesai',
+      'Pemburu harga',
+      'Pemburu harga (72,5)',
+      'Pembeli waspada (10)',
+      'Harga murah',
+    ]);
+    expect(list[2].slice(0, 3)).toEqual([2, 'R-00002', 'Budi']);
+    expect(list[2].slice(4)).toEqual(['Terdaftar', 'Belum cukup data', '-', '-', '-']);
+    const sheet = wb.getWorksheet('Daftar_Responden');
+    expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
+    expect(sheet.getCell('A1').fill.fgColor.argb).toBe('FF2F46C0');
+    expect(rows(wb, 'Catatan').flat().join(' ')).toContain('Data bermasalah ikut dihitung.');
+  });
 });

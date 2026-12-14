@@ -94,6 +94,8 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
       await expect(link.locator('svg')).toHaveCount(1);
       await expect(link.getByText(label)).toBeVisible();
     }
+    // Di desktop, Data & Ekspor berdiri sendiri tepat setelah Responden.
+    await expect(nav.getByRole('link', { name: 'Data & Ekspor' })).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -133,7 +135,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
     await expect(bottom).toBeVisible();
     for (const label of MENU) {
-      const role = ['Soal', 'Produk'].includes(label) ? 'button' : 'link';
+      const role = ['Soal', 'Produk', 'Responden'].includes(label) ? 'button' : 'link';
       const item = bottom.getByRole(role, { name: label, exact: true });
       await expect(item).toBeVisible();
       await expect(item.locator('svg')).toHaveCount(1);
@@ -164,7 +166,18 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await page.locator('h1').first().click();
     await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
 
-    await bottom.getByRole('link', { name: 'Responden', exact: true }).click();
+    // Data & Ekspor ada di popup Responden agar menu bawah tetap 7 kolom (area sentuh ≥ 44 px).
+    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
+    await bottom.getByRole('link', { name: 'Data & Ekspor' }).click();
+    await expect(page).toHaveURL(/\/admin\/ekspor$/);
+    await expect(bottom.getByRole('button', { name: 'Responden', exact: true })).toHaveClass(
+      /text-primary/,
+    );
+    for (const item of await bottom.locator('ul > li:not([aria-hidden]) > :is(a, button)').all()) {
+      expect((await item.boundingBox()).width).toBeGreaterThanOrEqual(44);
+    }
+    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
+    await bottom.getByRole('link', { name: 'Daftar Responden' }).click();
     await expect(page).toHaveURL(/\/admin\/responden$/);
 
     const scrollWidth = await page.evaluate(() =>
@@ -279,7 +292,8 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
       );
     await settled(page);
     expect(await delta('Dashb')).toBeLessThanOrEqual(1.5);
-    await bottom.getByRole('link', { name: 'Responden', exact: true }).click();
+    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
+    await bottom.getByRole('link', { name: 'Daftar Responden' }).click();
     await expect(page).toHaveURL(/\/admin\/responden$/);
     await settled(page);
     expect(await delta('Respo')).toBeLessThanOrEqual(1.5);

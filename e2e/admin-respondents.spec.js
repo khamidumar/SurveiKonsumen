@@ -28,6 +28,47 @@ async function adminPage(browser, page, vp) {
   await page.setViewportSize({ width: vp.width, height: vp.height });
 }
 
+async function downloadAllExports(page) {
+  const [xlsx] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('data-export-xlsx').click(),
+  ]);
+  expect(xlsx.suggestedFilename()).toMatch(
+    /^Data Survei Lengkap - Perempuan, Pendapatan di bawah 1 jt \(.*\)\.xlsx$/,
+  );
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.readFile(await xlsx.path());
+  expect(workbook.worksheets.map((s) => s.name)).toEqual(SHEETS);
+  const names = [];
+  workbook.getWorksheet('Data_Responden').eachRow((row, i) => {
+    if (i > 1) names.push(String(row.getCell(2).value));
+  });
+  expect(names).toContain('Ayu Adminuji');
+  expect(names).not.toContain('Bima Adminuji');
+  expect(workbook.getWorksheet('Data_Responden').getCell('A1').fill.fgColor.argb).toBe('FF2F46C0');
+
+  const [summary] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('data-export-summary').click(),
+  ]);
+  expect(summary.suggestedFilename()).toMatch(/^Rangkuman Survei - Perempuan, .*\.xlsx$/);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.readFile(await summary.path());
+  expect(book.worksheets.map((s) => s.name)).toEqual([
+    'Ringkasan',
+    'Daftar_Responden',
+    'Tipe_Pembeli',
+    'Catatan',
+  ]);
+
+  await page.getByLabel('Sheet CSV').selectOption('Kamus_Soal');
+  const [csv] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('data-export-csv').click(),
+  ]);
+  expect(csv.suggestedFilename()).toMatch(/^Kamus_Soal - Perempuan, .*\.csv$/);
+}
+
 const countRespondents = () =>
   withTestDb(async (db) => {
     const { rows } = await db.query('SELECT count(*)::int AS n FROM respondents');
@@ -98,7 +139,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     });
   }
 
-  test('ekspor rangkuman: detail responden dan dashboard', async ({ browser, page }) => {
+  test('ekspor rangkuman: detail responden dan panel kecenderungan', async ({ browser, page }) => {
     await adminPage(browser, page, VIEWPORTS[0]);
     await page.goto('/admin/responden');
     await page.getByLabel('Cari nama').fill('Bima Adminuji');
@@ -119,15 +160,6 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     expect(text).toContain('Nama|Bima Adminuji');
 
     await page.goto('/admin');
-    const [all] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByTestId('export-summary').click(),
-    ]);
-    expect(all.suggestedFilename()).toMatch(/^Rangkuman Dashboard \(.*\)\.xlsx$/);
-    const summary = new ExcelJS.Workbook();
-    await summary.xlsx.readFile(await all.path());
-    expect(summary.worksheets.map((w) => w.name)).toEqual(['Ringkasan', 'Tipe_Pembeli', 'Catatan']);
-
     const [filtered] = await Promise.all([
       page.waitForEvent('download'),
       page.getByTestId('profile-export').click(),
@@ -146,30 +178,49 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     await expect(page.getByRole('alert')).toContainText('Responden tidak ditemukan.');
   });
 
-  test('ekspor Excel dari dashboard berisi 8 sheet', async ({ browser, page }) => {
-    await adminPage(browser, page, VIEWPORTS[1]);
-    await page.goto('/admin');
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('link', { name: 'Ekspor Excel' }).click(),
-    ]);
-    expect(download.suggestedFilename()).toMatch(/^Data Survei Lengkap \(.*\)\.xlsx$/);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(await download.path());
-    expect(workbook.worksheets.map((s) => s.name)).toEqual(SHEETS);
-    const names = [];
-    workbook.getWorksheet('Data_Responden').eachRow((row, i) => {
-      if (i > 1) names.push(String(row.getCell(2).value));
-    });
-    expect(names).toEqual(expect.arrayContaining(['Ayu Adminuji', 'Bima Adminuji']));
+  for (const vp of VIEWPORTS) {
+    test(`Data & Ekspor: filter → daftar → unduh sesuai filter @ ${vp.name}`, async ({
+      browser,
+      page,
+    }) => {
+      await adminPage(browser, page, vp);
+      await page.goto('/admin/ekspor');
+      await expect(page.getByRole('heading', { name: 'Data & Ekspor' })).toBeVisible();
+      await page.getByLabel('Jenis kelamin').selectOption('PEREMPUAN');
+      await page.getByLabel('Pendapatan').selectOption('LT_1JT');
+      const table = page.getByRole('region', { name: 'Tabel responden yang cocok' });
+      await expect(table.getByRole('link', { name: 'Ayu Adminuji' })).toBeVisible();
+      await expect(table.getByRole('link', { name: 'Bima Adminuji' })).toHaveCount(0);
+      await expect(page.getByText(/\d+ responden cocok/)).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+      await expectNoContrastViolations(page);
 
-    await page.getByLabel('Sheet CSV').selectOption('Kamus_Soal');
-    const [csv] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('link', { name: 'Ekspor CSV' }).click(),
-    ]);
-    expect(csv.suggestedFilename()).toMatch(/^Data Survei - Kamus_Soal \(.*\)\.csv$/);
-  });
+      // Batas ekspor 5/menit dipakai bersama semua tombol: unduhan cukup di satu viewport.
+      if (vp.width === VIEWPORTS[0].width) {
+        await downloadAllExports(page);
+      } else {
+        await expect(page.getByTestId('data-export-xlsx')).toHaveAttribute(
+          'href',
+          '/api/admin/export?gender=PEREMPUAN&pendapatan=LT_1JT',
+        );
+      }
+
+      // Tidak ada yang cocok: pesan kosong, tombol ekspor nonaktif; reset memulihkan daftar.
+      await page.getByLabel('Usia').selectOption('GTE_40');
+      await expect(page.getByText('Tidak ada responden yang cocok.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Ekspor Excel 8 sheet' })).toBeDisabled();
+      await expect(page.getByTestId('data-export-xlsx')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Reset filter' }).click();
+      await expect(table.getByRole('link', { name: 'Bima Adminuji' })).toBeVisible();
+
+      await table
+        .getByRole('row', { name: /Ayu Adminuji/ })
+        .getByRole('cell')
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/admin\/responden\/[0-9a-f-]{36}$/);
+    });
+  }
 
   test('zona bahaya: password salah ditolak, HAPUS + password menghapus', async ({
     browser,

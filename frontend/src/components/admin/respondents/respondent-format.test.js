@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { exportUrl } from '@/api/admin/respondents.js';
-
 import {
   attentionLabel,
   durationLabel,
@@ -51,16 +49,6 @@ describe('helper detail & ekspor', () => {
     expect(attentionLabel(false)).toBe('Gagal');
     expect(metaText(null)).toBe('-');
     expect(metaText({ kategori: 'Baju' })).toBe('{"kategori":"Baju"}');
-  });
-
-  it('URL ekspor: xlsx tanpa sheet, csv dengan sheet', () => {
-    expect(exportUrl({ scope: 'all' })).toBe('/api/admin/export?scope=all');
-    expect(exportUrl({ scope: 'completed', sheet: 'Log' })).toBe(
-      '/api/admin/export?scope=completed',
-    );
-    expect(exportUrl({ scope: 'all', format: 'csv', sheet: 'Data Responden' })).toBe(
-      '/api/admin/export?scope=all&format=csv&sheet=Data+Responden',
-    );
   });
 });
 

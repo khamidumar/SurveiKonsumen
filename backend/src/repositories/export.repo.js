@@ -1,12 +1,6 @@
 import { camelRow } from '../db/rows.js';
 import { REAL_RESPONDENT } from './respondent.repo.js';
 
-/** Klausa cakupan ekspor (selalu tanpa responden pratinjau). Nilai tetap, bukan input. */
-export function scopeClause(scope, alias = 'r') {
-  const base = `${alias}.${REAL_RESPONDENT}`;
-  return scope === 'completed' ? `${base} AND ${alias}.status = 'COMPLETED'` : base;
-}
-
 const groupBy = (rows, key) => {
   const map = new Map();
   for (const row of rows) {
@@ -33,16 +27,17 @@ export async function listAnsweredQuestionCodes(db) {
   return rows.map((r) => ({ code: r.code, hasOther: r.has_other }));
 }
 
-export async function listRespondentBatch(db, scope, afterSeq, limit) {
+/** Data_Responden untuk daftar id (sudah disaring service), urut nomor daftar. */
+export async function listRespondentsByIds(db, ids) {
   const { rows } = await db.query(
     `SELECT r.id, r.seq, r.nama, r.tanggal_lahir, r.usia, r.gender, r.pendapatan, r.paylater, r.status,
             r.started_at,
             r.survey_started_at, r.survey_done_at, r.shopping_start_at, r.finished_at,
             r.attention_passed, r.dup_flag
        FROM respondents r
-      WHERE ${scopeClause(scope)} AND r.seq > $1
-      ORDER BY r.seq ASC LIMIT $2`,
-    [afterSeq, limit],
+      WHERE r.id = ANY($1::uuid[]) AND r.${REAL_RESPONDENT}
+      ORDER BY r.seq ASC`,
+    [ids],
   );
   return rows.map(camelRow);
 }
@@ -114,7 +109,7 @@ export async function loadBatchDetails(db, respondentIds) {
  * Cursor memakai `cursor_ts` (teks, presisi mikrodetik): `Date` JS hanya milidetik sehingga
  * cursor dari `server_ts` bisa mengulang baris yang sama tanpa henti.
  */
-export async function listEventBatch(db, scope, cursor, limit) {
+export async function listEventBatch(db, ids, cursor, limit) {
   const { rows } = await db.query(
     `SELECT e.id, e.server_ts, e.server_ts::text AS cursor_ts, e.type, e.qty, e.duration_ms, e.meta, r.seq,
             COALESCE(d.snapshot->>'kode', p.kode) AS kode_produk
@@ -123,11 +118,11 @@ export async function listEventBatch(db, scope, cursor, limit) {
        LEFT JOIN product_displays d
               ON d.respondent_id = e.respondent_id AND d.product_id = e.product_id
        LEFT JOIN products p ON p.id = e.product_id
-      WHERE ${scopeClause(scope)}
+      WHERE e.respondent_id = ANY($4::uuid[]) AND r.${REAL_RESPONDENT}
         AND ($1::timestamptz IS NULL OR (e.server_ts, e.id) > ($1::timestamptz, $2::bigint))
       ORDER BY e.server_ts ASC, e.id ASC
       LIMIT $3`,
-    [cursor?.serverTs ?? null, cursor?.id ?? 0, limit],
+    [cursor?.serverTs ?? null, cursor?.id ?? 0, limit, ids],
   );
   return rows.map(camelRow);
 }

@@ -1,9 +1,5 @@
 import { SPEEDER_RATIO } from '@survei/shared/constants.js';
-import {
-  buildGroups,
-  kriteriaCross,
-  scaleReliability,
-} from '@survei/shared/profile/aggregate.js';
+import { buildGroups, kriteriaCross, scaleReliability } from '@survei/shared/profile/aggregate.js';
 import { ageBand, scoreRespondent } from '@survei/shared/profile/score.js';
 
 import { getPool } from '../db/pool.js';
@@ -44,11 +40,20 @@ export async function getProfileStats({ gender, pendapatan, usia, groupBy, inclu
     kriteriaDominan: r.kriteriaDominan,
     profile: scoreRespondent(answers.get(r.id) ?? []),
   }));
+  return summarizeProfiles(items, {
+    groupBy,
+    includeFlagged,
+    excludedFlagged: includeFlagged ? 0 : filtered.length - kept.length,
+  });
+}
+
+/** Ringkasan profil dari item `{ gender, pendapatan, usia, kriteriaDominan, profile }`. */
+export function summarizeProfiles(items, { groupBy, includeFlagged, excludedFlagged }) {
   return {
     groupBy,
     includeFlagged,
     total: items.length,
-    excludedFlagged: includeFlagged ? 0 : filtered.length - kept.length,
+    excludedFlagged,
     overall: buildGroups(items, 'none')[0],
     groups: groupBy === 'none' ? [] : buildGroups(items, groupBy),
     kriteria: kriteriaCross(items),
