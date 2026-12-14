@@ -773,3 +773,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Keputusan:** permintaan pemilik: file per responden memuat ID + nama + tanggal; ekspor lain memakai judul berbahasa Indonesia + tanggal dan jam WIB. Karakter yang dilarang Windows dibuang, nama dipotong 60 karakter. PRD §11 diperbarui.
 - **Alasan:** mudah dicari di folder unduhan tanpa membuka file.
 - **Dampak:** nama responden kini terlihat di nama file dan riwayat unduhan, jadi file perlu diperlakukan sebagai data pribadi. Nama tidak masuk log server (logger hanya mencatat status respons). Alternatif yang ditolak: ID saja.
+
+## 2026-12-14 — Gambar unggahan disimpan sebagai WebP
+
+- **Konteks:** format masukan dipertahankan, sehingga PNG berisi foto tetap sekitar 800 KB. Foto HP tegak bisa tersimpan 1200x1600 karena batas ukuran dihitung sebelum rotasi EXIF.
+- **Keputusan:** pemilik menyetujui setelah melihat mock perbandingan. Semua unggahan baru (satuan dan massal) disimpan sebagai WebP kualitas 82 dengan `smartSubsample`; rotasi dulu, lalu `fit: inside` 1200 px. Batas 2 MB, magic bytes, dan format masukan tidak berubah.
+- **Alasan:** pada tiga foto produk nyata ukuran turun dari 808-863 KB menjadi 62-106 KB, jadi katalog lebih cepat terbuka di HP responden.
+- **Dampak/Alternatif yang ditolak:** kompresi membuang sebagian detail halus. File lama tidak dikonversi karena nama file tidak pernah ditimpa dan snapshot katalog responden membekukan path lama. WebP lossless ditolak (sekitar 400 KB per foto).

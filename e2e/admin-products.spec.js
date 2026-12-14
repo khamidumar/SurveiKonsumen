@@ -131,7 +131,7 @@ test.describe('Admin: produk & impor', () => {
         ]);
         return rows[0];
       });
-      expect(saved.foto_url).toMatch(/^\/uploads\/[a-f0-9]+\.png$/);
+      expect(saved.foto_url).toMatch(/^\/uploads\/[a-f0-9]+\.webp$/);
       expect(saved.ongkir).toBe(12000);
 
       await page.getByRole('button', { name: `Hapus ${kode}` }).click();

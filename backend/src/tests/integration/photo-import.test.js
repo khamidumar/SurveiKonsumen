@@ -108,7 +108,7 @@ describe('Impor foto massal', () => {
       .query({ token: prev.body.importToken, name: byName['PH001.png'].tempFileName })
       .set('Cookie', admin.cookie);
     expect(file.status).toBe(200);
-    expect(file.headers['content-type']).toBe('image/png');
+    expect(file.headers['content-type']).toBe('image/webp');
     const traversal = await api()
       .get('/api/admin/products/photos/file')
       .query({ token: prev.body.importToken, name: '../../.env' })
@@ -120,7 +120,7 @@ describe('Impor foto massal', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, savedCount: 1, skippedExisting: 1, overwrittenCount: 0 });
     const p1 = await findProductByKode('PH001');
-    expect(p1.foto_url).toMatch(/^\/uploads\/[a-f0-9]{32}\.png$/);
+    expect(p1.foto_url).toMatch(/^\/uploads\/[a-f0-9]{32}\.webp$/);
     expect((await findProductByKode('PH002')).foto_url).toBe('/uploads/0123456789abcdef.jpg');
     expect(await uploadNames()).toContain(fileName(p1.foto_url));
 

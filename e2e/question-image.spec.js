@@ -90,7 +90,7 @@ test.describe('Gambar soal (PRD v1.10)', () => {
         const row = page.locator('li', { hasText: CODE });
         await expect(row.getByText('Bergambar')).toBeVisible();
         expect(await imageUrl()).toEqual({
-          image_url: expect.stringMatching(/^\/uploads\/[a-f0-9]+\.png$/),
+          image_url: expect.stringMatching(/^\/uploads\/[a-f0-9]+\.webp$/),
           image_alt: ALT,
         });
 

@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.24** (revisi dari v1.23)                             |
+| Versi dokumen | **1.25** (revisi dari v1.24)                             |
 | Tanggal       | 14 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.24 → v1.25
+
+| #   | Perubahan                                                                                                                                                                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Gambar unggahan disimpan sebagai WebP** (arahan pemilik 14 Des 2026): foto produk dan gambar soal, satuan maupun massal, sisi terpanjang ≤ 1200 px setelah diputar sesuai EXIF. Masukan tetap jpg/png/webp maks 2 MB. File lama tidak diubah. |
 
 ## Changelog v1.23 → v1.24
 
@@ -467,7 +473,7 @@ Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Set
 
 - **FR-A-20** Form: kode produk (unik), grup produk, nama, kategori, harga normal, harga diskon (opsional, harus < harga normal), rating (0.0–5.0, 1 desimal), jumlah terjual, tipe kriteria, foto, deskripsi (opsional), aktif.
 - **FR-A-21** Lencana diskon dihitung otomatis: `round((1 - diskon/normal) * 100)`.
-- **FR-A-22** Upload foto: jpg/png/webp, maks 2 MB, verifikasi tipe lewat _magic bytes_ (bukan hanya ekstensi), nama file di-generate acak, dimensi dinormalisasi (maks 1200 px sisi panjang). Jika tanpa foto → placeholder.
+- **FR-A-22** Upload foto: jpg/png/webp, maks 2 MB, verifikasi tipe lewat _magic bytes_ (bukan hanya ekstensi), nama file di-generate acak, dimensi dinormalisasi (maks 1200 px sisi panjang) dan disimpan sebagai WebP (v1.25). Jika tanpa foto → placeholder.
 - **FR-A-23** Tabel produk: pencarian, filter (kategori, kriteria, grup, aktif), pagination. Ringkasan di atas tabel: total produk, jumlah produk aktif (= isi katalog setiap responden), dan jumlah per kriteria.
 - **FR-A-24** Produk yang pernah tampil/dibeli responden **tidak dihapus permanen** (soft delete).
 

@@ -183,12 +183,12 @@ describe('Upload foto produk', () => {
       'nama-asli.png',
     );
     expect(first.status).toBe(200);
-    expect(first.body.fotoUrl).toMatch(/^\/uploads\/[a-f0-9]{32}\.png$/);
+    expect(first.body.fotoUrl).toMatch(/^\/uploads\/[a-f0-9]{32}\.webp$/);
     expect(first.body.fotoUrl).not.toContain('nama-asli');
 
     const served = await api().get(first.body.fotoUrl);
     expect(served.status).toBe(200);
-    expect(served.headers['content-type']).toBe('image/png');
+    expect(served.headers['content-type']).toBe('image/webp');
 
     const second = await uploadPhoto(id, await pngBuffer());
     expect(second.status).toBe(200);
@@ -206,6 +206,7 @@ describe('Upload foto produk', () => {
     const filePath = `${getEnv().UPLOAD_DIR}/${res.body.fotoUrl.split('/').pop()}`;
     const meta = await sharp(filePath).metadata();
     expect(meta.width).toBe(1200);
+    expect(meta.format).toBe('webp');
     expect((await stat(filePath)).size).toBeGreaterThan(0);
   });
 

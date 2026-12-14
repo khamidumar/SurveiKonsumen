@@ -79,7 +79,7 @@ describe('Gambar soal: unggah & hapus (FR-A-19a)', () => {
     expect(first.status).toBe(200);
     expect(first.body.versioned).toBe(false);
     expect(first.body.question.id).toBe(q01.id);
-    expect(first.body.question.imageUrl).toMatch(/^\/uploads\/[a-f0-9]+\.png$/);
+    expect(first.body.question.imageUrl).toMatch(/^\/uploads\/[a-f0-9]+\.webp$/);
     expect(await uploadNames()).toContain(fileName(first.body.question.imageUrl));
 
     const second = await upload(q01.id, png);
@@ -216,7 +216,7 @@ describe('Unggah gambar soal massal (FR-A-19b)', () => {
       .query({ token: res.body.importToken, name: file.tempFileName })
       .set('Cookie', admin.cookie);
     expect(preview.status).toBe(200);
-    expect(preview.headers['content-type']).toBe('image/png');
+    expect(preview.headers['content-type']).toBe('image/webp');
   });
 
   it('commit: tanpa timpa melewati soal bergambar; soal berjawaban mendapat versi baru', async () => {

@@ -5,6 +5,7 @@ import {
   MAX_IMAGE_BYTES,
   normalizeImage,
   randomImageFilename,
+  STORED_EXT,
   uploadsDir,
   validateImageBuffer,
 } from './image.js';
@@ -43,15 +44,15 @@ export async function saveTempNormalizedImage(token, originalBuffer) {
   const validated = validateImageBuffer(originalBuffer);
   if (!validated.ok) return { error: validated.error.message };
   try {
-    const normalized = await normalizeImage(validated.value.buffer, validated.value.mime);
+    const normalized = await normalizeImage(validated.value.buffer);
     if (normalized.byteLength > MAX_IMAGE_BYTES) {
       return { error: 'Ukuran gambar setelah normalisasi masih melebihi 2 MB.' };
     }
-    const tempFileName = randomImageFilename(validated.value.ext);
+    const tempFileName = randomImageFilename(STORED_EXT);
     const dir = tempDirForToken(token);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, tempFileName), normalized);
-    return { tempFileName, ext: validated.value.ext };
+    return { tempFileName, ext: STORED_EXT };
   } catch {
     return { error: 'Gambar tidak dapat diproses.' };
   }

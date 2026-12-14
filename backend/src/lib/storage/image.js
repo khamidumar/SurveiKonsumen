@@ -8,6 +8,8 @@ import { getEnv } from '../../config/env.js';
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_IMAGE_SIDE = 1200;
+/** Semua unggahan disimpan ulang dalam format ini; `jpg`/`png` tetap dikenali untuk file lama. */
+export const STORED_EXT = 'webp';
 const SAFE_NAME = /^[a-f0-9]+\.(jpg|png|webp)$/;
 
 /** Jenis gambar dari magic bytes (bukan ekstensi/MIME kiriman klien). */
@@ -27,8 +29,6 @@ export function detectImageMime(buffer) {
   return null;
 }
 
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
-
 export function validateImageBuffer(buffer) {
   if (buffer.byteLength > MAX_IMAGE_BYTES) {
     return { ok: false, error: { code: 'TOO_LARGE', message: 'Ukuran file melebihi 2 MB.' } };
@@ -43,25 +43,25 @@ export function validateImageBuffer(buffer) {
       },
     };
   }
-  return { ok: true, value: { buffer, mime, ext: EXT[mime] } };
+  return { ok: true, value: { buffer, mime } };
 }
 
-/** Sisi terpanjang ≤ 1200 px, format dipertahankan, metadata dibuang. */
-export async function normalizeImage(buffer, mime) {
-  const meta = await sharp(buffer, { failOn: 'error' }).metadata();
-  const width = meta.width ?? 0;
-  const height = meta.height ?? 0;
-  let pipeline = sharp(buffer, { failOn: 'error' }).rotate();
-  if (Math.max(width, height) > MAX_IMAGE_SIDE) {
-    pipeline = pipeline.resize(
-      width >= height
-        ? { width: MAX_IMAGE_SIDE, withoutEnlargement: true }
-        : { height: MAX_IMAGE_SIDE, withoutEnlargement: true },
-    );
-  }
-  if (mime === 'image/jpeg') return pipeline.jpeg({ quality: 85, mozjpeg: true }).toBuffer();
-  if (mime === 'image/png') return pipeline.png({ compressionLevel: 9 }).toBuffer();
-  return pipeline.webp({ quality: 85 }).toBuffer();
+/** Disimpan sebagai WebP, sisi terpanjang ≤ 1200 px, metadata dibuang, transparansi tetap. */
+export async function normalizeImage(buffer) {
+  return (
+    sharp(buffer, { failOn: 'error' })
+      // Putar dulu sesuai EXIF: batas ukuran harus berlaku pada gambar yang sudah tegak.
+      .rotate()
+      .resize({
+        width: MAX_IMAGE_SIDE,
+        height: MAX_IMAGE_SIDE,
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      // smartSubsample menjaga tulisan berwarna pada gambar soal tetap tajam.
+      .webp({ quality: 82, smartSubsample: true })
+      .toBuffer()
+  );
 }
 
 export function uploadsDir() {
@@ -107,7 +107,7 @@ export async function processAndStoreImage(input) {
   const validated = validateImageBuffer(input);
   if (!validated.ok) return validated;
   try {
-    const normalized = await normalizeImage(validated.value.buffer, validated.value.mime);
+    const normalized = await normalizeImage(validated.value.buffer);
     if (normalized.byteLength > MAX_IMAGE_BYTES) {
       return {
         ok: false,
@@ -117,7 +117,7 @@ export async function processAndStoreImage(input) {
         },
       };
     }
-    const stored = await saveImageToUploads(normalized, randomImageFilename(validated.value.ext));
+    const stored = await saveImageToUploads(normalized, randomImageFilename(STORED_EXT));
     return { ok: true, ...stored };
   } catch {
     return { ok: false, error: { code: 'INVALID_IMAGE', message: 'Gambar tidak dapat diproses.' } };
