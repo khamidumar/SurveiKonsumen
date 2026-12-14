@@ -11,10 +11,11 @@ import { jsonBody } from './middleware/json-body.js';
 import { httpLogger } from './middleware/logger.js';
 import { requestId } from './middleware/request-id.js';
 import { securityHeaders } from './middleware/security-headers.js';
+import { createAdminStream } from './realtime/admin-stream.js';
 import { createApiRouter } from './routes/index.js';
 
 /** Bangun aplikasi Express (dipakai server.js dan Supertest). */
-export function createApp() {
+export function createApp({ adminStream = createAdminStream() } = {}) {
   const env = getEnv();
   const app = express();
   app.disable('x-powered-by');
@@ -26,7 +27,7 @@ export function createApp() {
   app.use(securityHeaders());
   app.use(cookieParser());
 
-  app.use('/api', jsonBody, createApiRouter());
+  app.use('/api', jsonBody, createApiRouter({ adminStream }));
   app.use('/api', apiNotFound);
 
   mountUploads(app, env.UPLOAD_DIR);

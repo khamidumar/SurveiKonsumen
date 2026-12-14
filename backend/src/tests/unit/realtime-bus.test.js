@@ -32,6 +32,17 @@ describe('realtime bus', () => {
     expect(sent).toEqual([['questions'], ['settings']]);
   });
 
+  it('bawaan: paling banyak satu kiriman tiap 10 detik', () => {
+    const bus = createRealtimeBus();
+    const listener = vi.fn();
+    bus.subscribe(listener);
+    bus.publish('respondents');
+    vi.advanceTimersByTime(9999);
+    expect(listener).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(listener).toHaveBeenCalledExactlyOnceWith(['respondents']);
+  });
+
   it('berhenti mengirim setelah unsubscribe', () => {
     const bus = createRealtimeBus({ delayMs: 10 });
     const listener = vi.fn();

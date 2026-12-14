@@ -1,6 +1,6 @@
 import {
   REALTIME_TOPICS,
-  REALTIME_UNAUTHORIZED_CODE,
+  REALTIME_UNAUTHORIZED_EVENT,
   realtimeMessageSchema,
 } from '@survei/shared/validators/realtime.js';
 
@@ -17,29 +17,38 @@ function parseTopics(data) {
 }
 
 /**
- * Koneksi sinyal admin dengan sambung ulang otomatis. Setelah sempat putus, semua topik
- * disegarkan karena perubahan selama putus tidak dikirim ulang oleh server.
+ * Aliran sinyal admin (SSE) dengan sambung ulang sendiri: `EventSource` menyerah permanen bila
+ * server sempat menjawab 502 saat restart. Setelah sempat putus, semua topik disegarkan karena
+ * perubahan selama putus tidak dikirim ulang oleh server.
  */
-export function connectRealtime({ url, onTopics, WebSocketImpl = window.WebSocket }) {
-  let socket = null;
+export function connectRealtime({ url, onTopics, EventSourceImpl = window.EventSource }) {
+  let source = null;
   let timer = null;
   let delay = MIN_DELAY_MS;
   let missed = false;
   let stopped = false;
 
+  function close() {
+    stopped = true;
+    clearTimeout(timer);
+    source.close();
+  }
+
   function open() {
-    socket = new WebSocketImpl(url);
-    socket.onopen = () => {
+    source = new EventSourceImpl(url);
+    source.onopen = () => {
       delay = MIN_DELAY_MS;
       if (missed) onTopics(REALTIME_TOPICS);
       missed = false;
     };
-    socket.onmessage = ({ data }) => {
+    source.onmessage = ({ data }) => {
       const topics = parseTopics(data);
       if (topics) onTopics(topics);
     };
-    socket.onclose = ({ code }) => {
-      if (stopped || code === REALTIME_UNAUTHORIZED_CODE) return;
+    source.addEventListener(REALTIME_UNAUTHORIZED_EVENT, close);
+    source.onerror = () => {
+      if (stopped) return;
+      source.close();
       missed = true;
       timer = setTimeout(open, delay);
       delay = Math.min(delay * 2, MAX_DELAY_MS);
@@ -47,11 +56,5 @@ export function connectRealtime({ url, onTopics, WebSocketImpl = window.WebSocke
   }
 
   open();
-  return {
-    close() {
-      stopped = true;
-      clearTimeout(timer);
-      socket.close();
-    },
-  };
+  return { close };
 }

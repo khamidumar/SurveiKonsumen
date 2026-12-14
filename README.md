@@ -58,19 +58,11 @@ Sebelum menyatakan pekerjaan selesai: `pnpm lint && pnpm test && pnpm test:e2e` 
 3. Jalankan `pnpm dev:lan`, lalu buka `http://192.168.1.10:5173` di HP.
 4. Bila HP tidak bisa terhubung: pastikan profil Wi-Fi Windows bertipe _Private_ dan Node.js diizinkan di Windows Firewall. IP dari DHCP bisa berubah; perbarui `APP_EXTRA_ORIGINS` bila berubah.
 
-## Auto-refresh admin (WebSocket)
+## Auto-refresh admin (SSE)
 
-Halaman `/admin` memperbarui data sendiri lewat `/api/admin/ws` (kecuali Pengaturan). Server harus satu proses. Di belakang Nginx, teruskan upgrade WebSocket:
+Halaman `/admin` memperbarui data sendiri lewat aliran `GET /api/admin/stream` (kecuali Pengaturan), paling banyak sekali tiap 10 detik. Server harus satu proses. Di belakang Nginx tidak perlu pengaturan khusus: server mengirim `X-Accel-Buffering: no` dan detak tiap 25 detik (di bawah `proxy_read_timeout` bawaan 60 detik).
 
-```nginx
-location /api/admin/ws {
-  proxy_pass http://127.0.0.1:3000;
-  proxy_http_version 1.1;
-  proxy_set_header Upgrade $http_upgrade;
-  proxy_set_header Connection "upgrade";
-  proxy_set_header Host $host;
-}
-```
+Tanpa HTTP/2 (dev atau akses LAN), browser membatasi 6 koneksi per alamat, jadi jangan membuka 6 tab admin sekaligus.
 
 ## Uji beban
 

@@ -11,7 +11,7 @@ import { respondentRouter } from './respondent.routes.js';
 import { shopRouter } from './shop.routes.js';
 import { surveyRouter } from './survey.routes.js';
 
-export function createApiRouter() {
+export function createApiRouter({ adminStream }) {
   const api = Router();
   api.use(publishChanges);
   api.use(healthRouter);
@@ -22,6 +22,6 @@ export function createApiRouter() {
   api.use(shopRouter);
   api.use(eventsRouter);
   api.use(previewRouter);
-  api.use('/admin', createAdminRouter());
+  api.use('/admin', createAdminRouter({ adminStream }));
   return api;
 }

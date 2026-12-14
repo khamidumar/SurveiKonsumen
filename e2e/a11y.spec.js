@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { loginAdminCookies } from './helpers/admin-session.js';
 import { expectNoAxeViolations, VIEWPORTS } from './helpers/axe.js';
 import { E2E_BASE_URL } from './helpers/e2e-env.js';
+import { muteRealtime } from './helpers/realtime.js';
 import {
   deleteRespondent,
   registerViaApi,
@@ -40,6 +41,7 @@ const ADMIN_ROUTES = [
 
 async function scan(page, vp, route) {
   await page.setViewportSize({ width: vp.width, height: vp.height });
+  await muteRealtime(page);
   await page.goto(route);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('h1').first()).toBeVisible();

@@ -4,20 +4,23 @@ import { REALTIME_TOPICS } from '@survei/shared/validators/realtime.js';
 
 import { connectRealtime } from './client.js';
 
-class FakeSocket {
+class FakeSource {
   static all = [];
   constructor(url) {
     this.url = url;
-    this.closedByClient = false;
-    FakeSocket.all.push(this);
+    this.closed = false;
+    this.listeners = {};
+    FakeSource.all.push(this);
+  }
+  addEventListener(name, listener) {
+    this.listeners[name] = listener;
   }
   close() {
-    this.closedByClient = true;
-    this.onclose?.({ code: 1000 });
+    this.closed = true;
   }
 }
-const last = () => FakeSocket.all.at(-1);
-const drop = (code = 1006) => last().onclose({ code });
+const last = () => FakeSource.all.at(-1);
+const drop = () => last().onerror();
 const say = (data) => last().onmessage({ data });
 
 let onTopics;
@@ -25,9 +28,9 @@ let client;
 
 beforeEach(() => {
   vi.useFakeTimers();
-  FakeSocket.all = [];
+  FakeSource.all = [];
   onTopics = vi.fn();
-  client = connectRealtime({ url: 'ws://x/api/admin/ws', onTopics, WebSocketImpl: FakeSocket });
+  client = connectRealtime({ url: '/api/admin/stream', onTopics, EventSourceImpl: FakeSource });
 });
 afterEach(() => {
   client.close();
@@ -50,14 +53,16 @@ describe('klien realtime admin', () => {
     expect(onTopics).not.toHaveBeenCalled();
   });
 
-  it('menyambung ulang dengan jeda berlipat, paling lama 30 detik', () => {
+  it('menutup sumber yang galat lalu menyambung ulang dengan jeda berlipat, paling lama 30 detik', () => {
     for (const delay of [1000, 2000, 4000, 8000, 16000, 30000, 30000]) {
-      const count = FakeSocket.all.length;
+      const source = last();
+      const count = FakeSource.all.length;
       drop();
+      expect(source.closed).toBe(true);
       vi.advanceTimersByTime(delay - 1);
-      expect(FakeSocket.all).toHaveLength(count);
+      expect(FakeSource.all).toHaveLength(count);
       vi.advanceTimersByTime(1);
-      expect(FakeSocket.all).toHaveLength(count + 1);
+      expect(FakeSource.all).toHaveLength(count + 1);
     }
   });
 
@@ -70,19 +75,20 @@ describe('klien realtime admin', () => {
     expect(onTopics).toHaveBeenCalledExactlyOnceWith(REALTIME_TOPICS);
     drop();
     vi.advanceTimersByTime(1000);
-    expect(FakeSocket.all).toHaveLength(3);
+    expect(FakeSource.all).toHaveLength(3);
   });
 
-  it('tidak menyambung ulang bila sesi ditolak (4401)', () => {
-    drop(4401);
+  it('tidak menyambung ulang bila server menyatakan sesi tidak sah', () => {
+    last().listeners.unauthorized();
+    expect(last().closed).toBe(true);
     vi.advanceTimersByTime(60_000);
-    expect(FakeSocket.all).toHaveLength(1);
+    expect(FakeSource.all).toHaveLength(1);
   });
 
-  it('close() menutup socket dan menghentikan sambung ulang', () => {
+  it('close() menutup sumber dan menghentikan sambung ulang', () => {
     drop();
     client.close();
     vi.advanceTimersByTime(60_000);
-    expect(FakeSocket.all).toHaveLength(1);
+    expect(FakeSource.all).toHaveLength(1);
   });
 });

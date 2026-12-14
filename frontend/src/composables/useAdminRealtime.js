@@ -18,9 +18,8 @@ export function useAdminRealtime(enabled) {
 
   function connect() {
     const refresher = createRefresher(queryClient);
-    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
     const client = connectRealtime({
-      url: `${scheme}://${window.location.host}${REALTIME_PATH}`,
+      url: REALTIME_PATH,
       onTopics: refresher.push,
     });
     stop = () => {

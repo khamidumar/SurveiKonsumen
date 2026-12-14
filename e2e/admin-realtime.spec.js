@@ -14,13 +14,19 @@ async function register(browser, nama) {
 
 /** Buka halaman admin dan tunggu sinyal realtime tersambung. */
 async function openLive(page, path) {
-  const socket = page.waitForEvent('websocket', (ws) => ws.url().endsWith('/api/admin/ws'));
+  const stream = page.waitForResponse(
+    (res) => res.url().endsWith('/api/admin/stream') && res.status() === 200,
+  );
   await page.goto(path);
-  await socket;
+  await stream;
   await page.evaluate(() => (window.__tanpaReload = true));
 }
 
-test.describe('Admin: auto-refresh lewat WebSocket', () => {
+/** Sinyal dikirim paling banyak tiap 10 detik, jadi batas tunggu harus di atasnya. */
+const SIGNAL_TIMEOUT = 20_000;
+
+test.describe('Admin: auto-refresh lewat SSE', () => {
+  test.describe.configure({ timeout: 90_000 });
   test.beforeAll(async () => setSurveyOpen(true));
   test.afterAll(async () => {
     for (const id of created) await deleteRespondent(id);
@@ -38,7 +44,7 @@ test.describe('Admin: auto-refresh lewat WebSocket', () => {
         Number((await progress.getByText(/dari .* responden/).innerText()).match(/dari (\d+)/)[1]);
       const before = await total();
       await register(browser, `Sinta Dasbor ${label}`);
-      await expect.poll(total, { timeout: 10_000 }).toBe(before + 1);
+      await expect.poll(total, { timeout: SIGNAL_TIMEOUT }).toBe(before + 1);
       expect(await page.evaluate(() => window.__tanpaReload)).toBe(true);
 
       await openLive(page, '/admin/responden');
@@ -46,7 +52,7 @@ test.describe('Admin: auto-refresh lewat WebSocket', () => {
       await expect(page.getByRole('heading', { name: 'Data Responden' })).toBeVisible();
       await register(browser, nama);
       await expect(page.getByText(nama).locator('visible=true').first()).toBeVisible({
-        timeout: 10_000,
+        timeout: SIGNAL_TIMEOUT,
       });
       expect(await page.evaluate(() => window.__tanpaReload)).toBe(true);
     });

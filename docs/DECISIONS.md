@@ -780,3 +780,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Keputusan:** pemilik menyetujui setelah melihat mock perbandingan. Semua unggahan baru (satuan dan massal) disimpan sebagai WebP kualitas 82 dengan `smartSubsample`; rotasi dulu, lalu `fit: inside` 1200 px. Batas 2 MB, magic bytes, dan format masukan tidak berubah.
 - **Alasan:** pada tiga foto produk nyata ukuran turun dari 808-863 KB menjadi 62-106 KB, jadi katalog lebih cepat terbuka di HP responden.
 - **Dampak/Alternatif yang ditolak:** kompresi membuang sebagian detail halus. File lama tidak dikonversi karena nama file tidak pernah ditimpa dan snapshot katalog responden membekukan path lama. WebP lossless ditolak (sekitar 400 KB per foto).
+
+## 2026-12-14 — Auto-refresh admin pindah dari WebSocket ke SSE
+
+- **Konteks:** pemilik meminta SSE agar pemasangan di server lebih sederhana. Menggantikan keputusan "Auto-refresh admin lewat WebSocket" di atas.
+- **Keputusan:** `GET /api/admin/stream` di belakang `requireAdmin`; klien `EventSource` dengan sambung ulang sendiri. Jeda penggabungan sinyal naik dari 2 ke 10 detik (dipilih pemilik). Dependensi `ws` dihapus.
+- **Alasan:** arahnya memang hanya server ke browser, cukup HTTP biasa. Saat survei ramai, data admin diambil ulang paling banyak 6 kali per menit (sebelumnya 30).
+- **Dampak/Alternatif yang ditolak:** pemeriksaan `Origin` yang ada di upgrade WebSocket tidak berlaku untuk `EventSource` se-asal; perlindungan bertumpu pada cookie `SameSite=Lax`, tanpa CORS, dan jalur yang hanya membaca. Lewat HTTP/1.1 browser membatasi 6 koneksi per alamat. Spec e2e yang memakai `networkidle` memblokir aliran ini.

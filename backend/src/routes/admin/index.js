@@ -14,10 +14,11 @@ import { adminSettingsRouter } from './settings.routes.js';
  * Semua /api/admin/** kecuali login dan lupa/reset password wajib sesi admin (401).
  * Urutan sama dengan proxy aplikasi lama: sesi dicek sebelum Origin dan body.
  */
-export function createAdminRouter() {
+export function createAdminRouter({ adminStream }) {
   const admin = Router();
   admin.use(adminLoginRouter);
   admin.use(requireAdmin);
+  admin.get('/stream', adminStream.handler);
   admin.use(adminAuthRouter);
   admin.use(adminUsersRouter);
   admin.use(adminSettingsRouter);

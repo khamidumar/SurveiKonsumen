@@ -3,7 +3,7 @@
  * `delayMs`, supaya autosave dan log perilaku banyak responden tidak membanjiri admin.
  * Hanya berlaku untuk satu proses server.
  */
-export function createRealtimeBus({ delayMs = 2000 } = {}) {
+export function createRealtimeBus({ delayMs = 10_000 } = {}) {
   const listeners = new Set();
   const pending = new Set();
   let timer = null;

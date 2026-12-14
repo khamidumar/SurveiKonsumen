@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { loginAdminCookies } from './helpers/admin-session.js';
 import { expectNoContrastViolations, VIEWPORTS } from './helpers/axe.js';
 import { E2E_BASE_URL } from './helpers/e2e-env.js';
+import { muteRealtime } from './helpers/realtime.js';
 import { assertNoHorizontalScroll } from './helpers/respondent.js';
 
 // Tema admin (terang/gelap) hanya untuk admin; halaman responden tetap terang.
@@ -78,6 +79,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
           test(`${route} tema ${theme} & kontras AA @ ${vp.name}`, async ({ page, context }) => {
             await context.addCookies([themeCookie(theme)]);
             await page.setViewportSize({ width: vp.width, height: vp.height });
+            await muteRealtime(page);
             await page.goto(route);
             await page.waitForLoadState('networkidle');
             await expect(page.locator('h1').first()).toBeVisible();
@@ -110,7 +112,10 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
           'true',
         );
         // Warna ikon matahari tidak boleh bocor ke teks halaman (pernah mewarnai semua teks kuning).
-        const h1Color = await page.locator('h1').first().evaluate((e) => getComputedStyle(e).color);
+        const h1Color = await page
+          .locator('h1')
+          .first()
+          .evaluate((e) => getComputedStyle(e).color);
         expect(h1Color).not.toBe('rgb(252, 211, 77)');
         await assertNoHorizontalScroll(page, vp.width);
 

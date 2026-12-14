@@ -16,12 +16,17 @@ import { createAuditLog } from './audit.service.js';
 const WRONG_CREDENTIALS = 'Email atau password yang Anda masukkan salah.';
 
 /** Sesi admin dari token cookie: JWT valid, akun ada & aktif, dan versi sesi cocok. */
-export async function getAdminSession(token) {
+/** Seperti `getAdminSession`, tetapi galat database dilempar (bukan dianggap sesi tidak sah). */
+export async function readAdminSession(token) {
   const payload = await readAdminSessionToken(token);
   if (!payload) return null;
-  const user = await adminUsers.findById(getPool(), payload.sub).catch(() => null);
+  const user = await adminUsers.findById(getPool(), payload.sub);
   if (!user?.isActive || user.sessionVersion !== payload.ver) return null;
   return { userId: user.id, email: user.email };
+}
+
+export async function getAdminSession(token) {
+  return readAdminSession(token).catch(() => null);
 }
 
 async function registerFailedLogin(db, admin) {
