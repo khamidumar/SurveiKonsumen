@@ -3,23 +3,22 @@ import { fileURLToPath, URL } from 'node:url';
 import vue from '@vitejs/plugin-vue';
 import { defineConfig, loadEnv } from 'vite';
 
-const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const frontendRoot = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig(({ mode }) => {
-  // PORT backend dibaca dari .env di akar repo (sama dengan yang dipakai Express).
-  const rootEnv = loadEnv(mode, repoRoot, '');
-  const backend = rootEnv.VITE_BACKEND_URL || `http://localhost:${rootEnv.PORT || 3000}`;
+  // Dari frontend/.env. Bila PORT di backend/.env bukan 3000, isi VITE_BACKEND_URL.
+  const env = loadEnv(mode, frontendRoot, '');
+  const backend = env.VITE_BACKEND_URL || 'http://localhost:3000';
 
   return {
     plugins: [vue()],
-    envDir: repoRoot,
     envPrefix: 'VITE_PUBLIC_',
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
     server: {
       // DEV_HOST=0.0.0.0 membuka dev server ke jaringan lokal (coba dari HP). Bawaan: hanya laptop ini.
-      host: rootEnv.DEV_HOST || 'localhost',
+      host: env.DEV_HOST || 'localhost',
       port: 5173,
       strictPort: true,
       // Izinkan akses lewat tunnel ngrok (`pnpm dev:ngrok`); Vite menolak Host asing secara bawaan.

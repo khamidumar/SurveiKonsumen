@@ -763,22 +763,26 @@ Chrome, Safari (iOS 15+), Firefox, Edge — dua versi mayor terakhir. Android Ch
 ```
 survei-konsumen/
 ├─ PRD.md  AGENTS.md  docs/ (DECISIONS.md, PLAN-REBUILD-EXPRESS-VUE-POSTGRES.md)
-├─ docker-compose.yml  .env.example  package.json  pnpm-workspace.yaml  eslint.config.js
+├─ docker-compose.yml  package.json  pnpm-workspace.yaml  eslint.config.js
 ├─ e2e/                         # Playwright
 ├─ shared/src/                  # validators/ (Zod), constants, error-codes, money, format, age
 ├─ backend/
+│  ├─ .env.example
 │  ├─ db/  migrations/*.sql  migrate.js  reset.js  seed.js  seed-demo.js
 │  ├─ uploads/                  # git-ignored
 │  └─ src/  app.js  server.js  config/  db/  repositories/  middleware/  routes/
 │           controllers/  services/  lib/  tests/
 └─ frontend/
+   ├─ .env.example
    ├─ public/placeholder-product.svg
    └─ src/  router/  api/  stores/  composables/  lib/  styles/  components/  layouts/  pages/
 ```
 
 Lapisan backend: `route → middleware → controller → service → repository → PostgreSQL`. `backend` dan `frontend` tidak saling mengimpor; kode bersama hanya lewat `@survei/shared`.
 
-`.env.example`:
+Tiap aplikasi membaca file env-nya sendiri (`backend/.env`, `frontend/.env`); tidak ada `.env` di akar repo. `frontend/.env.example` hanya berisi `VITE_BACKEND_URL` (alamat proxy dev, bawaan `http://localhost:3000`) dan `DEV_HOST` (`0.0.0.0` = buka Vite ke jaringan lokal).
+
+`backend/.env.example`:
 
 ```
 DATABASE_URL="postgresql://survei:survei@localhost:5432/survei_v2"
@@ -789,7 +793,6 @@ ADMIN_EMAIL="admin@example.com"
 ADMIN_PASSWORD="ganti-saat-seed-minimal-10-karakter"
 APP_URL="http://localhost:5173"
 # APP_EXTRA_ORIGINS="http://192.168.1.10:5173"   # origin tambahan (dipisah koma)
-# DEV_HOST=localhost                            # 0.0.0.0 = buka Vite ke jaringan lokal
 PORT=3000
 UPLOAD_DIR="backend/uploads"
 TRUST_PROXY=false

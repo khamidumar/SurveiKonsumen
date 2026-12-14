@@ -3,9 +3,9 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-import { REPO_ROOT } from './paths.js';
+import { ENV_FILE, REPO_ROOT } from './paths.js';
 
-dotenv.config({ path: path.join(REPO_ROOT, '.env'), quiet: true });
+dotenv.config({ path: ENV_FILE, quiet: true });
 
 const booleanString = z
   .union([z.boolean(), z.string()])

@@ -787,3 +787,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - **Keputusan:** `GET /api/admin/stream` di belakang `requireAdmin`; klien `EventSource` dengan sambung ulang sendiri. Jeda penggabungan sinyal naik dari 2 ke 10 detik (dipilih pemilik). Dependensi `ws` dihapus.
 - **Alasan:** arahnya memang hanya server ke browser, cukup HTTP biasa. Saat survei ramai, data admin diambil ulang paling banyak 6 kali per menit (sebelumnya 30).
 - **Dampak/Alternatif yang ditolak:** pemeriksaan `Origin` yang ada di upgrade WebSocket tidak berlaku untuk `EventSource` se-asal; perlindungan bertumpu pada cookie `SameSite=Lax`, tanpa CORS, dan jalur yang hanya membaca. Lewat HTTP/1.1 browser membatasi 6 koneksi per alamat. Spec e2e yang memakai `networkidle` memblokir aliran ini.
+
+## 2026-12-14 — File env dipisah per aplikasi
+
+- **Konteks:** satu `.env` di akar repo dibaca backend, skrip, tes, dan konfigurasi Vite. Senior pemilik menyarankan memindahkannya agar lebih rapi.
+- **Keputusan:** pemilik memilih `backend/.env` dan `frontend/.env`. Frontend tidak lagi membaca file env backend; alamat proxy dev berasal dari `VITE_BACKEND_URL` (bawaan port 3000).
+- **Alasan:** batas tiap aplikasi jelas, dan rahasia backend tidak lagi berada di sumber env yang dipakai untuk bundle browser.
+- **Dampak/Alternatif yang ditolak:** bila `PORT` backend diubah, `VITE_BACKEND_URL` harus ikut diubah. Server yang sudah terpasang harus memindahkan `.env` ke `backend/`. Tetap satu file di akar (lebih sederhana) tidak dipilih.

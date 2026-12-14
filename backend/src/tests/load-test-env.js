@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import dotenv from 'dotenv';
 
-import { REPO_ROOT } from '../config/paths.js';
+import { ENV_FILE } from '../config/paths.js';
 import { resolveTestDatabaseUrl } from './test-env.js';
 
 /**
@@ -11,7 +11,7 @@ import { resolveTestDatabaseUrl } from './test-env.js';
  * disimpan di DEV_DATABASE_URL_ORIGINAL agar pemanggilan kedua (worker) tetap aman.
  */
 export function applyTestEnv() {
-  dotenv.config({ path: path.join(REPO_ROOT, '.env'), quiet: true });
+  dotenv.config({ path: ENV_FILE, quiet: true });
   if (!process.env.DEV_DATABASE_URL_ORIGINAL) {
     process.env.DEV_DATABASE_URL_ORIGINAL = process.env.DATABASE_URL ?? '';
   }

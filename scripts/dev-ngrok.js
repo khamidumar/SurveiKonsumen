@@ -7,7 +7,7 @@
  * jalankan `pnpm dev` dengan APP_EXTRA_ORIGINS=<URL ngrok> (agar cek Origin/CSRF lolos) dan
  * TRUST_PROXY=true. Vite meneruskan /api ke Express, jadi hanya port 5173 yang dibuka.
  *
- * Opsional di .env: NGROK_DOMAIN="nama-anda.ngrok-free.dev" (domain statis gratis) supaya URL tetap.
+ * Opsional di backend/.env:NGROK_DOMAIN="nama-anda.ngrok-free.dev" (domain statis gratis) supaya URL tetap.
  * Prasyarat sekali saja: `ngrok config add-authtoken <token>` (dari dashboard.ngrok.com).
  */
 import { spawn } from 'node:child_process';
@@ -15,7 +15,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import dotenv from 'dotenv';
 
-dotenv.config({ quiet: true });
+import { ENV_FILE } from '../backend/src/config/paths.js';
+
+dotenv.config({ path: ENV_FILE, quiet: true });
 
 const VITE_PORT = 5173;
 const INSPECT_URL = 'http://127.0.0.1:4040/api/tunnels';

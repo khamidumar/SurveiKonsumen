@@ -159,7 +159,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 
 ## 6. Keamanan (Wajib)
 
-- **Jangan pernah** meng-hardcode atau meng-commit secret, password, token, atau data responden. Semua konfigurasi lewat env; perbarui `.env.example` bila ada variabel baru.
+- **Jangan pernah** meng-hardcode atau meng-commit secret, password, token, atau data responden. Semua konfigurasi lewat env; perbarui `backend/.env.example` (atau `frontend/.env.example`) bila ada variabel baru.
 - Password admin awal berasal dari `ADMIN_EMAIL` / `ADMIN_PASSWORD` saat seed. Tidak ada password default di repo. `mustChangePassword = true`.
 - Hash password: `bcryptjs` cost 12. Token sesi responden: 32 byte CSPRNG, **simpan hash SHA-256** di DB, cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` di produksi).
 - Seluruh `/api/admin/**` dilindungi middleware `requireAdmin` (401) dan halaman `/admin/**` oleh guard router (redirect ke login). Ada tes yang memastikan 401 tanpa sesi untuk setiap route admin.
@@ -222,7 +222,7 @@ Sebuah milestone dianggap selesai hanya jika **semua** terpenuhi:
 - [ ] `pnpm lint && pnpm test` hijau (dan `pnpm test:e2e` mulai R4).
 - [ ] Tes baru mencakup aturan bisnis/properti yang disentuh.
 - [ ] Tidak ada secret/PII di kode, log, atau commit.
-- [ ] `.env.example`, README, dan `docs/DECISIONS.md` diperbarui bila perlu.
+- [ ] `.env.example` (backend/frontend), README, dan `docs/DECISIONS.md` diperbarui bila perlu.
 - [ ] Laporan singkat milestone ditulis (apa selesai, tes, asumsi, sisa pekerjaan).
 
 ---

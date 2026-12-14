@@ -13,7 +13,7 @@ Stack: Node 22+ (ES Modules, tanpa TypeScript), pnpm workspace (`backend/`, `fro
 
 1. Pasang Node 22+, pnpm, dan PostgreSQL 16+ (atau `pnpm db:up` untuk PostgreSQL di Docker).
 2. Buat dua database kosong: `survei_v2` (dev) dan `survei_v2_test` (tes).
-3. Salin `.env.example` menjadi `.env`, lalu isi `SESSION_SECRET`, `HASH_SALT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dengan nilai Anda sendiri. Jangan commit `.env`.
+3. Salin `backend/.env.example` menjadi `backend/.env`, lalu isi `SESSION_SECRET`, `HASH_SALT`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` dengan nilai Anda sendiri. Jangan commit `.env`. `frontend/.env` (contoh: `frontend/.env.example`) hanya perlu bila `PORT` backend bukan 3000.
 4. Jalankan:
 
    ```bash
@@ -29,7 +29,7 @@ Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/
 
 - Tambah akun admin di menu **Akun → Akses admin**: isi email (boleh alamat apa saja) dan password sementara. Semua admin punya hak yang sama, termasuk menonaktifkan admin lain. Akun tidak dihapus, hanya dinonaktifkan.
 - Tautan **Lupa password?** di halaman login mengirim link sekali pakai (berlaku 30 menit) ke email akun. Ini hanya berguna kalau emailnya asli. Untuk akun beremail palsu, minta admin lain memakai **Atur password sementara**.
-- Pengiriman email butuh SMTP di `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`; contoh Gmail ada di `.env.example`). Selama SMTP kosong di mesin dev, link reset dicetak ke log server.
+- Pengiriman email butuh SMTP di `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`; contoh Gmail ada di `backend/.env.example`). Selama SMTP kosong di mesin dev, link reset dicetak ke log server.
 
 ## Perintah
 
@@ -54,7 +54,7 @@ Sebelum menyatakan pekerjaan selesai: `pnpm lint && pnpm test && pnpm test:e2e` 
 ## Mencoba dari HP
 
 1. Cari IP laptop di Wi-Fi (Windows: `ipconfig`, baris IPv4 adaptor Wi-Fi), misalnya `192.168.1.10`.
-2. Di `.env`, isi `APP_EXTRA_ORIGINS="http://192.168.1.10:5173"` (persis seperti alamat di browser HP).
+2. Di `backend/.env`, isi `APP_EXTRA_ORIGINS="http://192.168.1.10:5173"` (persis seperti alamat di browser HP).
 3. Jalankan `pnpm dev:lan`, lalu buka `http://192.168.1.10:5173` di HP.
 4. Bila HP tidak bisa terhubung: pastikan profil Wi-Fi Windows bertipe _Private_ dan Node.js diizinkan di Windows Firewall. IP dari DHCP bisa berubah; perbarui `APP_EXTRA_ORIGINS` bila berubah.
 
