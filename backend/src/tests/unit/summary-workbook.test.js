@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildDashboardSummary, buildRespondentSummary } from '../../lib/excel/summary-workbook.js';
+import { buildRespondentSummary } from '../../lib/excel/summary-respondent.js';
+import { buildDashboardSummary } from '../../lib/excel/summary-workbook.js';
 
 const NOW = new Date('2026-12-12T03:00:00Z');
 const rows = (wb, name) => {
@@ -9,6 +10,15 @@ const rows = (wb, name) => {
   return out;
 };
 const value = (list, label) => list.find((r) => r[0] === label)?.[1];
+/** Nilai di kanan sebuah label, atau di bawahnya (kotak angka utama). */
+const beside = (list, label) => {
+  const row = list.find((r) => r.includes(label));
+  return row?.[row.indexOf(label) + 1];
+};
+const below = (list, label) => {
+  const i = list.findIndex((r) => r.includes(label));
+  return list[i + 1]?.[list[i].indexOf(label)];
+};
 
 const tendencies = Object.fromEntries(
   ['H', 'K', 'S', 'I', 'W', 'P'].map((c, i) => [c, { score: 50 + i, level: 'MID', covered: 2 }]),
@@ -28,7 +38,7 @@ const detail = (order) => ({
     tanggalLahir: '1995-05-05',
   },
   profile: {
-    type: { kind: 'SINGLE', label: 'Pemburu harga' },
+    type: { kind: 'SINGLE', codes: ['H'], label: 'Pemburu harga' },
     tendencies,
     kriteriaDominan: 'HARGA_MURAH',
   },
@@ -36,48 +46,109 @@ const detail = (order) => ({
 });
 
 describe('buildRespondentSummary', () => {
-  it('uang integer, teks berbahaya diberi awalan kutip, ada nama tetapi tanpa tanggal lahir', () => {
-    const wb = buildRespondentSummary({
-      exportedAt: NOW,
-      detail: detail({
-        saldoAwal: '500000',
-        totalBelanja: '45000',
-        totalOngkir: '5000',
-        sisaSaldo: '455000',
-        jumlahItem: 2,
-        kategoriDominan: '=Kategori',
-        items: [
-          {
-            kode: 'P1',
-            nama: '=HYPERLINK("x")',
-            kategori: '+Aksesori',
-            kriteria: 'HARGA_MURAH',
-            qty: 2,
-            hargaFinal: 20000,
-            subtotal: 40000,
-            ongkir: 5000,
-          },
-        ],
+  const ORDER = {
+    saldoAwal: '500000',
+    totalBelanja: '45000',
+    totalOngkir: '5000',
+    sisaSaldo: '455000',
+    jumlahItem: 2,
+    kategoriDominan: '=Kategori',
+    items: [
+      {
+        kode: 'P1',
+        nama: '=HYPERLINK("x")',
+        kategori: '+Aksesori',
+        kriteria: 'HARGA_MURAH',
+        qty: 2,
+        hargaFinal: 20000,
+        subtotal: 40000,
+        ongkir: 5000,
+      },
+    ],
+  };
+  const build = (order, profile) => {
+    const input = detail(order);
+    Object.assign(input.profile, profile);
+    return buildRespondentSummary({ exportedAt: NOW, detail: input });
+  };
+  const cellOf = (wb, sheet, text) => {
+    let found = null;
+    wb.getWorksheet(sheet).eachRow((row) =>
+      row.eachCell((cell) => {
+        if (!found && cell.value === text) found = cell;
       }),
-    });
+    );
+    return found;
+  };
+
+  it('uang integer berformat Rupiah, teks berbahaya diberi kutip, tanpa tanggal lahir', () => {
+    const wb = build(ORDER);
     const overview = rows(wb, 'Ringkasan');
-    expect(value(overview, 'ID responden')).toBe('R-00007');
-    expect(value(overview, 'Nama')).toBe('Nama Rahasia');
-    expect(value(overview, 'Tipe pembeli')).toBe('Pemburu harga');
-    expect(value(overview, 'Skor Pemburu harga (0-100)')).toBe(50);
+    expect(beside(overview, 'ID responden')).toBe('R-00007');
+    expect(beside(overview, 'Nama')).toBe('Nama Rahasia');
+    expect(beside(overview, 'Status')).toBe('Selesai');
+    expect(beside(overview, 'Kriteria produk dominan')).toBe('Harga murah');
+    expect(below(overview, 'Tipe pembeli')).toBe('Pemburu harga');
+    expect(below(overview, 'Total bayar')).toBe(45000);
+    expect(below(overview, 'Sisa saldo')).toBe(455000);
     const shop = rows(wb, 'Belanja');
-    expect(value(shop, 'Total bayar')).toBe(45000);
-    expect(value(shop, 'Total barang')).toBe(40000);
-    expect(value(shop, 'Kategori dominan')).toBe("'=Kategori");
+    expect(beside(shop, 'Total bayar')).toBe(45000);
+    expect(beside(shop, 'Total barang')).toBe(40000);
+    expect(beside(shop, 'Kategori dominan')).toBe("'=Kategori");
     const item = shop.find((r) => r[0] === 'P1');
     expect(item.slice(1, 4)).toEqual(['\'=HYPERLINK("x")', "'+Aksesori", 'Harga murah']);
     expect(item.slice(4)).toEqual([2, 20000, 40000, 5000]);
+    const total = shop.find((r) => r[0] === 'Total');
+    expect([total[4], total[6], total[7]]).toEqual([2, 40000, 5000]);
+    expect(cellOf(wb, 'Belanja', 455000).numFmt).toBe('"Rp "#,##0');
+    expect(cellOf(wb, 'Ringkasan', 45000).numFmt).toBe('"Rp "#,##0');
     const everything = JSON.stringify(wb.worksheets.map((w) => rows(wb, w.name)));
     expect(everything).not.toContain('1995-05-05');
   });
 
-  it('belum checkout: sheet Belanja hanya berisi keterangan', () => {
-    const wb = buildRespondentSummary({ exportedAt: NOW, detail: detail(null) });
+  it('skor diurutkan dari tertinggi dengan tingkat dan batang; skor kosong di akhir', () => {
+    const scores = { H: 83, K: 17, S: null, I: 50, W: 100, P: 0 };
+    const wb = build(null, {
+      type: { kind: 'SINGLE', codes: ['W'], label: 'Pembeli waspada' },
+      tendencies: Object.fromEntries(Object.entries(scores).map(([c, score]) => [c, { score }])),
+    });
+    const list = rows(wb, 'Ringkasan');
+    const head = list.findIndex((r) => r[0] === 'Kecenderungan');
+    const table = list.slice(head + 1, head + 7);
+    expect(table.map((r) => r[1])).toEqual([100, 83, 50, 17, 0, '-']);
+    expect(table[0].slice(0, 4)).toEqual(['Pembeli waspada', 100, 'Tinggi', '██████████']);
+    expect(table[2].slice(2, 4)).toEqual(['Sedang', '█████░░░░░']);
+    expect(table[4].slice(2, 4)).toEqual(['Rendah', '░░░░░░░░░░']);
+    expect(table[5].slice(2, 4)).toEqual(['-', '-']);
+    expect(list.flat()).toContain('Berhati-hati terhadap risiko dan sering menahan pembayaran.');
+  });
+
+  it('tipe campuran tidak diberi kalimat arti', () => {
+    const wb = build(null, {
+      type: { kind: 'MIXED', codes: ['H', 'K'], label: 'Campuran: A dan B' },
+    });
+    const text = rows(wb, 'Ringkasan').flat().join(' ');
+    expect(text).toContain('Campuran: A dan B');
+    expect(text).not.toContain('Membandingkan harga lintas toko');
+  });
+
+  it('kedua sheet diatur siap cetak A4', () => {
+    const wb = build(ORDER);
+    const [overview, shop] = wb.worksheets;
+    expect(overview.pageSetup).toMatchObject({
+      paperSize: 9,
+      orientation: 'portrait',
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
+    });
+    expect(shop.pageSetup).toMatchObject({ paperSize: 9, orientation: 'landscape', fitToWidth: 1 });
+    expect(shop.views[0].state).toBe('frozen');
+  });
+
+  it('belum checkout: angka belanja "-" dan sheet Belanja menyatakannya', () => {
+    const wb = build(null);
+    expect(below(rows(wb, 'Ringkasan'), 'Total bayar')).toBe('-');
     expect(rows(wb, 'Belanja').flat()).toContain('Responden ini belum checkout.');
   });
 });

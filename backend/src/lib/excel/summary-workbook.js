@@ -1,9 +1,4 @@
-import {
-  GENDER_LABEL,
-  INCOME_RANGE_LABEL,
-  PAYLATER_LABEL,
-  PRODUCT_CRITERIA_LABEL,
-} from '@survei/shared/constants.js';
+import { GENDER_LABEL, INCOME_RANGE_LABEL } from '@survei/shared/constants.js';
 import { TYPE_KEYS, TYPE_LABEL } from '@survei/shared/profile/aggregate.js';
 import {
   AGE_BANDS,
@@ -17,9 +12,9 @@ import ExcelJS from 'exceljs';
 import { numberCell, textCell } from './sanitize.js';
 
 /**
- * Ekspor rangkuman (bukan data mentah): dua buku kerja kecil yang dibentuk dari hasil service,
- * jadi fungsi murni dan mudah diuji. Semua sel teks lewat `textCell` (anti formula injection);
- * uang selalu integer Rupiah. Rangkuman dashboard tanpa data pribadi; rangkuman responden memuat nama tetapi tanpa tanggal lahir.
+ * Ekspor rangkuman (bukan data mentah): buku kerja dashboard (file ini) dan per responden (summary-respondent.js)
+ * dibentuk dari hasil service, jadi fungsi murni dan mudah diuji. Semua sel teks lewat `textCell` (anti formula injection);
+ * uang selalu integer Rupiah. Rangkuman dashboard tanpa data pribadi.
  */
 const GROUP_BY_LABEL = {
   none: 'Tanpa pengelompokan',
@@ -28,16 +23,16 @@ const GROUP_BY_LABEL = {
   usia: 'Kelompok usia',
   gender_usia: 'Jenis kelamin dan usia',
 };
-const STATUS_LABEL = {
+export const STATUS_LABEL = {
   REGISTERED: 'Terdaftar',
   SURVEYING: 'Mengisi survei',
   SHOPPING: 'Berbelanja',
   COMPLETED: 'Selesai',
 };
-const NOTE_DRAFT =
+export const NOTE_DRAFT =
   'Aturan pemetaan tipe pembeli masih draf untuk ditinjau peneliti; baca sebagai pola awal, bukan kesimpulan.';
 
-const num = (value) => (value === null || value === undefined ? null : Number(value));
+export const num = (value) => (value === null || value === undefined ? null : Number(value));
 const round1 = (n) => Math.round(n * 10) / 10;
 
 /** Tambah baris; baris pertama tiap blok bisa ditebalkan lewat `bold`. */
@@ -54,7 +49,7 @@ function newSheet(workbook, name, widths) {
   return sheet;
 }
 
-function newWorkbook() {
+export function newWorkbook() {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'Survei Konsumen';
   return workbook;
@@ -168,85 +163,5 @@ export function buildDashboardSummary({ stats, profile, filters, exportedAt }) {
     ['Responden pratinjau tidak ikut. Data lengkap per responden ada di ekspor Excel 8 sheet.'],
   ]);
   catatan.getRow(1).font = { bold: true };
-  return workbook;
-}
-
-/** Rangkuman satu responden. `detail` = hasil getRespondentDetail. Memuat nama (permintaan pemilik), tanpa tanggal lahir. */
-export function buildRespondentSummary({ detail, exportedAt }) {
-  const workbook = newWorkbook();
-  const { respondent: r, profile, order } = detail;
-  const overview = newSheet(workbook, 'Ringkasan', [34, 30]);
-  addRows(
-    overview,
-    [
-      [`Rangkuman responden ${r.idResponden}`],
-      ['Diekspor (WIB)', formatWibDateTime(exportedAt)],
-      [],
-      ['Profil', 'Nilai'],
-      ['ID responden', textCell(r.idResponden)],
-      ['Nama', textCell(r.nama)],
-      ['Status', textCell(STATUS_LABEL[r.status] ?? r.status)],
-      ['Usia (tahun)', numberCell(r.usia)],
-      ['Jenis kelamin', textCell(GENDER_LABEL[r.gender] ?? null)],
-      ['Pendapatan per bulan', textCell(INCOME_RANGE_LABEL[r.pendapatan] ?? null)],
-      ['Pengalaman PayLater', textCell(PAYLATER_LABEL[r.paylater] ?? null)],
-      ['Duplikat', r.dupFlag ? 'Ya' : 'Tidak'],
-      ['Cek perhatian', r.attentionPassed === null ? '-' : r.attentionPassed ? 'Lulus' : 'Gagal'],
-      [],
-      ['Tipe pembeli', textCell(profile.type.label)],
-      ...TENDENCY_CODES.map((c) => [
-        `Skor ${TENDENCY_LABEL[c]} (0-100)`,
-        numberCell(profile.tendencies[c].score),
-      ]),
-      [
-        'Kriteria produk dominan',
-        textCell(PRODUCT_CRITERIA_LABEL[profile.kriteriaDominan] ?? profile.kriteriaDominan),
-      ],
-      [],
-      ['Catatan', NOTE_DRAFT],
-    ],
-    { boldRows: [0, 3, 14] },
-  );
-
-  const shop = newSheet(workbook, 'Belanja', [14, 40, 20, 26, 8, 18, 18, 14]);
-  if (!order) {
-    addRows(shop, [['Belanja'], ['Responden ini belum checkout.']], { boldRows: [0] });
-    return workbook;
-  }
-  addRows(
-    shop,
-    [
-      ['Belanja (Rupiah)'],
-      ['Saldo awal', numberCell(num(order.saldoAwal))],
-      ['Total barang', numberCell(num(order.totalBelanja) - num(order.totalOngkir))],
-      ['Total ongkir', numberCell(num(order.totalOngkir))],
-      ['Total bayar', numberCell(num(order.totalBelanja))],
-      ['Sisa saldo', numberCell(num(order.sisaSaldo))],
-      ['Jumlah item', numberCell(order.jumlahItem)],
-      ['Kategori dominan', textCell(order.kategoriDominan)],
-      [],
-      [
-        'Kode',
-        'Nama produk',
-        'Kategori',
-        'Kriteria',
-        'Qty',
-        'Harga satuan (Rp)',
-        'Subtotal (Rp)',
-        'Ongkir (Rp)',
-      ],
-      ...order.items.map((i) => [
-        textCell(i.kode),
-        textCell(i.nama),
-        textCell(i.kategori),
-        textCell(PRODUCT_CRITERIA_LABEL[i.kriteria] ?? i.kriteria),
-        numberCell(i.qty),
-        numberCell(num(i.hargaFinal)),
-        numberCell(num(i.subtotal)),
-        numberCell(num(i.ongkir)),
-      ]),
-    ],
-    { boldRows: [0, 9] },
-  );
   return workbook;
 }

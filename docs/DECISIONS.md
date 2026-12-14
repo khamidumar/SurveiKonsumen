@@ -752,3 +752,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: server mengirim sinyal `{ type: 'changed', topics }` di `/api/admin/ws` (sesi admin + cek Origin, dicek ulang tiap 30 detik), lalu admin mengambil ulang data lewat API yang sudah ada. Satu middleware (`publish-changes.js`) mengumumkan setiap mutasi 2xx; sinyal digabung paling banyak sekali per 2 detik. Halaman Pengaturan tidak disegarkan agar isian belum disimpan tidak tertimpa. Dependensi baru: `ws` (Node belum punya server WebSocket bawaan). Penyegaran latar belakang yang gagal kini tidak mengganti data yang sudah tampil.
 - Alasan: tidak ada PII di WebSocket, format API tidak berubah, bebas beban saat tidak ada perubahan.
 - Dampak/Alternatif yang ditolak: SSE (pemilik meminta WebSocket); polling berkala (beban terus-menerus). Bus sinyal ada di memori, jadi hanya berlaku untuk satu proses server; perubahan lewat skrip database (mis. `db:seed:demo`) tidak memicu sinyal.
+
+## 2026-12-14 — Tata letak Excel rangkuman per responden
+- Konteks: rangkuman per responden hanya berupa teks dengan baris tebal; pemilik memintanya terlihat profesional.
+- Keputusan: sheet Ringkasan satu halaman A4 (pita judul, tiga angka utama, profil dua kolom, skor enam kecenderungan urut dari tertinggi dengan tingkat dan batang teks `█░`, kualitas data berwarna sekaligus bertulisan) dan sheet Belanja bertabel dengan baris total dan format `Rp`. Isi data, endpoint, dan rangkuman dashboard tidak berubah. Pembentuknya dipindah ke `summary-respondent.js`.
+- Alasan: batang teks dan gaya sel tampil sama di Excel, WPS, dan Google Sheets tanpa dependensi baru; nilai uang tetap integer.
+- Dampak/Alternatif yang ditolak: grafik radar sebagai gambar dan sheet Jawaban (tidak dipilih pemilik).

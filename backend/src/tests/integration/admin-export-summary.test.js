@@ -16,6 +16,10 @@ const get = (path) => api().get(path).set('Cookie', ctx.admin.cookie).responseTy
 const allText = (wb) =>
   wb.worksheets.flatMap((w) => sheetRows(wb, w.name).flat().map(String)).join('\n');
 const labelValue = (rows, label) => rows.find((r) => r[0] === label)?.[1];
+const beside = (rows, label) => {
+  const row = rows.find((r) => r.includes(label));
+  return row?.[row.indexOf(label) + 1];
+};
 
 describe('GET /api/admin/respondents/:id/export (rangkuman responden)', () => {
   it('berisi nama, profil, tipe, skor, dan belanja tanpa tanggal lahir', async () => {
@@ -38,9 +42,9 @@ describe('GET /api/admin/respondents/:id/export (rangkuman responden)', () => {
     const db = rows[0];
     const overview = sheetRows(wb, 'Ringkasan');
     expect(labelValue(overview, 'ID responden')).toBe(`R-${String(db.seq).padStart(5, '0')}`);
-    expect(labelValue(overview, 'Status')).toBe('Selesai');
-    expect(labelValue(overview, 'Jenis kelamin')).toBe('Laki-laki');
-    expect(overview.find((r) => String(r[0]).startsWith('Skor '))).toBeTruthy();
+    expect(beside(overview, 'Status')).toBe('Selesai');
+    expect(beside(overview, 'Jenis kelamin')).toBe('Laki-laki');
+    expect(overview.find((r) => r[0] === 'Kecenderungan')).toBeTruthy();
 
     const shop = sheetRows(wb, 'Belanja');
     expect(labelValue(shop, 'Saldo awal')).toBe(Number(db.saldo_awal));
@@ -51,7 +55,7 @@ describe('GET /api/admin/respondents/:id/export (rangkuman responden)', () => {
       Number(db.total_belanja),
     );
     const head = shop.findIndex((r) => r[0] === 'Kode');
-    const items = shop.slice(head + 1);
+    const items = shop.slice(head + 1).filter((r) => r[0] !== 'Total');
     expect(items).toHaveLength(db.jumlah_item > 0 ? items.length : 0);
     expect(items.length).toBeGreaterThan(0);
     expect(items.reduce((sum, r) => sum + r[6], 0)).toBe(
@@ -60,7 +64,7 @@ describe('GET /api/admin/respondents/:id/export (rangkuman responden)', () => {
     for (const row of items) expect(Number.isInteger(row[5])).toBe(true);
 
     // Nama ikut (aman formula: '=SUM(A1)' diberi awalan kutip); tanggal lahir tidak boleh ada.
-    expect(labelValue(overview, 'Nama')).toBe("'=SUM(A1)");
+    expect(beside(overview, 'Nama')).toBe("'=SUM(A1)");
     const text = allText(wb);
     expect(text).not.toContain(db.lahir);
     expect(text).not.toContain('Tanggal lahir');
