@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
       allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.app', '.ngrok.io'],
       proxy: {
         // Browser hanya melihat satu origin (alamat Vite); Vite meneruskan ke Express.
-        '/api': { target: backend, changeOrigin: false },
+        '/api': { target: backend, changeOrigin: false, ws: true },
         '/uploads': { target: backend, changeOrigin: false },
       },
     },

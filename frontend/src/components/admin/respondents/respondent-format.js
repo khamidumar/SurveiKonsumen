@@ -38,6 +38,12 @@ export function respondentQuery(filters, page, pageSize = 20) {
 }
 
 /** Klik header: kolom baru → naik; kolom sama → balik arah. */
+/** Pilihan yang masih tampil setelah daftar berubah (mis. disegarkan otomatis). */
+export function keepVisible(selected, items) {
+  const visible = new Set(items.map((item) => item.id));
+  return selected.filter((id) => visible.has(id));
+}
+
 export function nextSort(current, field) {
   const order = current.sort === field && current.order === 'asc' ? 'desc' : 'asc';
   return { sort: field, order };

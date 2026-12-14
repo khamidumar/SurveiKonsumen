@@ -58,6 +58,20 @@ Sebelum menyatakan pekerjaan selesai: `pnpm lint && pnpm test && pnpm test:e2e` 
 3. Jalankan `pnpm dev:lan`, lalu buka `http://192.168.1.10:5173` di HP.
 4. Bila HP tidak bisa terhubung: pastikan profil Wi-Fi Windows bertipe _Private_ dan Node.js diizinkan di Windows Firewall. IP dari DHCP bisa berubah; perbarui `APP_EXTRA_ORIGINS` bila berubah.
 
+## Auto-refresh admin (WebSocket)
+
+Halaman `/admin` memperbarui data sendiri lewat `/api/admin/ws` (kecuali Pengaturan). Server harus satu proses. Di belakang Nginx, teruskan upgrade WebSocket:
+
+```nginx
+location /api/admin/ws {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+  proxy_set_header Host $host;
+}
+```
+
 ## Uji beban
 
 `pnpm loadtest` menyalakan server sendiri dengan database **tes**, mendaftarkan 500 responden dari satu IP (seperti satu kantor di balik NAT), lalu mensimulasikan mereka mengisi survei bersamaan. Lulus bila p95 < 500 ms, tanpa 5xx, tanpa galat jaringan. Responden uji dihapus di akhir. Opsi dan model beban dijelaskan di kepala [`scripts/loadtest.js`](scripts/loadtest.js) dan di `docs/DECISIONS.md` (Langkah 6).

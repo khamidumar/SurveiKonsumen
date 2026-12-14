@@ -122,7 +122,7 @@ async function onPurge() {
       <p v-if="isPending" class="p-6 text-sm text-muted-foreground" role="status">
         Memuat riwayat pratinjau...
       </p>
-      <div v-else-if="error" class="space-y-3 p-6" role="alert">
+      <div v-else-if="error && !data" class="space-y-3 p-6" role="alert">
         <p class="text-sm text-destructive">
           {{ error.message ?? 'Gagal memuat riwayat pratinjau.' }}
         </p>

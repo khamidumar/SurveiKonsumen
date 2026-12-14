@@ -49,7 +49,7 @@ const facts = computed(() => [
 <template>
   <AdminSkeleton v-if="isPending" label="Memuat statistik..." variant="stat" />
   <ErrorState
-    v-else-if="error || !stats"
+    v-else-if="!stats"
     :message="error?.message ?? 'Data tidak tersedia.'"
     @retry="refetch()"
   />

@@ -31,7 +31,7 @@ const BACK =
 
 <template>
   <AdminSkeleton v-if="isPending" label="Memuat detail responden..." variant="panel" :rows="6" />
-  <div v-else-if="error || !data" class="space-y-4">
+  <div v-else-if="!data || error?.status === 404" class="space-y-4">
     <div
       class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
       role="alert"

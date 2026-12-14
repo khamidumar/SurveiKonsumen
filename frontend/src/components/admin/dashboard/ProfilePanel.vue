@@ -153,7 +153,7 @@ const reliabilityStatus = (r) => {
       :rows="4"
     />
     <ErrorState
-      v-else-if="error || !data"
+      v-else-if="!data"
       :message="error?.message ?? 'Data tidak tersedia.'"
       @retry="refetch()"
     />

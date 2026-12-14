@@ -10,6 +10,7 @@ import RespondentFilters from '@/components/admin/respondents/RespondentFilters.
 import RespondentTable from '@/components/admin/respondents/RespondentTable.vue';
 import {
   emptyRespondentFilters,
+  keepVisible,
   nextSort,
   respondentQuery,
 } from '@/components/admin/respondents/respondent-format.js';
@@ -32,6 +33,8 @@ const selected = ref([]);
 const deleteOpen = ref(false);
 // Pilihan hanya berlaku untuk halaman, filter, dan sortir yang sedang tampil.
 watch(applied, () => (selected.value = []));
+// Data bisa berganti sendiri (auto-refresh): baris yang hilang dari tampilan tidak tetap terpilih.
+watch(items, (list) => (selected.value = keepVisible(selected.value, list)));
 const deleteTargets = computed(() =>
   items.value
     .filter((r) => selected.value.includes(r.id))

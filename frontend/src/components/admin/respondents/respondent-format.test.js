@@ -6,6 +6,7 @@ import {
   attentionLabel,
   durationLabel,
   emptyRespondentFilters,
+  keepVisible,
   nextSort,
   metaText,
   respondentQuery,
@@ -60,5 +61,11 @@ describe('helper detail & ekspor', () => {
     expect(exportUrl({ scope: 'all', format: 'csv', sheet: 'Data Responden' })).toBe(
       '/api/admin/export?scope=all&format=csv&sheet=Data+Responden',
     );
+  });
+});
+
+describe('pilihan responden setelah daftar disegarkan', () => {
+  it('membuang id yang tidak tampil lagi', () => {
+    expect(keepVisible(['a', 'b'], [{ id: 'b' }, { id: 'c' }])).toEqual(['b']);
   });
 });

@@ -9,11 +9,14 @@ import { RouterView, useRoute } from 'vue-router';
 import AdminBottomNav from '@/components/admin/AdminBottomNav.vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
 import AdminSidebar from '@/components/admin/AdminSidebar.vue';
+import { useAdminRealtime } from '@/composables/useAdminRealtime.js';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 const route = useRoute();
 const ui = useAdminUiStore();
 const isLogin = computed(() => route.meta.adminPublic === true);
+// Nama rute kosong = router belum siap; jangan menyambung sebelum tahu ini bukan halaman publik.
+useAdminRealtime(() => route.matched.length > 0 && !isLogin.value);
 
 // Warna bilah browser HP mengikuti latar tema admin.
 const THEME_COLOR = { light: '#E0E5EC', dark: '#252B3A' };

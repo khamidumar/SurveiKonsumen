@@ -193,7 +193,7 @@ async function onSetPassword(account, password, done) {
       </h2>
       <AdminSkeleton v-if="isPending" label="Memuat daftar admin..." variant="table" :rows="3" />
       <ErrorState
-        v-else-if="isError"
+        v-else-if="isError && !data"
         message="Daftar admin gagal dimuat. Periksa koneksi lalu coba lagi."
         @retry="refetch()"
       />
