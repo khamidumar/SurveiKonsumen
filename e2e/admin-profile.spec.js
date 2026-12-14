@@ -54,6 +54,12 @@ test.describe('Admin: profil kecenderungan belanja', () => {
       const card = page.getByTestId('respondent-profile');
       await expect(card).toBeVisible();
       await expect(page.getByTestId('profile-type')).toHaveText('Pemburu harga');
+      // Arti tipe tampil di bawah namanya; teks kecil di bawah batangnya tidak diulang.
+      await expect(card.getByTestId('profile-description')).toContainText(
+        'Harga jadi pertimbangan utama.',
+      );
+      await expect(card.getByText('Dasar penilaian:')).toBeVisible();
+      await expect(card.getByText('Membandingkan harga lintas toko')).toHaveCount(0);
       await expect(card.getByText('Skor kecenderungan (0-100)')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);

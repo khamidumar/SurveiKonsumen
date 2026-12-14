@@ -7,7 +7,7 @@ import {
 import {
   LEVEL_LABEL,
   TENDENCY_CODES,
-  TENDENCY_HINT,
+  TENDENCY_DESCRIPTION,
   TENDENCY_LABEL,
 } from '@survei/shared/profile/config.js';
 import { levelOf } from '@survei/shared/profile/score.js';
@@ -47,7 +47,7 @@ function keyFigures(sheet, { profile, order }) {
   sheet.addRow([]);
   const labels = sheet.addRow(['Tipe pembeli', 'Total bayar', 'Sisa saldo']);
   const values = sheet.addRow([
-    textCell(profile.type.label),
+    profile.type.kind === 'MIXED' ? 'Campuran' : textCell(profile.type.label),
     order ? money(order.totalBelanja) : '-',
     order ? money(order.sisaSaldo) : '-',
   ]);
@@ -63,11 +63,15 @@ function keyFigures(sheet, { profile, order }) {
   style(values, 4, { font: { bold: true, size: 14, color: { argb: INK } } });
   for (const c of [2, 3]) values.getCell(c).numFmt = RUPIAH;
   values.height = 36;
-  const hint = profile.type.kind === 'SINGLE' ? TENDENCY_HINT[profile.type.codes[0]] : null;
-  if (hint) {
-    wide(sheet, 4, hint, {
+  // Arti tipe; tipe campuran menulis keduanya beserta namanya. Sel gabungan tidak menyesuaikan
+  // tinggi sendiri, jadi tinggi baris ditetapkan untuk dua baris teks.
+  const mixed = profile.type.kind === 'MIXED';
+  for (const code of profile.type.codes) {
+    const description = TENDENCY_DESCRIPTION[code];
+    wide(sheet, 4, mixed ? `${TENDENCY_LABEL[code]}: ${description}` : description, {
+      height: 32,
       font: { italic: true, color: { argb: MUTED } },
-      alignment: { wrapText: true, indent: 1 },
+      alignment: { wrapText: true, vertical: 'top', indent: 1 },
     });
   }
 }

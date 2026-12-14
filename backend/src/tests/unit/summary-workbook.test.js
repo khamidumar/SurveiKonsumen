@@ -1,3 +1,4 @@
+import { TENDENCY_DESCRIPTION } from '@survei/shared/profile/config.js';
 import { describe, expect, it } from 'vitest';
 
 import { buildRespondentSummary } from '../../lib/excel/summary-respondent.js';
@@ -120,16 +121,18 @@ describe('buildRespondentSummary', () => {
     expect(table[2].slice(2, 4)).toEqual(['Sedang', '█████░░░░░']);
     expect(table[4].slice(2, 4)).toEqual(['Rendah', '░░░░░░░░░░']);
     expect(table[5].slice(2, 4)).toEqual(['-', '-']);
-    expect(list.flat()).toContain('Berhati-hati terhadap risiko dan sering menahan pembayaran.');
+    expect(list.flat()).toContain(TENDENCY_DESCRIPTION.W);
   });
 
-  it('tipe campuran tidak diberi kalimat arti', () => {
+  it('tipe campuran: penjelasan kedua tipe ditulis beserta namanya', () => {
     const wb = build(null, {
-      type: { kind: 'MIXED', codes: ['H', 'K'], label: 'Campuran: A dan B' },
+      type: { kind: 'MIXED', codes: ['W', 'K'], label: 'Campuran' },
     });
-    const text = rows(wb, 'Ringkasan').flat().join(' ');
-    expect(text).toContain('Campuran: A dan B');
-    expect(text).not.toContain('Membandingkan harga lintas toko');
+    // Kotak angka utama cukup "Campuran" agar tidak terpotong; nama tipe ada di bawahnya.
+    expect(below(rows(wb, 'Ringkasan'), 'Tipe pembeli')).toBe('Campuran');
+    const flat = rows(wb, 'Ringkasan').flat();
+    expect(flat).toContain(`Pembeli waspada: ${TENDENCY_DESCRIPTION.W}`);
+    expect(flat).toContain(`Pencari kualitas dan kebutuhan: ${TENDENCY_DESCRIPTION.K}`);
   });
 
   it('kedua sheet diatur siap cetak A4', () => {

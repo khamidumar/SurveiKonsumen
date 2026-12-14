@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: penjelasan tipe pembeli</title>
+<style>
+  :root { --bg:#E0E5EC; --fg:#1E2533; --muted:#4A5568; --line:#C5CDD9; --track:#D3D9E3; --accent:#2F46C0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:24px 16px 48px; }
+  .bar { border:1px dashed var(--line); border-radius:10px; padding:14px 16px; margin-bottom:24px; }
+  .bar label { display:block; font-weight:600; margin-bottom:6px; font-size:14px; }
+  select { width:100%; max-width:420px; min-height:44px; padding:0 12px; border:1px solid var(--muted); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  h1 { font-size:18px; margin:0 0 14px; }
+  h2 { font-size:14px; margin:16px 0 12px; }
+  .label { margin:0; font-size:12px; color:var(--muted); }
+  .type { margin:2px 0 0; font-size:22px; font-weight:700; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  .desc { margin:6px 0 0; max-width:68ch; }
+  .duo { display:grid; gap:16px; margin-top:12px; }
+  @media (min-width:640px) { .duo { grid-template-columns:1fr 1fr; gap:32px; } }
+  .duo h3 { margin:0; font-size:16px; }
+  .duo .desc { margin-top:4px; }
+  .meta { margin:16px 0 0; padding-bottom:16px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  ul { list-style:none; margin:0; padding:0; }
+  li { margin-bottom:12px; }
+  .row { display:flex; justify-content:space-between; gap:12px; font-size:14px; }
+  .row b { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .track { height:8px; margin-top:6px; border-radius:99px; background:var(--track); overflow:hidden; }
+  .fill { height:100%; border-radius:99px; background:var(--accent); }
+  .hint { margin:4px 0 0; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar">
+    <label for="pick">Alat mock (tidak ikut ke aplikasi): pilih tipe responden</label>
+    <select id="pick"></select>
+  </div>
+
+  <section aria-labelledby="judul">
+    <h1 id="judul">Kecenderungan belanja</h1>
+    <div aria-live="polite">
+      <p class="label">Tipe utama</p>
+      <p class="type" id="type"></p>
+      <div id="desc"></div>
+      <p class="meta" id="basis"></p>
+    </div>
+    <h2>Skor kecenderungan (0-100)</h2>
+    <ul id="bars"></ul>
+  </section>
+</main>
+<script>
+const T = {
+  H:['Pemburu harga','Harga jadi pertimbangan utama. Membandingkan beberapa toko sebelum membeli dan mencari yang paling hemat.','Membandingkan harga lintas toko dan peka terhadap selisih harga.'],
+  K:['Pencari kualitas dan kebutuhan','Mementingkan mutu dan kegunaan. Membeli karena barangnya memang dibutuhkan, bukan sekadar murah.','Menimbang mutu produk dan kecocokan dengan kebutuhan.'],
+  S:['Pengikut ulasan dan informasi','Mencari tahu dulu sebelum membeli. Ulasan dan cerita pembeli lain sangat memengaruhi keputusannya.','Mengandalkan ulasan dan pendapat orang lain.'],
+  I:['Pembeli impulsif','Mudah tergoda membeli saat itu juga, misalnya karena stok menipis atau promo terbatas.','Mudah terdorong membeli karena stok terbatas atau godaan sesaat.'],
+  W:['Pembeli waspada','Berhati-hati sebelum membayar. Memikirkan risiko penipuan atau barang tidak sesuai, dan tidak ragu menunda pembelian.','Berhati-hati terhadap risiko dan sering menahan pembayaran.'],
+  P:['Pembeli percaya dan praktis','Percaya pada penjual dan marketplace yang dikenal. Belanja cepat tanpa banyak membandingkan.','Percaya pada penjual dan platform, memilih yang praktis.'],
+};
+const codes = Object.keys(T);
+const pick = document.getElementById('pick');
+[...codes.map(c => [c, T[c][0]]), ['W,K', 'Campuran (contoh: waspada dan pencari kualitas)']]
+  .forEach(([v, t]) => pick.add(new Option(t, v)));
+pick.value = 'W';
+
+function render() {
+  const chosen = pick.value.split(',');
+  const mixed = chosen.length > 1;
+  document.getElementById('type').textContent = mixed ? 'Campuran' : T[chosen[0]][0];
+  const paragraph = (text) => Object.assign(document.createElement('p'), { className: 'desc', textContent: text });
+  const desc = document.getElementById('desc');
+  desc.className = mixed ? 'duo' : '';
+  desc.replaceChildren(...chosen.map((c) => {
+    if (!mixed) return paragraph(T[c][1]);
+    const box = document.createElement('div');
+    box.append(Object.assign(document.createElement('h3'), { textContent: T[c][0] }), paragraph(T[c][1]));
+    return box;
+  }));
+  document.getElementById('basis').textContent = mixed
+    ? 'Dasar penilaian: skor kedua tipe ini hampir sama.'
+    : 'Dasar penilaian: soal skala dan soal pilihan ganda menunjukkan tipe yang sama (4 dari 10 soal pilihan).';
+  // Angka skor hanya contoh tata letak.
+  const scores = codes.map((c, i) => [c, c === chosen[0] ? 83.3 : chosen.includes(c) ? 80 : [50, 58.3, 41.7, 25, 33.3, 66.7][i]])
+    .sort((a, b) => b[1] - a[1]);
+  document.getElementById('bars').innerHTML = scores.map(([c, s]) => {
+    const level = s < 100 / 3 ? 'Rendah' : s >= 200 / 3 ? 'Tinggi' : 'Sedang';
+    return `<li><div class="row"><span>${T[c][0]}</span><b>${s.toLocaleString('id-ID')} · ${level}</b></div><div class="track" aria-hidden="true"><div class="fill" style="width:${s}%"></div></div>${chosen.includes(c) ? '' : `<p class="hint">${T[c][2]}</p>`}</li>`;
+  }).join('');
+}
+pick.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

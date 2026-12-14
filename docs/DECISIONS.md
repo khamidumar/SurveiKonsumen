@@ -816,3 +816,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   6. Rangkuman dari menu ini memuat nama di sheet `Daftar_Responden` (keputusan pemilik). Rangkuman dari panel Kecenderungan belanja tetap tanpa nama.
 - Alasan: isi file sama dengan yang terlihat di layar; nama file berbeda per filter memudahkan arsip.
 - Dampak/Alternatif yang ditolak: filter hanya di pemanggil ekspor tanpa daftar (pemilik memilih lihat dulu lalu ekspor); delapan item menu bawah HP (area sentuh terlalu kecil).
+
+## 2026-12-14 — Penjelasan arti tipe pembeli
+
+- Konteks: pemilik menilai "Pembeli waspada" dan tipe lain tidak dipahami pembaca awam; tampilan disetujui lewat `mock/penjelasan-tipe.html`.
+- Keputusan: kartu detail responden dan rangkuman Excel per responden menampilkan `TENDENCY_DESCRIPTION` (shared). Tipe campuran berjudul "Campuran" dengan penjelasan kedua tipe. Dua kalimat konsistensi lama digabung jadi satu baris "Dasar penilaian".
+- Alasan: teks awam, tanpa mengubah perhitungan (`PROFILE_CONFIG_VERSION` tetap).
+- Dampak: teks penjelasan adalah draf, perlu ditinjau peneliti.

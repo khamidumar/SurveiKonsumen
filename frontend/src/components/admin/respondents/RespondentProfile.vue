@@ -3,6 +3,7 @@ import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
 import {
   LEVEL_LABEL,
   TENDENCY_CODES,
+  TENDENCY_DESCRIPTION,
   TENDENCY_HINT,
   TENDENCY_LABEL,
   VARIABLES,
@@ -12,6 +13,7 @@ import { computed } from 'vue';
 import BarList from '@/components/admin/dashboard/BarList.vue';
 
 import DetailCard from './DetailCard.vue';
+import { basisText } from './profile-text.js';
 
 const props = defineProps({
   /** `profile` dari GET /api/admin/respondents/:id. */
@@ -19,11 +21,6 @@ const props = defineProps({
   /** `answers` responden yang sama, untuk menampilkan teks opsi prioritas. */
   answers: { type: Array, required: true },
 });
-
-const CONSISTENCY_TEXT = {
-  KONSISTEN: 'Konsisten: pilihan ganda gaya keputusan searah dengan skor skala.',
-  CAMPURAN: 'Campuran: pilihan ganda gaya keputusan mengarah ke tipe lain dari skor skala.',
-};
 
 const insufficient = computed(() => props.profile.type.kind === 'INSUFFICIENT');
 
@@ -38,16 +35,12 @@ const tendencies = computed(() =>
         t.score === null
           ? 'Belum cukup data'
           : `${t.score.toLocaleString('id-ID')} · ${LEVEL_LABEL[t.level]}`,
-      hint: TENDENCY_HINT[t.code],
+      // Tipe utama sudah dijelaskan di atas, jadi tidak diulang di bawah batangnya.
+      hint: props.profile.type.codes.includes(t.code) ? undefined : TENDENCY_HINT[t.code],
     })),
 );
 
-const topPattern = computed(() => {
-  const { counts, answered, topCodes } = props.profile.choicePattern;
-  if (answered === 0 || topCodes.length === 0) return null;
-  const names = topCodes.map((c) => TENDENCY_LABEL[c]).join(' dan ');
-  return `Dari ${answered} soal pilihan gaya keputusan, paling sering mengarah ke ${names} (${counts[topCodes[0]]} soal).`;
-});
+const mixed = computed(() => props.profile.type.kind === 'MIXED');
 
 const variableLabel = Object.fromEntries(VARIABLES.map((v) => [v.code, v.label]));
 const priorities = computed(() =>
@@ -76,15 +69,21 @@ const kriteria = computed(() =>
       menyusun tiap kecenderungan.
     </p>
     <div v-else class="space-y-5" data-testid="respondent-profile">
-      <div>
+      <div class="border-b border-border pb-4">
         <p class="text-xs text-muted-foreground">Tipe utama</p>
         <p class="mt-0.5 break-words text-xl font-bold tracking-tight" data-testid="profile-type">
-          {{ profile.type.label }}
+          {{ mixed ? 'Campuran' : profile.type.label }}
         </p>
-        <p v-if="profile.consistency" class="mt-1 text-sm text-muted-foreground">
-          {{ CONSISTENCY_TEXT[profile.consistency] }}
-        </p>
-        <p v-if="topPattern" class="mt-1 text-sm text-muted-foreground">{{ topPattern }}</p>
+        <div
+          :class="mixed ? 'mt-3 grid gap-4 sm:grid-cols-2 sm:gap-8' : 'mt-1.5'"
+          data-testid="profile-description"
+        >
+          <div v-for="code in profile.type.codes" :key="code" class="min-w-0">
+            <h3 v-if="mixed" class="mb-1 font-semibold">{{ TENDENCY_LABEL[code] }}</h3>
+            <p class="max-w-[68ch] text-sm">{{ TENDENCY_DESCRIPTION[code] }}</p>
+          </div>
+        </div>
+        <p class="mt-4 text-xs text-muted-foreground">{{ basisText(profile) }}</p>
       </div>
 
       <div>

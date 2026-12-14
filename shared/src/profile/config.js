@@ -29,6 +29,16 @@ export const TENDENCY_HINT = {
   P: 'Percaya pada penjual dan platform, memilih yang praktis.',
 };
 
+/** Penjelasan tipe pembeli untuk pembaca awam (maksimal dua kalimat; detail dan rangkuman). */
+export const TENDENCY_DESCRIPTION = {
+  H: 'Harga jadi pertimbangan utama. Membandingkan beberapa toko sebelum membeli dan mencari yang paling hemat.',
+  K: 'Mementingkan mutu dan kegunaan. Membeli karena barangnya memang dibutuhkan, bukan sekadar murah.',
+  S: 'Mencari tahu dulu sebelum membeli. Ulasan dan cerita pembeli lain sangat memengaruhi keputusannya.',
+  I: 'Mudah tergoda membeli saat itu juga, misalnya karena stok menipis atau promo terbatas.',
+  W: 'Berhati-hati sebelum membayar. Memikirkan risiko penipuan atau barang tidak sesuai, dan tidak ragu menunda pembelian.',
+  P: 'Percaya pada penjual dan marketplace yang dikenal. Belanja cepat tanpa banyak membandingkan.',
+};
+
 /** Variabel yang menyusun tiap kecenderungan (rata-rata skor variabel). */
 export const TENDENCY_VARIABLES = {
   H: ['V14', 'V15'],
