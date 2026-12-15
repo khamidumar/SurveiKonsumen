@@ -130,7 +130,9 @@ jobs:
 
   paket:
     needs: gerbang
-    if: ${{ !cancelled() && needs.gerbang.result == 'success' }}
+    # Rilis sungguhan (workflow_dispatch) butuh gerbang hijau. Pada pull_request paket tetap dibangun dan
+    # diperiksa walau gerbang merah, karena PR tidak pernah merilis; itu uji pembuatan paketnya.
+    if: ${{ !cancelled() && (needs.gerbang.result == 'success' || github.event_name == 'pull_request') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
