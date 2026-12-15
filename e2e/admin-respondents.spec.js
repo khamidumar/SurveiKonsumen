@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { loginAdminCookies, adminCredentials } from './helpers/admin-session.js';
 import { expectNoContrastViolations, VIEWPORTS } from './helpers/axe.js';
 import { withTestDb } from './helpers/db.js';
+import { E2E_BASE_URL } from './helpers/e2e-env.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
@@ -171,6 +172,54 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     ]);
     expect(filtered.suggestedFilename()).toMatch(/^Rangkuman Dashboard \(.*\)\.xlsx$/);
   });
+
+  for (const vp of VIEWPORTS) {
+    test(`detail: jawaban dan katalog bisa dibuka-tutup @ ${vp.name}`, async ({
+      browser,
+      page,
+    }) => {
+      const person = await registerViaApi(browser, { nama: 'Cici Bukauji' });
+      created.push(person.id);
+      await withTestDb((db) =>
+        db.query(
+          `INSERT INTO answers (respondent_id, question_id, value, question_text_snap)
+           SELECT $1, id, 1, text FROM questions WHERE is_current`,
+          [person.id],
+        ),
+      );
+      await setRespondentStatus(person.id, 'SHOPPING');
+      const shop = await browser.newContext({ baseURL: E2E_BASE_URL });
+      await shop.addCookies(person.cookies);
+      expect((await shop.request.get('/api/shop/catalog')).ok()).toBeTruthy();
+      await shop.close();
+
+      await adminPage(browser, page, vp);
+      // Tanpa animasi muncul, supaya kontras tidak dicek saat kartu masih pudar.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto(`/admin/responden/${person.id}`);
+      for (const [title, region] of [
+        [/^Jawaban survei/, 'Tabel jawaban survei'],
+        [/^Katalog ditampilkan/, 'Tabel katalog yang ditampilkan'],
+      ]) {
+        const toggle = page.getByRole('button', { name: title });
+        const box = page.getByRole('region', { name: region });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(box).toBeHidden();
+        await toggle.press('Enter');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(box).toBeVisible();
+        // Layar lebar: tabel digulir di dalam kotak. HP: tampil penuh, tanpa gulir bersarang.
+        const scrolls = await box.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+        expect(scrolls).toBe(vp.width >= 768);
+        await assertNoHorizontalScroll(page, vp.width);
+      }
+      await expectNoContrastViolations(page);
+
+      const toggle = page.getByRole('button', { name: /^Jawaban survei/ });
+      await toggle.click();
+      await expect(page.getByRole('region', { name: 'Tabel jawaban survei' })).toBeHidden();
+    });
+  }
 
   test('filter tanpa hasil dan detail tidak ditemukan', async ({ browser, page }) => {
     await adminPage(browser, page, VIEWPORTS[0]);

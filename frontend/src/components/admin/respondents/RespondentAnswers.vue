@@ -8,16 +8,16 @@ defineProps({ answers: { type: Array, required: true } });
 </script>
 
 <template>
-  <DetailCard :title="`Jawaban survei (${answers.length})`">
+  <DetailCard collapsible :title="`Jawaban survei (${answers.length})`">
     <p v-if="answers.length === 0" class="text-sm text-muted-foreground">Belum ada jawaban.</p>
-    <ScrollRegion v-else label="Tabel jawaban survei">
+    <ScrollRegion v-else label="Tabel jawaban survei" class="md:max-h-[70vh] md:overflow-y-auto">
       <table class="w-full min-w-[640px] text-sm">
-        <thead class="bg-muted/40 text-left">
+        <thead class="text-left">
           <tr>
-            <th class="p-2 font-medium">Soal</th>
-            <th class="p-2 font-medium">Teks saat dijawab</th>
-            <th class="p-2 font-medium">Jawaban</th>
-            <th class="p-2 font-medium">Waktu</th>
+            <th class="sticky top-0 bg-muted p-2 font-medium">Soal</th>
+            <th class="sticky top-0 bg-muted p-2 font-medium">Teks saat dijawab</th>
+            <th class="sticky top-0 bg-muted p-2 font-medium">Jawaban</th>
+            <th class="sticky top-0 bg-muted p-2 font-medium">Waktu</th>
           </tr>
         </thead>
         <tbody>

@@ -837,3 +837,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: awalnya hanya Status, Jenis kelamin, dan Pendapatan; judul "Filter" membuka semua isian. Selalu mulai tertutup, isian tersembunyi tetap berlaku dan terhitung di "(n aktif)".
 - Alasan: daftar responden terlihat tanpa menggulir jauh.
 - Dampak: daftar filter FR-A-46 tidak berubah.
+
+## 2026-12-15 — Jawaban dan katalog di detail responden bisa dibuka-tutup
+
+- Konteks: arahan pemilik; 60 jawaban dan 40 produk membuat halaman detail terlalu panjang. Tampilan disetujui lewat mock.
+- Keputusan: kartu "Jawaban survei" dan "Katalog ditampilkan" mulai tertutup, dibuka lewat judulnya. Mulai lebar `md` tabel dibatasi `70vh` dengan judul kolom menempel; di HP tampil penuh. Ringkasan "dilihat detail · dibeli" tampil di judul katalog. Timeline tidak diubah (pilihan pemilik).
+- Alasan: kartu di bawahnya terjangkau tanpa menggulir jauh.
+- Dampak/Alternatif yang ditolak: cuplikan 5 baris dan kotak bergulir tanpa buka-tutup.
