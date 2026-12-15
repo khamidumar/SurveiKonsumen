@@ -1,6 +1,7 @@
 <script setup>
 import { LogOut } from '@lucide/vue';
 
+import BrandLogo from '@/components/BrandLogo.vue';
 import AdminProfileMenu from '@/components/admin/AdminProfileMenu.vue';
 import ThemeSwitch from '@/components/admin/ThemeSwitch.vue';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,10 @@ const logout = useAdminLogout();
   <header
     class="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background px-4 admin:border-b-0 admin:shadow-nm-head md:h-16 md:px-6"
   >
-    <p class="flex-1 truncate text-base font-bold tracking-tight md:invisible">Survei Konsumen</p>
+    <!-- Di HP hanya logo (nama tidak muat di samping tiga tombol); di desktop logo ada di sidebar. -->
+    <div class="flex-1 md:invisible">
+      <BrandLogo img-class="size-7" />
+    </div>
     <ThemeSwitch />
     <AdminProfileMenu />
     <Button variant="outline" class="px-3" @click="logout()">

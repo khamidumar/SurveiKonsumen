@@ -852,3 +852,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Alasan: jurnal tidak mendefinisikan enam tipe ini, jadi pembaca harus bisa membedakan temuan dan rancangan. CSV tidak bisa memuat beberapa sheet atau teks terbungkus.
 - Dampak/Alternatif yang ditolak: label dukungan Kuat/Sedang/Terbatas adalah penilaian aplikasi, bukan dari jurnal; temuan dicocokkan dengan abstrak dan bagian hasil, bukan seluruh artikel, sehingga perlu ditinjau peneliti. Ditolak: CSV teks polos, sheet tambahan di rangkuman, tombol terpisah. Perubahan konfigurasi profil harus diikuti peninjauan `guide-content.js`.
 
+
+## 2026-12-15 — Logo aplikasi di ikon tab dan halaman
+- Konteks: tab browser masih memakai ikon bawaan; pemilik repo memberi logo "D" biru (PNG 159×148, latar putih).
+- Keputusan: `frontend/public/favicon.png` (logo di kotak putih persegi) untuk ikon tab dan apple-touch-icon; `frontend/public/logo.png` (latar transparan, bentuk asli) untuk di dalam halaman lewat `BrandLogo.vue`. Header survei/belanja dan header admin HP hanya logo; beranda, mulai, lanjutkan, ditutup, login admin, dan sidebar admin terbuka memakai logo + nama.
+- Alasan: logo biru tanpa latar sulit terlihat di tab biru; nama tidak muat di header HP 360 px.
+- Dampak/Alternatif yang ditolak: ikon "besarkan menu" sidebar diciutkan diganti logo (klik logo tetap membesarkan). Logo tidak digambar ulang sebagai SVG.

@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 import { getPublicStatus } from '@/api/respondent.js';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { Button } from '@/components/ui/button';
 
 const { data: status } = useQuery({ queryKey: ['public-status'], queryFn: getPublicStatus });
@@ -24,6 +25,7 @@ const FLOW = [
 <template>
   <div class="min-h-dvh bg-surface">
     <main class="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
+      <BrandLogo show-name class="mb-6" />
       <h1 class="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">
         Survei konsumen dan simulasi belanja marketplace
       </h1>

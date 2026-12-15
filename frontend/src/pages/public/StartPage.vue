@@ -11,6 +11,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { getPublicStatus, registerRespondent } from '@/api/respondent.js';
+import BrandLogo from '@/components/BrandLogo.vue';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
 import RegistrationSelect from '@/components/respondent/RegistrationSelect.vue';
 import StepRail from '@/components/respondent/StepRail.vue';
@@ -106,7 +107,8 @@ async function onSubmit() {
 <template>
   <div class="min-h-dvh bg-surface">
     <header class="h-14 border-b bg-background">
-      <div class="mx-auto flex h-full w-full max-w-lg items-center px-4">
+      <div class="mx-auto flex h-full w-full max-w-lg items-center gap-2.5 px-4">
+        <BrandLogo img-class="size-7" />
         <StepRail :current="1" />
       </div>
     </header>

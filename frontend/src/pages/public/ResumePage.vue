@@ -6,6 +6,7 @@ import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 
 import { resumeSession } from '@/api/respondent.js';
+import BrandLogo from '@/components/BrandLogo.vue';
 import { Button } from '@/components/ui/button';
 
 const router = useRouter();
@@ -38,6 +39,7 @@ async function onSubmit() {
 
 <template>
   <main class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-10">
+    <BrandLogo show-name />
     <div class="space-y-2">
       <p class="text-sm font-medium text-primary">Lanjutkan sesi</p>
       <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Masukkan kode lanjut</h1>

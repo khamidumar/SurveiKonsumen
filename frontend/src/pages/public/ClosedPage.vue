@@ -2,6 +2,7 @@
 import { DoorClosed } from '@lucide/vue';
 import { RouterLink } from 'vue-router';
 
+import BrandLogo from '@/components/BrandLogo.vue';
 import { Button } from '@/components/ui/button';
 </script>
 
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
   <main
     class="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-5 py-12 text-center"
   >
+    <BrandLogo show-name class="mx-auto" />
     <div
       class="mx-auto flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground"
     >

@@ -1,5 +1,5 @@
 <script setup>
-import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue';
+import { PanelLeftClose } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
@@ -83,14 +83,21 @@ const linkClass = (href) =>
             "
             @click="ui.toggleSidebar()"
           >
+            <!-- Gambar logo dekoratif: nama aksesibel tombol sudah dari aria-label di atas. -->
             <span
-              :class="cn(labelClass, 'flex-1 text-base font-bold tracking-tight')"
+              :class="
+                cn(
+                  'flex min-w-0 items-center gap-2.5 text-base font-bold tracking-tight',
+                  !collapsed && 'flex-1',
+                )
+              "
               aria-hidden="true"
             >
-              Survei Konsumen
+              <img src="/logo.png" width="159" height="159" alt="" class="size-7 shrink-0" />
+              <span :class="labelClass">Survei Konsumen</span>
             </span>
-            <component
-              :is="collapsed ? PanelLeftOpen : PanelLeftClose"
+            <PanelLeftClose
+              v-if="!collapsed"
               class="size-5 shrink-0 text-sidebar-muted"
               aria-hidden="true"
             />

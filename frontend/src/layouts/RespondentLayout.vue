@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 
 import { getMe } from '@/api/respondent.js';
+import BrandLogo from '@/components/BrandLogo.vue';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
 import ResumeCodeBadge from '@/components/respondent/ResumeCodeBadge.vue';
 import StepRail from '@/components/respondent/StepRail.vue';
@@ -33,7 +34,10 @@ const page = computed(() => PAGE[route.path] ?? PAGE['/survei']);
           page.width,
         ]"
       >
-        <StepRail :current="page.step" />
+        <div class="flex min-w-0 items-center gap-2.5">
+          <BrandLogo img-class="size-7" />
+          <StepRail :current="page.step" />
+        </div>
         <ResumeCodeBadge v-if="me && page.step < 4" :code="me.resumeCode" />
       </div>
     </header>
