@@ -1,12 +1,28 @@
 <script setup>
 import 'vue-sonner/style.css';
 
-import { RouterView } from 'vue-router';
+import { computed } from 'vue';
+import { RouterView, useRoute } from 'vue-router';
 
 import { Toaster } from '@/components/ui/sonner';
+import { useAdminUiStore } from '@/stores/admin-ui.js';
+
+const route = useRoute();
+const ui = useAdminUiStore();
+const isAdmin = computed(() => route.path.startsWith('/admin'));
+// Toast ada di luar #admin-root, jadi di halaman admin ia memakai token tema admin sendiri
+// (terang/gelap sesuai pilihan), dan muncul di pojok kanan bawah di atas menu bawah HP.
+// Di halaman responden tetap di tengah atas.
+const MOBILE_OFFSET = { bottom: '104px', left: '16px', right: '16px' };
 </script>
 
 <template>
   <RouterView />
-  <Toaster position="top-center" :close-button="false" />
+  <div :class="isAdmin && 'theme-admin'" :data-theme="isAdmin ? ui.theme : undefined">
+    <Toaster
+      :position="isAdmin ? 'bottom-right' : 'top-center'"
+      :mobile-offset="isAdmin ? MOBILE_OFFSET : undefined"
+      :close-button="false"
+    />
+  </div>
 </template>

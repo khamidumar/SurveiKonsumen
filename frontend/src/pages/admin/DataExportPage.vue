@@ -3,13 +3,13 @@ import { keepPreviousData, useQuery } from '@tanstack/vue-query';
 import { computed, ref, watch } from 'vue';
 
 import { listDataRespondents } from '@/api/admin/respondents.js';
+import AdminPagination from '@/components/admin/AdminPagination.vue';
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import DataExportActions from '@/components/admin/data-export/DataExportActions.vue';
 import DataFilters from '@/components/admin/data-export/DataFilters.vue';
 import DataTable from '@/components/admin/data-export/DataTable.vue';
 import { dataQuery, emptyDataFilters } from '@/components/admin/data-export/data-filters.js';
 import ErrorState from '@/components/common/ErrorState.vue';
-import { Button } from '@/components/ui/button';
 
 const PAGE_SIZE = 20;
 const filters = ref(emptyDataFilters());
@@ -93,31 +93,16 @@ const resetFilters = () => (filters.value = emptyDataFilters());
       </div>
       <DataTable v-else :items="items" :start-number="startNumber" />
 
-      <div
+      <AdminPagination
         v-if="!rangeInvalid && total > 0"
-        class="flex flex-wrap items-center justify-between gap-3 border-t p-3 text-sm"
-      >
-        <span class="text-muted-foreground">{{ PAGE_SIZE }} responden per halaman</span>
-        <div class="flex items-center gap-2">
-          <Button
-            variant="outline"
-            class="min-h-11"
-            :disabled="page <= 1 || isFetching"
-            @click="page -= 1"
-          >
-            Sebelumnya
-          </Button>
-          <span>Hal {{ page }}/{{ totalPages }}</span>
-          <Button
-            variant="outline"
-            class="min-h-11"
-            :disabled="page >= totalPages || isFetching"
-            @click="page += 1"
-          >
-            Berikutnya
-          </Button>
-        </div>
-      </div>
+        :page="page"
+        :page-size="PAGE_SIZE"
+        :total="total"
+        :total-pages="totalPages"
+        unit="responden"
+        :busy="isFetching"
+        @update:page="page = $event"
+      />
     </section>
   </div>
 </template>

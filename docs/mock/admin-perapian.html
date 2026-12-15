@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock: perapian dan gerak halaman admin</title>
+<style>
+  :root {
+    --bg: #E0E5EC; --fg: #1E2533; --muted: #4A5568; --primary: #2F46C0; --on-primary: #fff;
+    --border: #C5CDD9; --input: #6B7A94; --ring: #4A68E0; --l: #fff; --d: #a3b1c6; --sec: #D3D9E3;
+    --success: #166534; --off: 5px; --blur: 10px;
+    --ease: cubic-bezier(0.2, 0, 0, 1); --fast: 120ms; --base: 200ms; --slow: 300ms;
+  }
+  [data-theme='dark'] {
+    --bg: #252B3A; --fg: #E6EAF5; --muted: #A9B3C9; --primary: #94ABFF; --on-primary: #14183A;
+    --border: #363F57; --input: #7B88A6; --ring: #6C8CFF; --l: #2f3748; --d: #181c26; --sec: #2F3748;
+    --success: #4ADE80;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; background: #888; color: #111; font-variant-numeric: tabular-nums; }
+  button, select, label[for], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  .ctl { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; background: #111; color: #fff; align-items: center; }
+  .ctl button { font: inherit; min-height: 36px; padding: 4px 12px; border-radius: 8px; border: 1px solid #777; background: #222; color: #fff; }
+  .ctl button[aria-pressed='true'] { background: #fff; color: #111; }
+  .ctl b { margin-left: 6px; }
+  .stage { padding: 16px; display: flex; justify-content: center; }
+  .frame { width: 100%; max-width: 1280px; background: var(--bg); color: var(--fg); padding: 24px; border-radius: 12px; position: relative; overflow: hidden; }
+  .frame.m { max-width: 360px; padding: 16px; --off: 3px; --blur: 6px; }
+  .note { font-size: 12px; color: var(--muted); margin: 0 0 16px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.015em; line-height: 1.2; }
+  .m h1 { font-size: 22px; }
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .head p { margin: 4px 0 0; color: var(--muted); }
+
+  .btn { min-height: 44px; padding: 0 18px; font: inherit; font-weight: 600; border-radius: 14px; border: 1px solid transparent; background: var(--bg); color: var(--primary);
+    box-shadow: -3px -3px 6px var(--l), 3px 3px 6px var(--d); transition: box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease), color var(--fast); }
+  .btn:hover { color: var(--fg); }
+  .btn:active { box-shadow: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); transform: scale(.98); }
+  .btn.solid { background: var(--primary); color: var(--on-primary); }
+  .btn:disabled { opacity: .5; box-shadow: none; transform: none; }
+  .btn.sm { min-height: 40px; padding: 0 14px; }
+  .btn.sq { min-width: 44px; padding: 0 10px; }
+  .btn[aria-current='page'] { box-shadow: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); color: var(--fg); }
+
+  .panel { background: var(--bg); border-radius: 20px; box-shadow: calc(var(--off) * -1) calc(var(--off) * -1) var(--blur) var(--l), var(--off) var(--off) var(--blur) var(--d); }
+  .section-label { display: inline-block; margin: 28px 0 10px; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; background: var(--sec); }
+  .grid2 { display: grid; gap: 20px; }
+  @media (min-width: 900px) { .frame:not(.m) .grid2 { grid-template-columns: 1fr 1fr; } }
+  .col-title { font-size: 12px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+
+  /* tabel */
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  th { text-align: left; padding: 6px 12px; font-weight: 500; background: color-mix(in srgb, var(--sec) 60%, transparent); }
+  td { padding: 10px 12px; border-top: 1px solid var(--border); }
+  td.num { font-variant-numeric: tabular-nums; }
+  .sortbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; }
+  .sortbtn svg { width: 14px; height: 14px; opacity: .45; transition: transform var(--fast) var(--ease), opacity var(--fast); }
+  .sortbtn[aria-pressed='true'] svg, .sortbtn:hover svg { opacity: 1; }
+  .sortbtn[data-dir='desc'] svg { transform: rotate(180deg); }
+  .badge { padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+  .badge.off { background: var(--sec); color: var(--muted); }
+  .after tbody tr { transition: background-color var(--fast) var(--ease); cursor: pointer; }
+  .after tbody tr:hover, .after tbody tr:focus-within { background: color-mix(in srgb, var(--sec) 65%, transparent); }
+  .after tbody tr:hover td:nth-child(2) a { text-decoration: underline; }
+  td a { color: inherit; font-weight: 500; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+
+  /* skeleton -> data */
+  .sk { height: 14px; border-radius: 6px; background: var(--sec); animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .5; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(4px); } }
+  .after .rise { animation: rise var(--base) var(--ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+
+  /* paginasi */
+  .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-top: 1px solid var(--border); }
+  .pager .nums { display: flex; gap: 6px; align-items: center; }
+  .pager .muted { color: var(--muted); }
+  .m .pager .nums .opt { display: none; }
+
+  /* banner vs toast */
+  .banner { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 10%, transparent); color: var(--success); }
+  .toast-zone { position: absolute; right: 16px; bottom: 16px; left: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 10; }
+  .toast { pointer-events: auto; display: flex; align-items: center; gap: 10px; min-height: 48px; max-width: 24rem; padding: 10px 14px; border-radius: 16px; background: var(--bg); color: var(--fg);
+    box-shadow: calc(var(--off) * -1) calc(var(--off) * -1) var(--blur) var(--l), var(--off) var(--off) var(--blur) var(--d); animation: toast-in var(--slow) var(--ease) backwards; }
+  .toast.out { animation: toast-out var(--base) var(--ease) forwards; }
+  .toast svg { flex: none; width: 18px; height: 18px; color: var(--success); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
+
+  /* form reveal */
+  .reveal { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--base) var(--ease), opacity var(--base) var(--ease); }
+  .reveal.open { grid-template-rows: 1fr; opacity: 1; }
+  .reveal > div { overflow: hidden; }
+  .plain-form[hidden] { display: none; }
+  .form { margin-top: 12px; padding: 16px; display: grid; gap: 12px; }
+  .form label { display: block; font-weight: 500; margin-bottom: 4px; }
+  .form input { width: 100%; min-height: 44px; padding: 0 14px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--input); border-radius: 14px; box-shadow: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); }
+  .form .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="ctl" role="toolbar" aria-label="Kontrol mock">
+  <b>Lebar</b>
+  <button data-w="d" aria-pressed="true">1280</button>
+  <button data-w="m" aria-pressed="false">360</button>
+  <b>Tema</b>
+  <button data-t="light" aria-pressed="true">Terang</button>
+  <button data-t="dark" aria-pressed="false">Gelap</button>
+</div>
+
+<div class="stage"><div class="frame" id="frame">
+  <p class="note">Kiri = kondisi sekarang, kanan = usulan. Semua bisa diklik. Gerak otomatis mati bila sistem meminta "kurangi animasi".</p>
+
+  <div class="head">
+    <div>
+      <h1>Manajemen Produk</h1>
+      <p>Kelola katalog produk, harga, foto, dan status aktif.</p>
+    </div>
+  </div>
+
+  <!-- 1. Tabel -->
+  <span class="section-label">1. Baris tabel: hover, fokus, petunjuk urutan</span>
+  <div class="grid2">
+    <div>
+      <p class="col-title">Sekarang: baris diam, panah urutan berupa teks</p>
+      <div class="panel scroll">
+        <table>
+          <thead><tr><th>Kode</th><th><button class="sortbtn" type="button">Nama ↑</button></th><th>Harga</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>P-001</td><td><a href="#">Kemeja Flanel Pria</a></td><td class="num">Rp 189.000</td><td><span class="badge">Aktif</span></td></tr>
+            <tr><td>P-002</td><td><a href="#">Tas Ransel Kanvas</a></td><td class="num">Rp 249.000</td><td><span class="badge">Aktif</span></td></tr>
+            <tr><td>P-003</td><td><a href="#">Sepatu Lari Ringan</a></td><td class="num">Rp 420.000</td><td><span class="badge off">Nonaktif</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="after">
+      <p class="col-title">Usulan: baris menyala saat disorot atau difokus, ikon urutan berputar</p>
+      <div class="panel scroll">
+        <table>
+          <thead><tr><th>Kode</th>
+            <th><button class="sortbtn" id="sort" type="button" aria-pressed="true" data-dir="asc" aria-label="Urutkan nama, naik">Nama
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></th>
+            <th>Harga</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>P-001</td><td><a href="#">Kemeja Flanel Pria</a></td><td class="num">Rp 189.000</td><td><span class="badge">Aktif</span></td></tr>
+            <tr><td>P-002</td><td><a href="#">Tas Ransel Kanvas</a></td><td class="num">Rp 249.000</td><td><span class="badge">Aktif</span></td></tr>
+            <tr><td>P-003</td><td><a href="#">Sepatu Lari Ringan</a></td><td class="num">Rp 420.000</td><td><span class="badge off">Nonaktif</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Simpan -->
+  <span class="section-label">2. Umpan balik simpan: banner statis vs toast</span>
+  <div class="grid2">
+    <div>
+      <p class="col-title">Sekarang: banner muncul tiba-tiba, tidak hilang sendiri</p>
+      <button class="btn" id="save-old" type="button">Simpan produk</button>
+      <div id="banner-slot"></div>
+    </div>
+    <div>
+      <p class="col-title">Usulan: toast di pojok, masuk 300 ms, hilang sendiri 4 detik, dibacakan pembaca layar</p>
+      <button class="btn" id="save-new" type="button">Simpan produk</button>
+    </div>
+  </div>
+
+  <!-- 3. Form -->
+  <span class="section-label">3. Form tambah produk: muncul mendadak vs membuka halus</span>
+  <div class="grid2">
+    <div>
+      <p class="col-title">Sekarang: tabel langsung terdorong</p>
+      <button class="btn" id="form-old" type="button" aria-expanded="false" aria-controls="f-old">Tambah produk</button>
+      <div class="plain-form panel form" id="f-old" hidden>
+        <div><label for="o1">Nama produk</label><input id="o1" autocomplete="off" /></div>
+        <div class="row"><button class="btn sm" type="button" data-close="old">Batal</button><button class="btn sm solid" type="button">Simpan</button></div>
+      </div>
+    </div>
+    <div>
+      <p class="col-title">Usulan: tinggi + pudar 200 ms, fokus pindah ke kolom pertama, kembali ke tombol saat ditutup</p>
+      <button class="btn" id="form-new" type="button" aria-expanded="false" aria-controls="f-new">Tambah produk</button>
+      <div class="reveal" id="f-new"><div>
+        <div class="panel form">
+          <div><label for="n1">Nama produk</label><input id="n1" autocomplete="off" /></div>
+          <div class="row"><button class="btn sm" type="button" data-close="new">Batal</button><button class="btn sm solid" type="button">Simpan</button></div>
+        </div>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- 4. Muat data -->
+  <span class="section-label">4. Muat data dan paginasi</span>
+  <div class="grid2">
+    <div>
+      <p class="col-title">Sekarang: kerangka lalu data langsung ganti, paginasi hanya "Hal 1/13"</p>
+      <div class="panel" id="old-box">
+        <div class="scroll"><table><tbody id="old-body"></tbody></table></div>
+        <div class="pager"><span class="muted">Total: 245</span>
+          <span style="display:flex;gap:8px;align-items:center"><button class="btn sm" type="button" disabled>Sebelumnya</button><span>Hal 1/13</span><button class="btn sm" type="button">Berikutnya</button></span></div>
+      </div>
+    </div>
+    <div class="after">
+      <p class="col-title">Usulan: baris masuk bergilir 40 ms, ada "1-20 dari 245" dan tombol angka</p>
+      <div class="panel" id="new-box">
+        <div class="scroll"><table><tbody id="new-body"></tbody></table></div>
+        <div class="pager">
+          <span class="muted" id="range" aria-live="polite">1-3 dari 245</span>
+          <span class="nums" role="group" aria-label="Halaman">
+            <button class="btn sm sq" type="button" aria-label="Halaman sebelumnya" id="prev" disabled>‹</button>
+            <button class="btn sm sq" type="button" aria-current="page" data-p="1">1</button>
+            <button class="btn sm sq" type="button" data-p="2">2</button>
+            <button class="btn sm sq opt" type="button" data-p="3">3</button>
+            <span class="muted opt" aria-hidden="true">…</span>
+            <button class="btn sm sq opt" type="button" data-p="13">13</button>
+            <button class="btn sm sq" type="button" aria-label="Halaman berikutnya" id="next">›</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p style="margin:12px 0 0"><button class="btn sm" id="reload" type="button">Muat ulang kedua tabel</button></p>
+
+  <div class="toast-zone" id="toasts" role="status" aria-live="polite"></div>
+</div></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const frame = $('#frame');
+const press = (sel, el) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+document.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { frame.classList.toggle('m', b.dataset.w === 'm'); press('[data-w]', b); });
+document.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => { document.documentElement.dataset.theme = b.dataset.t; press('[data-t]', b); });
+
+/* 1. urutan */
+$('#sort').onclick = (e) => {
+  const b = e.currentTarget; const d = b.dataset.dir === 'asc' ? 'desc' : 'asc';
+  b.dataset.dir = d; b.setAttribute('aria-label', `Urutkan nama, ${d === 'asc' ? 'naik' : 'turun'}`);
+};
+
+/* 2. banner vs toast */
+$('#save-old').onclick = () => {
+  $('#banner-slot').innerHTML = '<div class="banner" role="status">Produk berhasil disimpan.</div>';
+};
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+$('#save-new').onclick = () => {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = CHECK + '<span>Produk berhasil disimpan.</span>';
+  $('#toasts').append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 220); }, 4000);
+};
+
+/* 3. form */
+const oldBtn = $('#form-old'), oldForm = $('#f-old'), newBtn = $('#form-new'), newForm = $('#f-new');
+function setOld(open) { oldForm.hidden = !open; oldBtn.setAttribute('aria-expanded', String(open)); if (open) $('#o1').focus(); else oldBtn.focus(); }
+function setNew(open) {
+  newForm.classList.toggle('open', open); newBtn.setAttribute('aria-expanded', String(open));
+  newForm.inert = !open;
+  if (open) setTimeout(() => $('#n1').focus(), 60); else newBtn.focus();
+}
+newForm.inert = true;
+oldBtn.onclick = () => setOld(oldForm.hidden);
+newBtn.onclick = () => setNew(!newForm.classList.contains('open'));
+document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => (b.dataset.close === 'old' ? setOld(false) : setNew(false)));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!oldForm.hidden) setOld(false); if (newForm.classList.contains('open')) setNew(false); } });
+
+/* 4. muat data */
+const PAGES = {
+  1: [['P-001', 'Kemeja Flanel Pria', 'Rp 189.000'], ['P-002', 'Tas Ransel Kanvas', 'Rp 249.000'], ['P-003', 'Sepatu Lari Ringan', 'Rp 420.000']],
+  2: [['P-004', 'Jaket Parka Hujan', 'Rp 335.000'], ['P-005', 'Topi Baseball Polos', 'Rp 79.000'], ['P-006', 'Kaos Kaki Olahraga', 'Rp 35.000']],
+};
+const skeleton = (cols) => Array.from({ length: 3 }, () => '<tr>' + '<td><div class="sk" style="width:80%"></div></td>'.repeat(cols) + '</tr>').join('');
+const rows = (p, animate) => PAGES[p].map((r, i) => `<tr class="${animate ? 'rise' : ''}" style="--i:${i}"><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]}</td></tr>`).join('');
+let page = 1;
+function loadOld() { $('#old-body').innerHTML = skeleton(3); setTimeout(() => { $('#old-body').innerHTML = rows(1, false); }, 700); }
+function loadNew(p) {
+  page = p; $('#new-body').innerHTML = skeleton(3);
+  setTimeout(() => {
+    $('#new-body').innerHTML = rows(p, true);
+    const from = (p - 1) * 20 + 1; $('#range').textContent = `${from}-${from + 2} dari 245`;
+    document.querySelectorAll('[data-p]').forEach((b) => (+b.dataset.p === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')));
+    $('#prev').disabled = p === 1; $('#next').disabled = p === 2;
+  }, 600);
+}
+document.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => { if (PAGES[+b.dataset.p]) loadNew(+b.dataset.p); });
+$('#prev').onclick = () => loadNew(page - 1);
+$('#next').onclick = () => loadNew(page + 1);
+$('#reload').onclick = () => { loadOld(); loadNew(page); };
+loadOld(); loadNew(1);
+</script>
+</body>
+</html>

@@ -858,3 +858,9 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: `frontend/public/favicon.png` (logo di kotak putih persegi) untuk ikon tab dan apple-touch-icon; `frontend/public/logo.png` (latar transparan, bentuk asli) untuk di dalam halaman lewat `BrandLogo.vue`. Header survei/belanja dan header admin HP hanya logo; beranda, mulai, lanjutkan, ditutup, login admin, dan sidebar admin terbuka memakai logo + nama.
 - Alasan: logo biru tanpa latar sulit terlihat di tab biru; nama tidak muat di header HP 360 px.
 - Dampak/Alternatif yang ditolak: ikon "besarkan menu" sidebar diciutkan diganti logo (klik logo tetap membesarkan). Logo tidak digambar ulang sebagai SVG.
+
+## 2026-12-15 — Perapian gerak dan umpan balik admin
+- Konteks: tabel admin diam saat disorot, hasil simpan berupa banner statis, form produk muncul mendadak, paginasi hanya "Hal x/y". Mock: `docs/mock/admin-perapian.html`.
+- Keputusan: baris tabel menyala saat hover/fokus dan masuk bergilir 40 ms (maks. 8 langkah); ikon urutan berputar; hasil simpan/hapus/unggah produk lewat toast (vue-sonner, ikut tema admin, pojok kanan bawah, di atas menu bawah HP); form produk membuka lewat `ExpandTransition` (tinggi + pudar 200 ms, fokus ke kolom pertama, kembali ke pembuka, Esc menutup); komponen `AdminPagination` ("21-40 dari 245 responden" + tombol angka) dipakai di Produk, Responden, Data & Ekspor.
+- Alasan: umpan balik dan gerak memandu mata tanpa menambah dekorasi; semua hanya opacity/transform/height dan mati saat `prefers-reduced-motion`.
+- Dampak/Alternatif yang ditolak: galat validasi form tetap banner (harus menetap dekat form). Halaman Soal belum memakai toast/`AdminPagination` (di luar mock). Teks "Total: n" diganti rentang baris; e2e responden disesuaikan.

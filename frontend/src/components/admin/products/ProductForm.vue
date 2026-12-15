@@ -1,4 +1,6 @@
 <script setup>
+import { ref } from 'vue';
+
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -15,6 +17,10 @@ const emit = defineEmits(['save', 'cancel', 'upload']);
 
 const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-3';
 
+const root = ref(null);
+/** Dipanggil halaman setelah form selesai terbuka: fokus ke kolom pertama. */
+defineExpose({ focus: () => root.value?.querySelector('input')?.focus() });
+
 function onFile(event) {
   const file = event.target.files?.[0];
   if (file) emit('upload', file);
@@ -23,7 +29,7 @@ function onFile(event) {
 </script>
 
 <template>
-  <div class="max-w-4xl rounded-xl border bg-card p-5">
+  <div ref="root" class="max-w-4xl rounded-xl border bg-card p-5" @keydown.esc="emit('cancel')">
     <h2 class="text-lg font-semibold">{{ editing ? 'Edit produk' : 'Tambah produk' }}</h2>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       <label v-if="!editing" class="space-y-1 text-sm">

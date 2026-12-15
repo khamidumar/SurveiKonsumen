@@ -10,6 +10,8 @@ defineProps({
 });
 const emit = defineEmits(['edit', 'remove']);
 
+// Baris masuk bergilir 40 ms, dibatasi 8 langkah agar halaman 20 baris tidak terasa lambat.
+const stagger = (index) => ({ '--i': Math.min(index, 8) });
 const terjual = (n) => n.toLocaleString('id-ID');
 const kriteriaLabel = (k) => PRODUCT_CRITERIA_LABEL[k] ?? k;
 </script>
@@ -28,7 +30,12 @@ const kriteriaLabel = (k) => PRODUCT_CRITERIA_LABEL[k] ?? k;
       </tr>
     </thead>
     <tbody>
-      <tr v-for="p in products" :key="p.id" class="border-t align-top">
+      <tr
+        v-for="(p, index) in products"
+        :key="p.id"
+        class="rise border-t align-top transition-colors duration-150 focus-within:bg-muted/70 hover:bg-muted/70"
+        :style="stagger(index)"
+      >
         <td class="break-words p-3">
           <div class="font-medium">{{ p.nama }}</div>
           <div class="mt-0.5 text-xs text-muted-foreground">
@@ -78,7 +85,12 @@ const kriteriaLabel = (k) => PRODUCT_CRITERIA_LABEL[k] ?? k;
 
   <!-- HP dan tablet: satu kartu per produk. -->
   <ul class="grid gap-3 p-3 md:grid-cols-2 lg:hidden" aria-label="Daftar produk">
-    <li v-for="p in products" :key="p.id" class="flex flex-col gap-3 rounded-lg border p-3 text-sm">
+    <li
+      v-for="(p, index) in products"
+      :key="p.id"
+      class="rise flex flex-col gap-3 rounded-lg border p-3 text-sm"
+      :style="stagger(index)"
+    >
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0 break-words">
           <p class="font-medium">{{ p.nama }}</p>

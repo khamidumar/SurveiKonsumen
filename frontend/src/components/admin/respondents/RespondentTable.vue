@@ -1,11 +1,13 @@
 <script setup>
 import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
 import { TENDENCY_LABEL } from '@survei/shared/profile/config.js';
+import { ArrowUp } from '@lucide/vue';
 import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
+import { cn } from '@/lib/utils.js';
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -43,7 +45,17 @@ const TENDENCY_COLUMNS = ['tertinggi', 'terendah'];
 const sortable = { nama: 'Nama', usia: 'Usia', status: 'Status' };
 const ariaSort = (field) =>
   props.sort === field ? (props.order === 'asc' ? 'ascending' : 'descending') : 'none';
-const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑' : ' ↓') : '');
+// Ikon panah: terang dan berputar 180 derajat saat urutan turun; redup pada kolom yang tidak
+// sedang dipakai, supaya terlihat bahwa kolom itu bisa diurutkan.
+const arrowClass = (field) =>
+  cn(
+    'size-3.5 transition-[transform,opacity] duration-150 ease-out motion-reduce:transition-none',
+    props.sort === field
+      ? cn('opacity-100', props.order === 'desc' && 'rotate-180')
+      : 'opacity-40 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100',
+  );
+// Baris masuk bergilir 40 ms, dibatasi 8 langkah agar halaman 20 baris tidak terasa lambat.
+const stagger = (index) => ({ '--i': Math.min(index, 8) });
 </script>
 
 <template>
@@ -69,8 +81,13 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
             class="p-3 font-medium"
             :aria-sort="ariaSort(col)"
           >
-            <button type="button" class="min-h-11 hover:underline" @click="emit('sort', col)">
-              {{ sortable[col] }}{{ arrow(col) }}
+            <button
+              type="button"
+              class="group/sort inline-flex min-h-11 items-center gap-1.5 hover:underline"
+              @click="emit('sort', col)"
+            >
+              {{ sortable[col] }}
+              <ArrowUp :class="arrowClass(col)" aria-hidden="true" />
             </button>
           </th>
           <th class="p-3 font-medium">Kecenderungan tertinggi</th>
@@ -82,7 +99,8 @@ const arrow = (field) => (props.sort === field ? (props.order === 'asc' ? ' ↑'
         <tr
           v-for="(row, index) in items"
           :key="row.id"
-          class="group cursor-pointer border-t align-top"
+          class="rise group cursor-pointer border-t align-top transition-colors duration-150 focus-within:bg-muted/70 hover:bg-muted/70"
+          :style="stagger(index)"
           @click="openDetail(row, $event)"
         >
           <td class="cursor-auto p-3" @click.stop>

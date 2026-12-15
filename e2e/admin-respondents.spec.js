@@ -128,7 +128,7 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
 
       await page.getByLabel('Status').selectOption('SHOPPING');
       await expect(page.getByRole('cell', { name: 'Ayu Adminuji' })).toHaveCount(0);
-      await expect(page.getByText('Total: 1')).toBeVisible();
+      await expect(page.getByText('1 dari 1 responden')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
 

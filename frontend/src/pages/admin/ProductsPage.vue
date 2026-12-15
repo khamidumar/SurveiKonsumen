@@ -3,8 +3,9 @@ import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Plus } from '@lucide/vue';
 import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import { toast } from 'vue-sonner';
 import { vReveal } from '@/directives/reveal.js';
 
 import {
@@ -14,6 +15,8 @@ import {
   updateProduct,
   uploadProductPhoto,
 } from '@/api/admin/products.js';
+import AdminPagination from '@/components/admin/AdminPagination.vue';
+import ExpandTransition from '@/components/admin/ExpandTransition.vue';
 import ProductFilters from '@/components/admin/products/ProductFilters.vue';
 import ProductForm from '@/components/admin/products/ProductForm.vue';
 import ProductTable from '@/components/admin/products/ProductTable.vue';
@@ -36,6 +39,7 @@ const applied = ref(productQuery(filters.value, 1));
 const {
   data,
   isPending,
+  isPlaceholderData,
   error: loadError,
 } = useQuery({
   queryKey: computed(() => ['admin-products', applied.value]),
@@ -49,6 +53,7 @@ const summary = computed(() => data.value?.summary ?? null);
 const page = computed(() => applied.value.page);
 const totalPages = computed(() => data.value?.pagination?.totalPages ?? 1);
 const total = computed(() => data.value?.pagination?.total ?? 0);
+const pageSize = computed(() => data.value?.pagination?.pageSize ?? 20);
 // Pilihan filter dari seluruh produk (server), bukan hanya halaman/hasil filter yang tampil.
 const kategoriOptions = computed(() => data.value?.filterOptions?.kategori ?? []);
 const grupOptions = computed(() => data.value?.filterOptions?.grup ?? []);
@@ -58,9 +63,12 @@ const kriteriaSummary = computed(() =>
     .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'id')),
 );
 
+// Galat validasi form tetap sebagai banner (dekat form, tidak hilang sendiri); hasil aksi lewat toast.
 const error = ref(null);
-const notice = ref(null);
 const showForm = ref(false);
+const formRef = ref(null);
+// Elemen yang membuka form (tombol Tambah atau Edit di baris), tempat fokus kembali saat form ditutup.
+let formOpener = null;
 const editingId = ref(null);
 const form = ref(emptyProductForm());
 const saving = ref(false);
@@ -81,38 +89,44 @@ function resetFilters() {
 }
 
 function openCreate() {
+  formOpener = document.activeElement;
   editingId.value = null;
   form.value = emptyProductForm();
+  error.value = null;
   showForm.value = true;
-  notice.value = null;
 }
 
 function openEdit(p) {
+  formOpener = document.activeElement;
   editingId.value = p.id;
   form.value = formFromProduct(p);
+  error.value = null;
   showForm.value = true;
-  notice.value = null;
 }
 
 function closeForm() {
   showForm.value = false;
   editingId.value = null;
+  error.value = null;
+  // Fokus kembali ke pembuka form; baris bisa tergambar ulang setelah simpan, jadi cek dulu.
+  const opener = formOpener;
+  formOpener = null;
+  nextTick(() => opener?.isConnected && opener.focus());
 }
 
 async function save() {
   error.value = productFormError(form.value);
-  notice.value = null;
   if (error.value) return;
   saving.value = true;
   try {
     const payload = productPayload(form.value, { editing: Boolean(editingId.value) });
     if (editingId.value) await updateProduct(editingId.value, payload);
     else await createProduct(payload);
-    notice.value = 'Produk berhasil disimpan.';
+    toast.success('Produk berhasil disimpan.');
     closeForm();
     await reload();
   } catch (err) {
-    error.value = err.message ?? 'Gagal menyimpan produk.';
+    toast.error(err.message ?? 'Gagal menyimpan produk.');
   } finally {
     saving.value = false;
   }
@@ -120,15 +134,14 @@ async function save() {
 
 async function upload(file) {
   error.value = null;
-  notice.value = null;
   uploading.value = true;
   try {
     const result = await uploadProductPhoto(editingId.value, file);
     form.value.fotoUrl = result.fotoUrl;
-    notice.value = 'Foto produk berhasil diunggah.';
+    toast.success('Foto produk berhasil diunggah.');
     await reload();
   } catch (err) {
-    error.value = err.message ?? 'Gagal upload foto.';
+    toast.error(err.message ?? 'Gagal upload foto.');
   } finally {
     uploading.value = false;
   }
@@ -143,13 +156,12 @@ async function remove(p) {
   });
   if (!ok) return;
   error.value = null;
-  notice.value = null;
   try {
     await deleteProduct(p.id);
-    notice.value = `Produk ${p.kode} dinonaktifkan.`;
+    toast.success(`Produk ${p.kode} dinonaktifkan.`);
     await reload();
   } catch (err) {
-    error.value = err.message ?? 'Gagal menghapus produk.';
+    toast.error(err.message ?? 'Gagal menghapus produk.');
   }
 }
 </script>
@@ -220,50 +232,40 @@ async function remove(p) {
     >
       {{ error ?? loadError?.message ?? 'Gagal memuat produk.' }}
     </div>
-    <div
-      v-if="notice"
-      class="rounded-xl border border-success/40 bg-success/10 p-3 text-sm text-success"
-      role="status"
-    >
-      {{ notice }}
-    </div>
 
-    <ProductForm
-      v-if="showForm"
-      v-model="form"
-      :editing="Boolean(editingId)"
-      :saving="saving"
-      :uploading="uploading"
-      @save="save"
-      @cancel="closeForm"
-      @upload="upload"
-    />
+    <ExpandTransition :open="showForm" @opened="formRef?.focus()">
+      <ProductForm
+        ref="formRef"
+        v-model="form"
+        :editing="Boolean(editingId)"
+        :saving="saving"
+        :uploading="uploading"
+        @save="save"
+        @cancel="closeForm"
+        @upload="upload"
+      />
+    </ExpandTransition>
 
     <div v-reveal class="rounded-xl border bg-card">
-      <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
-      <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
-        {{
-          summary?.total ? 'Tidak ada produk yang cocok dengan filter ini.' : 'Belum ada produk.'
-        }}
-      </p>
-      <ProductTable v-else :products="products" @edit="openEdit" @remove="remove" />
-      <div class="flex items-center justify-between gap-3 border-t p-3 text-sm">
-        <span class="text-muted-foreground">Total: {{ total }}</span>
-        <div class="flex items-center gap-2">
-          <Button variant="outline" size="sm" :disabled="page <= 1" @click="goTo(page - 1)">
-            Sebelumnya
-          </Button>
-          <span>Hal {{ page }}/{{ totalPages }}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            :disabled="page >= totalPages"
-            @click="goTo(page + 1)"
-          >
-            Berikutnya
-          </Button>
-        </div>
+      <div class="stale-fade" :aria-busy="isPlaceholderData ? 'true' : 'false'">
+        <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
+        <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
+          {{
+            summary?.total ? 'Tidak ada produk yang cocok dengan filter ini.' : 'Belum ada produk.'
+          }}
+        </p>
+        <ProductTable v-else :products="products" @edit="openEdit" @remove="remove" />
       </div>
+      <AdminPagination
+        v-if="total > 0"
+        :page="page"
+        :page-size="pageSize"
+        :total="total"
+        :total-pages="totalPages"
+        unit="produk"
+        :busy="isPlaceholderData"
+        @update:page="goTo"
+      />
     </div>
 
     <ConfirmDialog :state="confirmState" @settle="settle" />
