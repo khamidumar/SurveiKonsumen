@@ -190,6 +190,13 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       await adminPage(browser, page, vp);
       await page.goto('/admin/ekspor');
       await expect(page.getByRole('heading', { name: 'Data & Ekspor' })).toBeVisible();
+      // Awal kecil: hanya filter utama; sisanya muncul setelah "Filter" diklik.
+      const toggle = page.getByRole('button', { name: /^Filter/ });
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      // Admin desktop dipadatkan ke 75%, jadi target sentuh 44 px hanya dicek di HP.
+      if (vp.width < 768) expect((await toggle.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await expect(page.getByLabel('Usia')).toBeHidden();
+      await expect(page.getByLabel('Buang data bermasalah')).toBeHidden();
       await page.getByLabel('Jenis kelamin').selectOption('PEREMPUAN');
       await page.getByLabel('Pendapatan').selectOption('LT_1JT');
       const table = page.getByRole('region', { name: 'Tabel responden yang cocok' });
@@ -210,7 +217,15 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       }
 
       // Tidak ada yang cocok: pesan kosong, tombol ekspor nonaktif; reset memulihkan daftar.
+      await toggle.press('Enter');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      await assertNoHorizontalScroll(page, vp.width);
+      await expectNoContrastViolations(page);
       await page.getByLabel('Usia').selectOption('GTE_40');
+      // Dikecilkan lagi: isian tersembunyi tetap berlaku dan tetap terhitung.
+      await toggle.click();
+      await expect(page.getByLabel('Usia')).toBeHidden();
+      await expect(toggle).toContainText('(3 aktif)');
       await expect(page.getByText('Tidak ada responden yang cocok.')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Ekspor Excel 8 sheet' })).toBeDisabled();
       await expect(page.getByTestId('data-export-xlsx')).toHaveCount(0);

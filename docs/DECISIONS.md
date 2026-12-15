@@ -830,3 +830,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: filter diterapkan 300 ms setelah berubah (tanpa dependensi baru); tombol "Terapkan filter" dihapus; "Reset" sebaris dengan "Sampai" mulai lebar `xl`. Sortir dan Reset tetap langsung.
 - Alasan: sama dengan perilaku menu Data & Ekspor; jeda mencegah request per huruf.
 - Dampak/Alternatif yang ditolak: filter menu Produk semula dibiarkan, lalu disamakan atas permintaan pemilik (composable `useAutoApply` dipakai keduanya).
+
+## 2026-12-15 — Panel filter Data & Ekspor bisa dikecilkan
+
+- Konteks: arahan pemilik; sembilan isian memakan setengah layar. Tampilan disetujui lewat mock.
+- Keputusan: awalnya hanya Status, Jenis kelamin, dan Pendapatan; judul "Filter" membuka semua isian. Selalu mulai tertutup, isian tersembunyi tetap berlaku dan terhitung di "(n aktif)".
+- Alasan: daftar responden terlihat tanpa menggulir jauh.
+- Dampak: daftar filter FR-A-46 tidak berubah.
