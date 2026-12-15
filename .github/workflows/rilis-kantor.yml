@@ -173,16 +173,29 @@ jobs:
           NAMA: ${{ steps.paket.outputs.nama }}
         run: |
           set -euo pipefail
-          P="$RUNNER_TEMP/$NAMA.tar.gz"
-          if tar -tzf "$P" | grep -qE '(^|/)\.env($|\.)'; then
-            echo "::error::Paket tidak boleh ada .env."; exit 1
+          henti() { echo "::error::$*"; exit 1; }
+          PAKET="$RUNNER_TEMP/$NAMA.tar.gz"
+          # >>> periksa-paket
+          # Paket tidak dipercaya penuh: periksa isinya sebelum diekstrak. Tanpa pipa ke grep -q, karena
+          # keluarnya grep lebih awal membuat tar kena SIGPIPE dan pipefail membalik hasil pemeriksaan.
+          LISTA=$(tar -tvzf "$PAKET") || henti "paket bukan tar.gz yang valid"
+          if ! PESAN=$(awk '
+              /^[lhcbp]/ { bad = "symlink, hardlink, atau berkas perangkat" }
+              END { if (bad) { print bad; exit 1 } }' <<<"$LISTA"); then
+            henti "paket berisi $PESAN"
           fi
-          if tar -tvzf "$P" | grep -q '^l'; then
-            echo "::error::Paket tidak boleh berisi symlink."; exit 1
+          DAFTAR=$(tar -tzf "$PAKET") || henti "paket bukan tar.gz yang valid"
+          if ! PESAN=$(awk '
+              /^\// || /(^|\/)\.\.(\/|$)/ { bad = "jalur mutlak atau .." }
+              /(^|\/)\.env(\.[^\/]+)?\/?$/ && !/(^|\/)\.env\.example$/ { bad = "berkas .env" }
+              END { if (bad) { print bad; exit 1 } }' <<<"$DAFTAR"); then
+            henti "paket berisi $PESAN"
           fi
-          tar -tzf "$P" | grep -qx 'frontend/dist/index.html'
-          tar -tzf "$P" | grep -qx 'backend/package.json'
-          [[ "$(tar -xzf "$P" -O frontend/dist/rilis.txt | tr -d '[:space:]')" == "$SHA" ]]
+          # <<< periksa-paket
+          DAFTAR=$(tar -tzf "$PAKET")
+          grep -qx 'frontend/dist/index.html' <<<"$DAFTAR" || henti "frontend/dist/index.html tidak ada di paket"
+          grep -qx 'backend/package.json' <<<"$DAFTAR" || henti "backend/package.json tidak ada di paket"
+          [[ "$(tar -xzf "$PAKET" -O frontend/dist/rilis.txt | tr -d '[:space:]')" == "$SHA" ]] || henti "rilis.txt tidak berisi commit yang dirilis"
           echo "Paket $NAMA lolos pemeriksaan isi."
 
       - name: Terbitkan Release (draf dulu, terbit setelah aset terlampir)
