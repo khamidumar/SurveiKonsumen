@@ -103,13 +103,19 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       await page.goto('/admin/responden');
       await expect(page.getByRole('heading', { name: 'Data Responden' })).toBeVisible();
 
+      await expect(page.getByRole('button', { name: 'Terapkan filter' })).toHaveCount(0);
+      if (vp.width >= 1280) {
+        const until = await page.getByLabel('Sampai').boundingBox();
+        const reset = await page.getByRole('button', { name: 'Reset' }).boundingBox();
+        expect(reset.x).toBeGreaterThan(until.x + until.width);
+        expect(Math.abs(reset.y + reset.height - (until.y + until.height))).toBeLessThan(2);
+      }
+
       await page.getByLabel('Cari nama').fill('Adminuji');
-      await page.getByRole('button', { name: 'Terapkan filter' }).click();
       await expect(page.getByRole('cell', { name: 'Ayu Adminuji' })).toBeVisible();
       await expect(page.getByRole('cell', { name: 'Bima Adminuji' })).toBeVisible();
 
       await page.getByLabel('Status').selectOption('SHOPPING');
-      await page.getByRole('button', { name: 'Terapkan filter' }).click();
       await expect(page.getByRole('cell', { name: 'Ayu Adminuji' })).toHaveCount(0);
       await expect(page.getByText('Total: 1')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
@@ -143,7 +149,6 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     await adminPage(browser, page, VIEWPORTS[0]);
     await page.goto('/admin/responden');
     await page.getByLabel('Cari nama').fill('Bima Adminuji');
-    await page.getByRole('button', { name: 'Terapkan filter' }).click();
     await page.getByRole('link', { name: 'Bima Adminuji' }).click();
     const link = page.getByTestId('respondent-export');
     await expect(link).toBeVisible();
@@ -171,7 +176,6 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
     await adminPage(browser, page, VIEWPORTS[0]);
     await page.goto('/admin/responden');
     await page.getByLabel('Cari nama').fill('tidak-ada-nama-ini-xyz');
-    await page.getByRole('button', { name: 'Terapkan filter' }).click();
     await expect(page.getByText('Tidak ada responden yang cocok dengan filter ini.')).toBeVisible();
 
     await page.goto('/admin/responden/bukan-uuid');

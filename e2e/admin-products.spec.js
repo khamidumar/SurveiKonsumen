@@ -87,8 +87,17 @@ test.describe('Admin: produk & impor', () => {
       await page.getByRole('button', { name: 'Simpan', exact: true }).click();
       await expect(page.getByText('Produk berhasil disimpan.')).toBeVisible();
 
+      await expect(page.getByRole('button', { name: 'Terapkan filter' })).toHaveCount(0);
+      if (vp.width >= 1280) {
+        const aktif = await page.getByRole('search').getByLabel('Aktif').boundingBox();
+        const reset = await page.getByRole('button', { name: 'Reset' }).boundingBox();
+        expect(reset.x).toBeGreaterThan(aktif.x + aktif.width);
+        expect(Math.abs(reset.y + reset.height - (aktif.y + aktif.height))).toBeLessThan(2);
+      }
+      // Filter diterapkan sendiri: tunggu respons yang sudah terfilter.
+      const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get('q') === kode);
       await page.getByLabel('Cari').fill(kode);
-      await page.getByRole('button', { name: 'Terapkan filter' }).click();
+      await filtered;
       // Tunggu hasil filter: hanya baris produk ini (produk seed lain bisa berharga sama).
       // Di bawah 1024 px produk tampil sebagai kartu, di atasnya sebagai tabel ringkas.
       const row = page.getByRole(vp.width < 1024 ? 'listitem' : 'row').filter({ hasText: kode });
@@ -137,7 +146,7 @@ test.describe('Admin: produk & impor', () => {
       await page.getByRole('button', { name: `Hapus ${kode}` }).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Hapus' }).click();
       await expect(page.getByText(`Produk ${kode} dinonaktifkan.`)).toBeVisible();
-      await expect(page.getByText('Belum ada produk.')).toBeVisible();
+      await expect(page.getByText('Tidak ada produk yang cocok dengan filter ini.')).toBeVisible();
     });
 
     test(`impor produk dengan baris error @ ${vp.width}`, async ({ page }) => {

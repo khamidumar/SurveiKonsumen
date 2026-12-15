@@ -823,3 +823,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: kartu detail responden dan rangkuman Excel per responden menampilkan `TENDENCY_DESCRIPTION` (shared). Tipe campuran berjudul "Campuran" dengan penjelasan kedua tipe. Dua kalimat konsistensi lama digabung jadi satu baris "Dasar penilaian".
 - Alasan: teks awam, tanpa mengubah perhitungan (`PROFILE_CONFIG_VERSION` tetap).
 - Dampak: teks penjelasan adalah draf, perlu ditinjau peneliti.
+
+## 2026-12-15 — Filter Data Responden dan Produk diterapkan otomatis
+
+- Konteks: arahan pemilik; tombol "Terapkan filter" dianggap langkah berlebih. Tampilan disetujui lewat mock.
+- Keputusan: filter diterapkan 300 ms setelah berubah (tanpa dependensi baru); tombol "Terapkan filter" dihapus; "Reset" sebaris dengan "Sampai" mulai lebar `xl`. Sortir dan Reset tetap langsung.
+- Alasan: sama dengan perilaku menu Data & Ekspor; jeda mencegah request per huruf.
+- Dampak/Alternatif yang ditolak: filter menu Produk semula dibiarkan, lalu disamakan atas permintaan pemilik (composable `useAutoApply` dipakai keduanya).

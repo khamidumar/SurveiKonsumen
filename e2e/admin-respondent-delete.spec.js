@@ -18,6 +18,13 @@ const exists = (id) =>
     return rows.length === 1;
   });
 
+// Menunggu respons yang sudah terfilter: filter diterapkan setelah jeda dan mengosongkan pilihan.
+async function searchByName(page, q) {
+  const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get('q') === q);
+  await page.getByLabel('Cari nama').fill(q);
+  await filtered;
+}
+
 test.describe('Admin: hapus responden terpilih', () => {
   test.beforeEach(async ({ browser }) => {
     await withTestDb((db) => db.query('UPDATE settings SET survey_open = true WHERE id = 1'));
@@ -37,8 +44,7 @@ test.describe('Admin: hapus responden terpilih', () => {
       await page.context().addCookies(await loginAdminCookies(browser));
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/admin/responden');
-      await page.getByLabel('Cari nama').fill('Uji');
-      await page.getByRole('button', { name: 'Terapkan filter' }).click();
+      await searchByName(page, 'Uji');
       await expect(page.getByRole('cell', { name: NAMES[0] })).toBeVisible();
 
       const rowOf = (nama) => page.getByRole('row').filter({ hasText: nama });
@@ -76,8 +82,7 @@ test.describe('Admin: hapus responden terpilih', () => {
   test('pilih semua di halaman dan hapus dari halaman detail', async ({ browser, page }) => {
     await page.context().addCookies(await loginAdminCookies(browser));
     await page.goto('/admin/responden');
-    await page.getByLabel('Cari nama').fill('Uji');
-    await page.getByRole('button', { name: 'Terapkan filter' }).click();
+    await searchByName(page, 'Uji');
     await expect(page.getByRole('cell', { name: NAMES[0] })).toBeVisible();
     await page.getByRole('checkbox', { name: 'Pilih semua responden di halaman ini' }).check();
     await expect(page.getByTestId('selection-bar')).toContainText('3 dipilih');

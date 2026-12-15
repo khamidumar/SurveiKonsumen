@@ -8,15 +8,16 @@ defineProps({
   kategoriOptions: { type: Array, default: () => [] },
   grupOptions: { type: Array, default: () => [] },
 });
-const emit = defineEmits(['apply', 'reset']);
+const emit = defineEmits(['reset']);
 
 const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-3';
 </script>
 
 <template>
-  <form class="rounded-xl border bg-card p-4" @submit.prevent="emit('apply')">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-      <label class="space-y-1 text-sm sm:col-span-2">
+  <div class="rounded-xl border bg-card p-4" role="search">
+    <!-- Susunan sama dengan filter responden: satu baris mulai xl. -->
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-[2fr_repeat(4,1fr)_auto]">
+      <label class="space-y-1 text-sm sm:col-span-2 xl:col-span-1">
         <span class="font-medium">Cari</span>
         <input v-model="filters.q" :class="INPUT" placeholder="Kode / nama / kategori / grup" />
       </label>
@@ -49,10 +50,14 @@ const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-
           <option value="false">Nonaktif</option>
         </select>
       </label>
-      <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
-        <Button type="submit" variant="outline" class="min-h-11">Terapkan filter</Button>
-        <Button type="button" variant="ghost" class="min-h-11" @click="emit('reset')">Reset</Button>
-      </div>
+      <Button
+        type="button"
+        variant="outline"
+        class="h-11 self-end sm:col-span-2 lg:col-span-6 xl:col-span-1"
+        @click="emit('reset')"
+      >
+        Reset
+      </Button>
     </div>
-  </form>
+  </div>
 </template>

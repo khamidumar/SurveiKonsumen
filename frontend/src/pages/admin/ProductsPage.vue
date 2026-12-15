@@ -26,6 +26,7 @@ import {
 } from '@/components/admin/products/product-form.js';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
 import { Button } from '@/components/ui/button';
+import { useAutoApply } from '@/composables/useAutoApply.js';
 import { useConfirmDialog } from '@/composables/useConfirmDialog.js';
 
 const queryClient = useQueryClient();
@@ -68,9 +69,11 @@ const uploading = ref(false);
 const reload = () => queryClient.invalidateQueries({ queryKey: ['admin-products'] });
 const goTo = (p) => (applied.value = { ...applied.value, page: p });
 
-function applyFilters() {
-  applied.value = productQuery(filters.value, 1);
-}
+const applyFilters = useAutoApply(
+  filters,
+  Object.keys(emptyProductFilters()),
+  () => (applied.value = productQuery(filters.value, 1)),
+);
 
 function resetFilters() {
   filters.value = emptyProductFilters();
@@ -198,7 +201,6 @@ async function remove(p) {
       v-model="filters"
       :kategori-options="kategoriOptions"
       :grup-options="grupOptions"
-      @apply="applyFilters"
       @reset="resetFilters"
     />
 
@@ -231,7 +233,9 @@ async function remove(p) {
     <div v-reveal class="rounded-xl border bg-card">
       <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
       <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
-        Belum ada produk.
+        {{
+          summary?.total ? 'Tidak ada produk yang cocok dengan filter ini.' : 'Belum ada produk.'
+        }}
       </p>
       <ProductTable v-else :products="products" @edit="openEdit" @remove="remove" />
       <div class="flex items-center justify-between gap-3 border-t p-3 text-sm">

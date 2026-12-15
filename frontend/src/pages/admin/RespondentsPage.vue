@@ -15,6 +15,7 @@ import {
   respondentQuery,
 } from '@/components/admin/respondents/respondent-format.js';
 import { Button } from '@/components/ui/button';
+import { useAutoApply } from '@/composables/useAutoApply.js';
 
 const filters = ref(emptyRespondentFilters());
 const applied = ref(respondentQuery(filters.value, 1));
@@ -47,7 +48,12 @@ const deleteTargets = computed(() =>
     .map((r) => ({ id: r.id, label: r.idResponden })),
 );
 
-const applyFilters = () => (applied.value = respondentQuery(filters.value, 1));
+const applyFilters = useAutoApply(
+  filters,
+  ['q', 'status', 'gender', 'dateFrom', 'dateTo'],
+  () => (applied.value = respondentQuery(filters.value, 1)),
+);
+
 function resetFilters() {
   filters.value = emptyRespondentFilters();
   applyFilters();
@@ -68,7 +74,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
       </p>
     </div>
 
-    <RespondentFilters v-model="filters" @apply="applyFilters" @reset="resetFilters" />
+    <RespondentFilters v-model="filters" @reset="resetFilters" />
 
     <div
       v-if="error"
