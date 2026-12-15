@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.27** (revisi dari v1.26)                             |
-| Tanggal       | 14 Desember 2026                                         |
+| Versi dokumen | **1.28** (revisi dari v1.27)                             |
+| Tanggal       | 15 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.27 → v1.28
+
+| #   | Perubahan |
+| --- | --------- |
+| 1   | **Panduan kecenderungan** (arahan pemilik 15 Des 2026): pilihan `Panduan_Kecenderungan` di daftar sheet menu Data & Ekspor; tombolnya menjadi "Unduh Excel" (FR-A-47). Delapan sheet data dan CSV tidak berubah. |
 
 ## Changelog v1.26 → v1.27
 
@@ -531,6 +537,7 @@ Kolom template impor:
 - **FR-A-42a** (v1.23, v1.27) **Ekspor rangkuman** Excel ringkas: tombol di panel Kecenderungan belanja (mengikuti filter panel, tanpa nama), di menu Data & Ekspor (mengikuti filter menu; angka progres, kualitas, dan tipe pembeli dihitung dari responden yang cocok, ditambah sheet `Daftar_Responden`: No, ID, nama, usia, status, kecenderungan belanja, kecenderungan tertinggi dan terendah beserta skor, kriteria dominan dibeli), dan "Ekspor rangkuman" di detail responden. Tanggal lahir tidak pernah ada di rangkuman.
 - **FR-A-42** (v1.27) Menu **Data & Ekspor**: tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dan **CSV per sheet** (`?format=csv&sheet=...`), keduanya hanya berisi responden yang cocok dengan filter FR-A-46. `Kamus_Soal` dan `Kamus_Produk` tidak disaring. Tombol nonaktif bila tidak ada responden yang cocok.
 - **FR-A-46** (v1.27) Filter menu Data & Ekspor, langsung berlaku: status, tanggal daftar (WIB, inklusif), jenis kelamin, kelompok usia, pendapatan, PayLater, kecenderungan tertinggi (enam pilihan, definisi sama dengan FR-A-40; responden tanpa skor tidak cocok), dan centang "Buang data bermasalah" (duplikat, gagal cek perhatian, atau terlalu cepat seperti panel mutu dashboard; bawaan: ikut). Daftar responden yang cocok (No, ID, nama, usia, jenis kelamin, status, tanggal daftar, kecenderungan tertinggi) tampil 20 per halaman; klik baris membuka detail.
+- **FR-A-47** (v1.28) **Panduan kecenderungan**: Excel 9 sheet (`Cara_Membaca`, `Ringkasan_6_Tipe`, satu sheet per kecenderungan, `Daftar_Pustaka`) berisi arti, temuan jurnal berhalaman PDF, tafsiran aplikasi yang ditandai terpisah, dan soal skala penyusun (teks soal aktif). Tanpa data responden, tidak mengikuti filter, tetap bisa diunduh walau tidak ada responden yang cocok; audit `ADMIN_EXPORT`, batas ekspor 5/menit.
 - **FR-A-44** (v1.19) Detail responden memuat kartu profil kecenderungan belanja (tipe utama, skor enam kecenderungan, prioritas, kriteria dominan belanja); "Belum cukup data" bila soal skala belum terjawab.
 - **FR-A-45** (v1.20) Hapus responden terpilih: centang baris di daftar (atau tombol di detail), dialog konfirmasi `HAPUS` + password admin, maks 100 id sekali hapus. Menghapus responden + turunannya; soal, produk, pengaturan tidak tersentuh. Dicatat di `AuditLog` dengan ID saja.
 - **FR-A-43** **Zona bahaya:** "Hapus data uji coba" — menghapus responden dan seluruh data turunannya (jawaban, katalog, keranjang, order, event). Memerlukan mengetik kata `HAPUS` dan password admin. Dicatat di `AuditLog`. Tidak menghapus soal/produk/setting.
@@ -650,6 +657,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET export?<filter FR-A-46>&format=xlsx\|csv&sheet=...`                                   | Ekspor 8 sheet / CSV satu sheet sesuai filter (v1.27)                                          |
 | `GET export/respondents?<filter FR-A-46>&page&pageSize`                                    | Daftar responden yang cocok dengan filter (v1.27)                                              |
 | `GET export/data-summary?<filter FR-A-46>`                                                 | Rangkuman sesuai filter, Excel 4 sheet dengan `Daftar_Responden` (v1.27)                       |
+| `GET export/guide`                                                                         | Panduan kecenderungan, Excel 9 sheet tanpa data responden (v1.28)                              |
 | `GET export/summary?gender&pendapatan&usia&groupBy&includeFlagged`                         | Ekspor rangkuman dashboard, Excel 3 sheet (v1.23)                                              |
 | `GET respondents/:id/export`                                                               | Ekspor rangkuman satu responden, Excel 2 sheet (v1.23)                                         |
 | `POST danger/purge-respondents`                                                            | Hapus data uji coba (konfirmasi + password)                                                    |

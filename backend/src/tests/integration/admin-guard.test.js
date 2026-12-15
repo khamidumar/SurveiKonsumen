@@ -50,6 +50,7 @@ export const ADMIN_ROUTES = [
   ['get', '/api/admin/export/respondents'],
   ['get', '/api/admin/export/data-summary'],
   ['get', '/api/admin/export/summary'],
+  ['get', '/api/admin/export/guide'],
   ['get', '/api/admin/respondents/:id/export'],
   ['post', '/api/admin/danger/purge-respondents'],
   ['post', '/api/admin/respondents/delete'],

@@ -68,6 +68,16 @@ async function downloadAllExports(page) {
     page.getByTestId('data-export-csv').click(),
   ]);
   expect(csv.suggestedFilename()).toMatch(/^Kamus_Soal - Perempuan, .*\.csv$/);
+
+  // Panduan: pilihan di daftar yang sama, tombol berubah dan hasilnya Excel.
+  await page.getByLabel('Sheet CSV').selectOption('Panduan_Kecenderungan');
+  await expect(page.getByTestId('data-export-csv')).toHaveCount(0);
+  await expect(page.getByTestId('data-export-guide')).toHaveText('Unduh Excel');
+  // Tidak diklik: batas 5 ekspor/menit sudah terpakai; isi unduhan diuji di integrasi.
+  await expect(page.getByTestId('data-export-guide')).toHaveAttribute(
+    'href',
+    '/api/admin/export/guide',
+  );
 }
 
 const countRespondents = () =>

@@ -3,8 +3,10 @@ import { formatRespondentId } from '@survei/shared/format.js';
 import { getPool } from '../db/pool.js';
 import { dashboardFilename, filteredFilename, respondentFilename } from '../lib/export-filename.js';
 import { describeDataFilters } from '../lib/export-filter-text.js';
+import { buildGuideWorkbook } from '../lib/excel/guide-workbook.js';
 import { buildRespondentSummary } from '../lib/excel/summary-respondent.js';
 import { buildDashboardSummary } from '../lib/excel/summary-workbook.js';
+import { listActiveCurrent } from '../repositories/question.repo.js';
 import { getRespondentDetail } from './admin-respondent.service.js';
 import { createAuditLog } from './audit.service.js';
 import { findMatchingRespondents, statsOf } from './data-export.service.js';
@@ -18,6 +20,16 @@ export async function dashboardSummaryWorkbook(admin, filters, now = new Date())
   return {
     workbook: buildDashboardSummary({ stats, profile, filters, exportedAt: now }),
     filename: dashboardFilename(now),
+  };
+}
+
+/** Panduan kecenderungan: tanpa data responden dan tanpa filter. */
+export async function guideWorkbook(admin) {
+  const questions = await listActiveCurrent(getPool());
+  await createAuditLog(admin.email, 'ADMIN_EXPORT', { scope: 'guide', format: 'xlsx' });
+  return {
+    workbook: buildGuideWorkbook({ questions: new Map(questions.map((q) => [q.code, q.text])) }),
+    filename: 'Panduan Kecenderungan.xlsx',
   };
 }
 

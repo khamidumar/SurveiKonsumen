@@ -5,6 +5,7 @@ import { listMatchingRespondents } from '../../services/data-export.service.js';
 import {
   dashboardSummaryWorkbook,
   dataSummaryWorkbook,
+  guideWorkbook,
   respondentSummaryWorkbook,
 } from '../../services/export-summary.service.js';
 import { auditExport, exportFilename, writeExport } from '../../services/export.service.js';
@@ -74,6 +75,11 @@ export async function exportDashboardSummary(req, res) {
 
 export async function exportDataSummary(req, res) {
   const { workbook, filename } = await dataSummaryWorkbook(req.admin, req.valid.query);
+  await sendWorkbook(res, workbook, filename);
+}
+
+export async function exportGuide(req, res) {
+  const { workbook, filename } = await guideWorkbook(req.admin);
   await sendWorkbook(res, workbook, filename);
 }
 

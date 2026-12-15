@@ -24,6 +24,10 @@ const TEXT_KEYS = [
   'kecenderungan',
 ];
 
+/** Pilihan tambahan di daftar sheet CSV; bukan sheet data, diunduh sebagai Excel tanpa filter. */
+export const GUIDE_SHEET = 'Panduan_Kecenderungan';
+export const guideUrl = '/api/admin/export/guide';
+
 /** Parameter query API: hanya filter yang terisi, urutan tetap. */
 export function dataQuery(filters) {
   const params = {};

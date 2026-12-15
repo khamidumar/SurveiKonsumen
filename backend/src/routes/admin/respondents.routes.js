@@ -42,6 +42,7 @@ adminRespondentsRouter.get(
   validate({ query: dataSummaryQuerySchema }, 'Filter data tidak valid.'),
   ctrl.exportDataSummary,
 );
+adminRespondentsRouter.get('/export/guide', summaryLimit, ctrl.exportGuide);
 adminRespondentsRouter.get(
   '/export/summary',
   summaryLimit,

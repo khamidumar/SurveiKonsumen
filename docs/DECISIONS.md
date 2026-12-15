@@ -844,3 +844,11 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: kartu "Jawaban survei" dan "Katalog ditampilkan" mulai tertutup, dibuka lewat judulnya. Mulai lebar `md` tabel dibatasi `70vh` dengan judul kolom menempel; di HP tampil penuh. Ringkasan "dilihat detail · dibeli" tampil di judul katalog. Timeline tidak diubah (pilihan pemilik).
 - Alasan: kartu di bawahnya terjangkau tanpa menggulir jauh.
 - Dampak/Alternatif yang ditolak: cuplikan 5 baris dan kotak bergulir tanpa buka-tutup.
+
+## 2026-12-15 — Panduan kecenderungan dalam Excel (PRD v1.28)
+
+- Konteks: admin perlu penjelasan lengkap enam kecenderungan untuk dibagikan, berdasar jurnal rujukan. Isi dan susunan disetujui lewat mock; letaknya di daftar sheet CSV (pilihan pemilik).
+- Keputusan: pilihan `Panduan_Kecenderungan` di luar `EXPORT_SHEET_NAMES`, tombol menjadi "Unduh Excel", endpoint `GET /api/admin/export/guide`. Temuan jurnal (`guide-content.js`, dengan halaman PDF) dipisahkan dari tafsiran aplikasi. Nama, arti, variabel, dan ambang diambil dari konfigurasi profil; teks soal dari database.
+- Alasan: jurnal tidak mendefinisikan enam tipe ini, jadi pembaca harus bisa membedakan temuan dan rancangan. CSV tidak bisa memuat beberapa sheet atau teks terbungkus.
+- Dampak/Alternatif yang ditolak: label dukungan Kuat/Sedang/Terbatas adalah penilaian aplikasi, bukan dari jurnal; temuan dicocokkan dengan abstrak dan bagian hasil, bukan seluruh artikel, sehingga perlu ditinjau peneliti. Ditolak: CSV teks polos, sheet tambahan di rangkuman, tombol terpisah. Perubahan konfigurasi profil harus diikuti peninjauan `guide-content.js`.
+

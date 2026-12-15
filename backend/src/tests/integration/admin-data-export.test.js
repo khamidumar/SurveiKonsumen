@@ -238,3 +238,24 @@ describe('GET /api/admin/export/data-summary (rangkuman dari menu Data & Ekspor)
     expect((await getJson('/api/admin/export/data-summary')).status).toBe(429);
   });
 });
+
+describe('GET /api/admin/export/guide (panduan kecenderungan)', () => {
+  it('xlsx tanpa data responden, teks soal dari database, tercatat di audit', async () => {
+    await completedShopper({ nama: 'Rahasia Sekali' });
+    const res = await getFile('/api/admin/export/guide');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toMatch(/filename="Panduan Kecenderungan\.xlsx"/);
+    const wb = await readWorkbook(res.body);
+    expect(wb.worksheets).toHaveLength(9);
+    const all = wb.worksheets.flatMap((s) => sheetRows(wb, s.name).flat()).join('\n');
+    expect(all).not.toContain('Rahasia Sekali');
+    const { rows: questions } = await q(
+      "SELECT text FROM questions WHERE code = 'V14_2' AND is_current = true",
+    );
+    expect(all).toContain(questions[0].text);
+    const { rows } = await q(
+      "SELECT detail FROM audit_logs WHERE action = 'ADMIN_EXPORT' ORDER BY created_at DESC LIMIT 1",
+    );
+    expect(rows[0].detail).toMatchObject({ scope: 'guide', format: 'xlsx' });
+  });
+});

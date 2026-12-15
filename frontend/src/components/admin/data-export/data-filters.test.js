@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { dataExportUrl, dataQuery, dataSummaryUrl, emptyDataFilters } from './data-filters.js';
+import {
+  dataExportUrl,
+  dataQuery,
+  dataSummaryUrl,
+  emptyDataFilters,
+  GUIDE_SHEET,
+  guideUrl,
+} from './data-filters.js';
 
 describe('filter menu Data & Ekspor', () => {
   it('kosong: tanpa parameter', () => {
@@ -26,6 +33,11 @@ describe('filter menu Data & Ekspor', () => {
     expect(dataExportUrl(filters, { format: 'csv', sheet: 'Data Responden' })).toBe(
       '/api/admin/export?format=csv&sheet=Data+Responden',
     );
+  });
+
+  it('panduan kecenderungan: bukan salah satu sheet data, tanpa filter', () => {
+    expect(GUIDE_SHEET).toBe('Panduan_Kecenderungan');
+    expect(guideUrl).toBe('/api/admin/export/guide');
   });
 
   it('jumlah filter aktif untuk tombol reset', async () => {
