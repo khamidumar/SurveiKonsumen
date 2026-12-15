@@ -1,0 +1,214 @@
+# Rilis Survei Konsumen ke server kantor. Dipicu tombol "Run workflow" di tab Actions.
+# Alur: izin -> gerbang (lint, tes, tes browser) -> paket + GitHub Release -> tunggu tayang.
+# Server kantor menarik Release itu sendiri (pengawas systemd); tidak ada port atau rahasia baru.
+# Pada pull_request yang mengubah berkas ini, gerbang dan pembuatan paket dijalankan tanpa merilis.
+name: Rilis ke server kantor
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit yang dirilis (hex 7-40 karakter, harus ada di main). Kosong = ujung main."
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - ".github/workflows/rilis-kantor.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rilis-kantor-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  izin:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Hanya akun pemilik, hanya dari main
+        env:
+          PEMICU: ${{ github.triggering_actor }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "$PEMICU" != "yudiprasatiya-design" ]]; then
+            echo "::error::Akun $PEMICU tidak diizinkan merilis."
+            exit 1
+          fi
+          if [[ "$REF" != "refs/heads/main" ]]; then
+            echo "::error::Rilis hanya dari main (sekarang $REF)."
+            exit 1
+          fi
+
+  gerbang:
+    needs: izin
+    if: ${{ !cancelled() && needs.izin.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    outputs:
+      sha: ${{ steps.versi.outputs.sha }}
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: survei
+          POSTGRES_PASSWORD: survei_ci
+          POSTGRES_DB: survei_v2_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U survei -d survei_v2_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      # Database sekali pakai di dalam runner, bukan rahasia. Tes mereset database tes sendiri.
+      DATABASE_URL: postgresql://survei:survei_ci@localhost:5432/survei_v2
+      DATABASE_URL_TEST: postgresql://survei:survei_ci@localhost:5432/survei_v2_test
+      SESSION_SECRET: ci-session-secret-0123456789abcdef0123456789abcdef
+      HASH_SALT: ci-hash-salt-0123456789abcdef
+      ADMIN_EMAIL: admin-ci@example.com
+      ADMIN_PASSWORD: ci-admin-password-1
+      TZ: Asia/Jakarta
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Tetapkan commit yang dirilis
+        id: versi
+        env:
+          MASUKAN: ${{ github.event.inputs.commit }}
+          PERISTIWA: ${{ github.event_name }}
+          PR_UJUNG: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$PERISTIWA" == "pull_request" ]]; then
+            SHA="$PR_UJUNG"
+            git checkout --detach "$SHA"
+          else
+            if [[ -z "$MASUKAN" ]]; then
+              SHA=$(git rev-parse origin/main)
+            else
+              [[ "$MASUKAN" =~ ^[0-9a-f]{7,40}$ ]] || { echo "::error::Masukan commit harus hex 7-40 karakter."; exit 1; }
+              SHA=$(git rev-parse --verify "$MASUKAN^{commit}")
+            fi
+            git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::Commit $SHA tidak ada di main."; exit 1; }
+            git checkout --detach "$SHA"
+          fi
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Versi yang diuji: $SHA"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Pasang dependensi
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      - name: Bangkitkan berkas instrumen (tidak disimpan di git)
+        run: pnpm instrumen:docs
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tes unit dan integrasi
+        run: pnpm test
+
+      - name: Siapkan Chrome untuk tes browser
+        run: command -v google-chrome >/dev/null || pnpm exec playwright install --with-deps chrome
+
+      - name: Tes browser (e2e)
+        run: pnpm test:e2e
+
+  paket:
+    needs: gerbang
+    if: ${{ !cancelled() && needs.gerbang.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.gerbang.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gerbang.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Bangun hasil frontend
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Buat paket
+        id: paket
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$SHA" > frontend/dist/rilis.txt
+          NAMA=survei-$(date -u +%Y%m%d-%H%M)-${SHA:0:7}
+          git -c core.autocrlf=false archive --format=tar -o "$RUNNER_TEMP/$NAMA.tar" "$SHA"
+          tar -rf "$RUNNER_TEMP/$NAMA.tar" frontend/dist
+          gzip -f "$RUNNER_TEMP/$NAMA.tar"
+          (cd "$RUNNER_TEMP" && sha256sum "$NAMA.tar.gz" > "$NAMA.tar.gz.sha256")
+          echo "nama=$NAMA" >> "$GITHUB_OUTPUT"
+          echo "tag=rilis-${NAMA#survei-}" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/$NAMA.tar.gz.sha256"
+
+      - name: Periksa isi paket
+        env:
+          NAMA: ${{ steps.paket.outputs.nama }}
+        run: |
+          set -euo pipefail
+          P="$RUNNER_TEMP/$NAMA.tar.gz"
+          if tar -tzf "$P" | grep -qE '(^|/)\.env($|\.)'; then
+            echo "::error::Paket tidak boleh ada .env."; exit 1
+          fi
+          if tar -tvzf "$P" | grep -q '^l'; then
+            echo "::error::Paket tidak boleh berisi symlink."; exit 1
+          fi
+          tar -tzf "$P" | grep -qx 'frontend/dist/index.html'
+          tar -tzf "$P" | grep -qx 'backend/package.json'
+          [[ "$(tar -xzf "$P" -O frontend/dist/rilis.txt | tr -d '[:space:]')" == "$SHA" ]]
+          echo "Paket $NAMA lolos pemeriksaan isi."
+
+      - name: Terbitkan Release (draf dulu, terbit setelah aset terlampir)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          NAMA: ${{ steps.paket.outputs.nama }}
+          TAG: ${{ steps.paket.outputs.tag }}
+          PEMICU: ${{ github.triggering_actor }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" "$RUNNER_TEMP/$NAMA.tar.gz" "$RUNNER_TEMP/$NAMA.tar.gz.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$SHA" --draft \
+            --title "Rilis $TAG" --notes "Commit $SHA, dipicu oleh $PEMICU. Server kantor menarik rilis ini otomatis."
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+
+      - name: Tunggu sampai tayang di survey.dtech-engineering.com
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -uo pipefail
+          for i in $(seq 1 90); do
+            T=$(curl -fsS -m 15 -H 'Cache-Control: no-cache' "https://survey.dtech-engineering.com/rilis.txt?x=$RANDOM" 2>/dev/null | tr -d '[:space:]') || T=""
+            if [[ "$T" == "$SHA" ]]; then
+              echo "Tayang: $SHA"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Belum tayang dalam 15 menit. Cek /var/log/survei-rilis.log di server kantor; bila rilis gagal, server otomatis kembali ke versi lama."
+          exit 1
