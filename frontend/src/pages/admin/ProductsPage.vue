@@ -1,6 +1,7 @@
 <script setup>
 import AdminSkeleton from '@/components/admin/AdminSkeleton.vue';
 import { Plus } from '@lucide/vue';
+import { PRODUCT_CRITERIA_LABEL } from '@survei/shared/constants.js';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
@@ -51,11 +52,10 @@ const total = computed(() => data.value?.pagination?.total ?? 0);
 // Pilihan filter dari seluruh produk (server), bukan hanya halaman/hasil filter yang tampil.
 const kategoriOptions = computed(() => data.value?.filterOptions?.kategori ?? []);
 const grupOptions = computed(() => data.value?.filterOptions?.grup ?? []);
-const kriteriaSummary = computed(
-  () =>
-    Object.entries(summary.value?.byKriteria ?? {})
-      .map(([k, v]) => `${k}: ${v}`)
-      .join(' · ') || '-',
+const kriteriaSummary = computed(() =>
+  Object.entries(summary.value?.byKriteria ?? {})
+    .map(([key, count]) => ({ key, label: PRODUCT_CRITERIA_LABEL[key] ?? key, count }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'id')),
 );
 
 const error = ref(null);
@@ -193,7 +193,16 @@ async function remove(p) {
       </div>
       <div class="rounded-xl border bg-card p-4 sm:col-span-2">
         <p class="text-xs text-muted-foreground">Per kriteria</p>
-        <p class="mt-1 text-xs leading-relaxed">{{ kriteriaSummary }}</p>
+        <ul
+          v-if="kriteriaSummary.length"
+          class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-relaxed"
+          aria-label="Jumlah produk per kriteria"
+        >
+          <li v-for="item in kriteriaSummary" :key="item.key">
+            {{ item.label }} <span class="ml-0.5 font-semibold">{{ item.count }}</span>
+          </li>
+        </ul>
+        <p v-else class="mt-1 text-xs">-</p>
       </div>
     </div>
 

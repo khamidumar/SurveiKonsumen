@@ -87,6 +87,13 @@ test.describe('Admin: produk & impor', () => {
       await page.getByRole('button', { name: 'Simpan', exact: true }).click();
       await expect(page.getByText('Produk berhasil disimpan.')).toBeVisible();
 
+      // Kartu "Per kriteria" memakai nama biasa, bukan kode database.
+      const perKriteria = page.getByRole('list', { name: 'Jumlah produk per kriteria' });
+      await expect(perKriteria.getByRole('listitem').first()).toBeVisible();
+      await expect(perKriteria).toContainText(/Harga|Diskon|Rating|Terlaris|Premium|Lainnya/);
+      await expect(perKriteria).not.toContainText(/[A-Z]{3,}/);
+      await assertNoHorizontalScroll(page, vp.width);
+
       await expect(page.getByRole('button', { name: 'Terapkan filter' })).toHaveCount(0);
       if (vp.width >= 1280) {
         const aktif = await page.getByRole('search').getByLabel('Aktif').boundingBox();
