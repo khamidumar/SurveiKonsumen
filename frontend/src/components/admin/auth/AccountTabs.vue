@@ -12,7 +12,7 @@ const route = useRoute();
 </script>
 
 <template>
-  <nav aria-label="Bagian akun" class="flex gap-1 overflow-x-auto border-b">
+  <nav aria-label="Bagian akun" class="flex gap-1 overflow-x-auto overflow-y-hidden border-b">
     <RouterLink
       v-for="tab in TABS"
       :key="tab.href"

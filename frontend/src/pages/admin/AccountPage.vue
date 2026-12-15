@@ -34,16 +34,17 @@ async function onSubmit() {
 <template>
   <div class="space-y-6">
     <AccountTabs />
-    <div class="max-w-md space-y-6">
-      <h1 class="text-2xl font-bold tracking-tight">Ganti Password</h1>
-      <p class="text-sm text-muted-foreground">
-        Password awal atau password sementara dari admin lain harus diganti setelah login pertama.
-        Perangkat lain yang masih login dengan akun ini akan keluar.
-      </p>
+    <div class="mx-auto max-w-[30rem] space-y-5">
+      <div class="space-y-2 text-center">
+        <h1 class="text-2xl font-bold tracking-tight">Ganti password</h1>
+        <p class="text-sm text-muted-foreground">
+          Password awal atau sementara harus diganti setelah login pertama. Perangkat lain yang
+          masih login dengan akun ini akan keluar.
+        </p>
+      </div>
 
-      <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
-
-      <form class="space-y-4 rounded-xl border bg-card p-6" @submit.prevent="onSubmit">
+      <form class="space-y-4 rounded-xl border bg-card p-4 md:p-6" @submit.prevent="onSubmit">
+        <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
         <div class="space-y-2">
           <Label for="currentPassword">Password lama</Label>
           <Input
@@ -63,11 +64,15 @@ async function onSubmit() {
             required
             minlength="10"
             autocomplete="new-password"
+            aria-describedby="newPasswordHint"
           />
+          <p id="newPasswordHint" class="text-xs text-muted-foreground">Minimal 10 karakter.</p>
         </div>
-        <Button type="submit" :disabled="loading" class="w-full">
-          {{ loading ? 'Memproses...' : 'Simpan Password Baru' }}
-        </Button>
+        <div class="flex justify-end">
+          <Button type="submit" :disabled="loading" class="w-full md:w-auto">
+            {{ loading ? 'Memproses...' : 'Simpan password baru' }}
+          </Button>
+        </div>
       </form>
     </div>
   </div>
