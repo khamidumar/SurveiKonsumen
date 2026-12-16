@@ -75,6 +75,12 @@ async function onSave() {
   if (!form.value) return;
   saved.value = false;
   error.value = null;
+  // `Number('')` adalah 0: kolom yang dikosongkan akan tersimpan sebagai Rp 0 tanpa cek ini.
+  const empty = NUMBER_FIELDS.find(({ key }) => typeof form.value[key] !== 'number');
+  if (empty) {
+    error.value = `${empty.label} belum diisi.`;
+    return;
+  }
   saving.value = true;
   try {
     const updated = await updateSettings(settingsPayload(form.value));
