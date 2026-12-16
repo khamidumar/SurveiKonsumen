@@ -67,3 +67,18 @@ describe('cellToString & missingHeaders', () => {
     expect(missingHeaders(['a', 'b'], ['a', 'c', 'd'])).toEqual(['c', 'd']);
   });
 });
+
+describe('parseImportFile: CSV', () => {
+  it('nilai dibaca sebagai teks apa adanya (nol di depan tidak hilang)', async () => {
+    const csv = Buffer.from('kode_produk,nama\n001,Kaos\n1e3,Topi\n');
+    const res = await parseImportFile(csv, 'x.csv', OPTS);
+    expect(res.rows.map((r) => r.kode_produk)).toEqual(['001', '1e3']);
+  });
+
+  it('pemisah titik koma (Excel lokal Indonesia) dikenali dari baris header', async () => {
+    const csv = Buffer.from('kode_produk;nama\nA1;Kaos, polos\n');
+    const res = await parseImportFile(csv, 'x.csv', OPTS);
+    expect(res.headers).toEqual(['kode_produk', 'nama']);
+    expect(res.rows[0]).toMatchObject({ kode_produk: 'A1', nama: 'Kaos, polos' });
+  });
+});
