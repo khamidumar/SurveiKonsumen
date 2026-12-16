@@ -34,6 +34,10 @@ export async function deleteSelected(req, res) {
   res.json(await respondents.deleteRespondents(req.admin, req.valid.body));
 }
 
+export async function closeUnfinished(req, res) {
+  res.json(await respondents.closeUnfinishedRespondents(req.admin));
+}
+
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /**

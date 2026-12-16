@@ -38,6 +38,15 @@ export async function listRespondents(db, filter) {
     db.query(
       `SELECT id, seq, nama, usia, status, started_at, survey_done_at, finished_at,
               dup_flag, attention_passed,
+              (SELECT count(*)::int FROM answers a JOIN questions q ON q.id = a.question_id
+                WHERE a.respondent_id = respondents.id AND q.deleted_at IS NULL)
+                AS answered_count,
+              CASE WHEN jsonb_typeof(question_order) = 'array' THEN
+                (SELECT count(*)::int FROM questions q
+                  WHERE q.deleted_at IS NULL
+                    AND q.id::text IN (SELECT jsonb_array_elements_text(question_order)))
+              ELSE (SELECT count(*)::int FROM questions WHERE is_active = true)
+              END AS total_questions,
               (SELECT o.kriteria_dominan FROM orders o WHERE o.respondent_id = respondents.id)
                 AS kriteria_dominan
          FROM respondents WHERE ${where}

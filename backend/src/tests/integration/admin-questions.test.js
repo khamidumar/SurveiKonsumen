@@ -271,12 +271,12 @@ describe('Admin soal', () => {
     );
   });
 
-  it('activeRespondentCount menghitung SURVEYING/SHOPPING asli saja', async () => {
+  it('activeRespondentCount menghitung SURVEYING asli saja (v1.29)', async () => {
     await insertRespondent({ status: 'SURVEYING' });
     await insertRespondent({ status: 'SHOPPING' });
     await insertRespondent({ status: 'COMPLETED' });
     await insertRespondent({ status: 'SURVEYING', is_preview: true });
     const list = await api().get('/api/admin/questions').set('Cookie', admin.cookie);
-    expect(list.body.activeRespondentCount).toBe(2);
+    expect(list.body.activeRespondentCount).toBe(1);
   });
 });

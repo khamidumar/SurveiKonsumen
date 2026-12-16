@@ -54,6 +54,7 @@ export const ADMIN_ROUTES = [
   ['get', '/api/admin/respondents/:id/export'],
   ['post', '/api/admin/danger/purge-respondents'],
   ['post', '/api/admin/respondents/delete'],
+  ['post', '/api/admin/respondents/close-unfinished'],
   ['post', '/api/admin/preview/start'],
   ['get', '/api/admin/preview/respondents'],
   ['post', '/api/admin/preview/purge'],

@@ -9,6 +9,7 @@ const EDITABLE = [
   ['randomize_catalog_order', 'randomizeCatalogOrder'],
   ['pagination_mode', 'paginationMode'],
   ['questions_per_page', 'questionsPerPage'],
+  ['auto_close_days', 'autoCloseDays'],
 ];
 const COLUMNS = `${EDITABLE.map(([c]) => c).join(', ')}, updated_at`;
 
@@ -21,6 +22,7 @@ export const SETTING_DEFAULTS = {
   randomizeCatalogOrder: true,
   paginationMode: 'SECTION',
   questionsPerPage: 10,
+  autoCloseDays: 2,
 };
 
 /** Baris tunggal pengaturan; dibuat dengan nilai default bila belum ada. */

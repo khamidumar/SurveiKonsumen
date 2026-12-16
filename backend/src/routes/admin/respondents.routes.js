@@ -58,6 +58,12 @@ adminRespondentsRouter.post(
   ctrl.deleteSelected,
 );
 
+adminRespondentsRouter.post(
+  '/respondents/close-unfinished',
+  requireSameOrigin(),
+  ctrl.closeUnfinished,
+);
+
 adminRespondentsRouter.get(
   '/export',
   rateLimit('adminExport', {

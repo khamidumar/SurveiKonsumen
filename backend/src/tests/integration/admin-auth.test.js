@@ -138,6 +138,7 @@ describe('PUT /api/admin/settings & AuditLog', () => {
     randomizeCatalogOrder: false,
     paginationMode: 'FIXED',
     questionsPerPage: 5,
+    autoCloseDays: 3,
   };
 
   it('memperbarui pengaturan dan mencatat audit nilai lama -> baru', async () => {
@@ -170,6 +171,7 @@ describe('PUT /api/admin/settings & AuditLog', () => {
         randomizeCatalogOrder: before.randomizeCatalogOrder,
         paginationMode: before.paginationMode,
         questionsPerPage: before.questionsPerPage,
+        autoCloseDays: before.autoCloseDays,
       });
   });
 

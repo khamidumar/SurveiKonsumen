@@ -9,6 +9,7 @@ import { apiError } from '../lib/api-error.js';
 import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.js';
 import * as repo from '../repositories/admin-respondent.repo.js';
 import { answersByRespondent } from '../repositories/profile.repo.js';
+import { closeUnfinished, countUnfinished } from '../repositories/respondent.repo.js';
 import { verifyAdminPassword } from './admin-auth.service.js';
 import { createAuditLog } from './audit.service.js';
 import { buildRespondentProfile } from './profile.service.js';
@@ -17,23 +18,29 @@ const toSummary = ({ highest, lowest }) => ({ tertinggi: highest, terendah: lowe
 
 /** Daftar responden asli (tanpa pratinjau) dengan filter, sortir, dan pagination server. */
 export async function listRespondents(filter) {
-  const { total, items } = await repo.listRespondents(getPool(), {
-    ...filter,
-    startedFrom: filter.dateFrom ? startOfWibDay(filter.dateFrom) : undefined,
-    startedTo: filter.dateTo ? endOfWibDay(filter.dateTo) : undefined,
-  });
+  const [{ total, items }, unfinishedCount] = await Promise.all([
+    repo.listRespondents(getPool(), {
+      ...filter,
+      startedFrom: filter.dateFrom ? startOfWibDay(filter.dateFrom) : undefined,
+      startedTo: filter.dateTo ? endOfWibDay(filter.dateTo) : undefined,
+    }),
+    countUnfinished(getPool()),
+  ]);
   const answers = await answersByRespondent(
     getPool(),
     items.map((r) => r.id),
   );
   const extremes = (id) => tendencyExtremes(scoreRespondent(answers.get(id) ?? []));
   return {
+    unfinishedCount,
     items: items.map((r) => ({
       id: r.id,
       idResponden: formatRespondentId(r.seq),
       nama: r.nama,
       usia: r.usia,
       status: r.status,
+      answeredCount: r.answeredCount,
+      totalQuestions: r.totalQuestions,
       startedAt: r.startedAt,
       surveyDoneAt: r.surveyDoneAt,
       finishedAt: r.finishedAt,
@@ -189,4 +196,11 @@ export async function deleteRespondents(admin, { ids, password }) {
     deleted,
   });
   return { ok: true, deleted };
+}
+
+/** Anggap selesai semua responden yang belum selesai (FR-A-14). Status dan data tidak berubah. */
+export async function closeUnfinishedRespondents(admin) {
+  const closed = await closeUnfinished(getPool());
+  await createAuditLog(admin.email, 'ADMIN_CLOSE_RESPONDENTS', { closed });
+  return { closed };
 }

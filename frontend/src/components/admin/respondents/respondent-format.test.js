@@ -6,6 +6,7 @@ import {
   emptyRespondentFilters,
   keepVisible,
   nextSort,
+  progressLabel,
   metaText,
   respondentQuery,
   yesNo,
@@ -55,5 +56,17 @@ describe('helper detail & ekspor', () => {
 describe('pilihan responden setelah daftar disegarkan', () => {
   it('membuang id yang tidak tampil lagi', () => {
     expect(keepVisible(['a', 'b'], [{ id: 'b' }, { id: 'c' }])).toEqual(['b']);
+  });
+});
+
+describe('keterangan sampai mana', () => {
+  it.each([
+    [{ status: 'SURVEYING', answeredCount: 23, totalQuestions: 60 }, '23 dari 60 soal'],
+    [{ status: 'SURVEYING', answeredCount: 0, totalQuestions: 60 }, 'Belum menjawab'],
+    [{ status: 'REGISTERED', answeredCount: 0, totalQuestions: 60 }, 'Belum menjawab'],
+    [{ status: 'SHOPPING', answeredCount: 60, totalQuestions: 60 }, 'Survei lengkap, belum checkout'],
+    [{ status: 'COMPLETED', answeredCount: 60, totalQuestions: 60 }, null],
+  ])('%j -> %s', (row, expected) => {
+    expect(progressLabel(row)).toBe(expected);
   });
 });

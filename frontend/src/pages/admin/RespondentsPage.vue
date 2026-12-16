@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue';
 import { vReveal } from '@/directives/reveal.js';
 
 import { listRespondents } from '@/api/admin/respondents.js';
+import CloseUnfinishedDialog from '@/components/admin/respondents/CloseUnfinishedDialog.vue';
 import DeleteRespondentsDialog from '@/components/admin/respondents/DeleteRespondentsDialog.vue';
 import AdminPagination from '@/components/admin/AdminPagination.vue';
 import RespondentFilters from '@/components/admin/respondents/RespondentFilters.vue';
@@ -40,6 +41,8 @@ const startNumber = computed(() => {
 
 const selected = ref([]);
 const deleteOpen = ref(false);
+const closeOpen = ref(false);
+const unfinishedCount = computed(() => data.value?.unfinishedCount ?? 0);
 // Pilihan hanya berlaku untuk halaman, filter, dan sortir yang sedang tampil.
 watch(applied, () => (selected.value = []));
 // Data bisa berganti sendiri (auto-refresh): baris yang hilang dari tampilan tidak tetap terpilih.
@@ -69,11 +72,26 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight">Data Responden</h1>
-      <p class="max-w-3xl text-sm text-muted-foreground">
-        Pantau progres responden dan buka detail jawaban, katalog, transaksi, serta log perilaku.
-      </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight">Data Responden</h1>
+        <p class="max-w-3xl text-sm text-muted-foreground">
+          Pantau progres responden dan buka detail jawaban, katalog, transaksi, serta log perilaku.
+        </p>
+      </div>
+      <Button
+        v-if="data"
+        variant="outline"
+        class="min-h-11"
+        :disabled="unfinishedCount === 0"
+        @click="closeOpen = true"
+      >
+        {{
+          unfinishedCount > 0
+            ? `Selesaikan semua (${unfinishedCount})`
+            : 'Tidak ada yang perlu diselesaikan'
+        }}
+      </Button>
     </div>
 
     <RespondentFilters v-model="filters" @reset="resetFilters" />
@@ -125,6 +143,7 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
         @update:page="goTo"
       />
     </div>
+    <CloseUnfinishedDialog v-model:open="closeOpen" :count="unfinishedCount" />
     <DeleteRespondentsDialog
       v-model:open="deleteOpen"
       :targets="deleteTargets"

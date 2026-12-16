@@ -3,11 +3,17 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.28** (revisi dari v1.27)                             |
-| Tanggal       | 15 Desember 2026                                         |
+| Versi dokumen | **1.29** (revisi dari v1.28)                             |
+| Tanggal       | 16 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.28 → v1.29
+
+| #   | Perubahan |
+| --- | --------- |
+| 1   | **Anggap responden selesai** (arahan pemilik 16 Des 2026): responden yang belum selesai dianggap selesai bila tidak aktif lebih dari `autoCloseDays` hari (awal 2, 0 = mati) atau lewat tombol "Selesaikan semua" di Data Responden. Status, filter, jawaban, dan ekspor tidak berubah; yang dianggap selesai hanya tidak dihitung di peringatan halaman Soal, dan terhitung lagi bila kembali (FR-A-14). Daftar responden menampilkan sampai mana pengerjaan di bawah status (FR-A-40). Migrasi `009`, API `POST respondents/close-unfinished`, audit `ADMIN_CLOSE_RESPONDENTS`. Tanpa kode error baru. |
 
 ## Changelog v1.27 → v1.28
 
@@ -453,6 +459,7 @@ v1.15, panel tambahan (semua tanpa responden pratinjau, tanpa nama/tanggal lahir
 | `randomizeCatalogOrder`  | true    | Acak urutan tampil katalog per responden |
 | `paginationMode`         | SECTION | `SECTION` (per bagian) / `FIXED` (v1.9)  |
 | `questionsPerPage`       | 10      | Maks soal per halaman: 5, 10, atau 15    |
+| `autoCloseDays`          | 2       | Hari tidak aktif sebelum dianggap selesai; 0 = mati |
 
 Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Setiap perubahan dicatat (audit sederhana: siapa, kapan, nilai lama → baru) di `AuditLog`.
 
@@ -464,7 +471,7 @@ Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Set
 - **FR-A-19a** (v1.10) **Gambar soal:** di form edit soal, admin mengunggah, mengganti, atau melepas satu gambar (jpg/png/webp, maks 2 MB, divalidasi magic bytes, dinormalisasi sisi terpanjang ≤ 1200 px, nama file acak) dan mengisi teks alternatif (maks 200). Gambar baru bisa diunggah setelah soal disimpan. Unggah/lepas langsung diproses server; pada soal berjawaban menghasilkan versi baru (FR-A-12) dan form berpindah ke versi itu. File lama dihapus hanya bila tidak dipakai baris soal lain. Endpoint `POST/DELETE /api/admin/questions/:id/image`; audit `ADMIN_UPLOAD_QUESTION_IMAGE` / `ADMIN_DELETE_QUESTION_IMAGE`.
 - **FR-A-19b** (v1.10) **Unggah gambar massal** (`/admin/soal/gambar-massal`): nama file tanpa ekstensi = kode soal (huruf besar/kecil sama). Pratinjau menampilkan cocok / kode tidak ada / gagal validasi (termasuk kode ganda dalam satu unggahan) tanpa menyimpan apa pun; konfirmasi menyimpan dalam satu transaksi, soal dicari ulang lewat kode saat commit, opsi "timpa" mati secara bawaan. Maks 100 file × 2 MB. Endpoint `POST questions/images/preview`, `POST questions/images/commit`, `GET questions/images/file`; audit `ADMIN_IMPORT_QUESTION_IMAGES`.
 - **FR-A-13** Soal yang sudah punya jawaban **tidak pernah dihapus permanen** (hanya soft delete / nonaktif). Peringatan jelas ditampilkan sebelum nonaktif.
-- **FR-A-14** Perubahan soal dikunci saat ada responden berstatus `SURVEYING`/`SHOPPING`? **Tidak dikunci**, tetapi tampilkan peringatan; rekomendasi: tutup survei lebih dulu.
+- **FR-A-14** Perubahan soal **tidak dikunci**. Selama ada responden asli berstatus `SURVEYING` yang belum dianggap selesai, halaman Soal menampilkan peringatan berisi jumlahnya dan bahwa mereka tetap mengisi versi lama (urutan soal beku). (v1.29) Responden yang belum `COMPLETED` **dianggap selesai** bila tidak aktif lebih dari `autoCloseDays` hari (0 = mati) atau bila admin menekan "Selesaikan semua" (konfirmasi dulu; `closed_at`). Ini tidak mengubah status, data, filter, atau ekspor, dan batal sendiri begitu responden aktif lagi.
 
 **Impor massal soal (Excel `.xlsx` / CSV)**
 
@@ -532,7 +539,7 @@ Kolom template impor:
 
 ### 6.6 Responden & Ekspor
 
-- **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail.
+- **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail. (v1.29) Di bawah status yang belum selesai tampil sampai mana pengerjaannya: "23 dari 60 soal", "Belum menjawab", atau "Survei lengkap, belum checkout".
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
 - **FR-A-42a** (v1.23, v1.27) **Ekspor rangkuman** Excel ringkas: tombol di panel Kecenderungan belanja (mengikuti filter panel, tanpa nama), di menu Data & Ekspor (mengikuti filter menu; angka progres, kualitas, dan tipe pembeli dihitung dari responden yang cocok, ditambah sheet `Daftar_Responden`: No, ID, nama, usia, status, kecenderungan belanja, kecenderungan tertinggi dan terendah beserta skor, kriteria dominan dibeli), dan "Ekspor rangkuman" di detail responden. Tanggal lahir tidak pernah ada di rangkuman.
 - **FR-A-42** (v1.27) Menu **Data & Ekspor**: tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dan **CSV per sheet** (`?format=csv&sheet=...`), keduanya hanya berisi responden yang cocok dengan filter FR-A-46. `Kamus_Soal` dan `Kamus_Produk` tidak disaring. Tombol nonaktif bila tidak ada responden yang cocok.
@@ -584,7 +591,7 @@ Skema awal ada di `backend/db/migrations/001_init.sql`; `002_registration_v2_cat
 | `Setting`            | `settings`              | satu baris (`id = 1`), default §15.1                                                                                                                           |
 | `AuditLog`           | `audit_logs`            | `id` BIGINT identity, `detail` JSONB                                                                                                                           |
 | `Question`           | `questions`             | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10) |
-| `Respondent`         | `respondents`           | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`            |
+| `Respondent`         | `respondents`           | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`, `closed_at` (v1.29)            |
 | `Answer`             | `answers`               | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                   |
 | `Product`            | `products`              | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK), `ongkir >= 0` (v1.14)                                              |
 | `ProductDisplay`     | `product_displays`      | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                       |
@@ -642,6 +649,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
 | `GET stats/shopping`                                                                       | Ringkasan hasil belanja (v1.15); tidak lagi dipakai dashboard sejak v1.22                      |
+| `POST respondents/close-unfinished`                                                        | Anggap selesai semua responden yang belum selesai (FR-A-14, audit; v1.29)                      |
 | `POST respondents/delete`                                                                  | Hapus responden terpilih + turunannya (HAPUS + password, audit; v1.20)                         |
 | `GET stats/profile`                                                                        | Kecenderungan belanja per kelompok untuk dashboard (v1.19)                                     |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |
@@ -843,7 +851,7 @@ Skrip root wajib: `dev`, `dev:lan`, `build`, `start`, `lint`, `test`, `test:e2e`
 
 ### 15.1 Setting awal
 
-`saldoAwal 500000`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`, `paginationMode SECTION`, `questionsPerPage 10`.
+`saldoAwal 500000`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`, `paginationMode SECTION`, `questionsPerPage 10`, `autoCloseDays 2`.
 
 ### 15.2 Soal seed: instrumen 60 soal (v1.9)
 

@@ -864,3 +864,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: baris tabel menyala saat hover/fokus dan masuk bergilir 40 ms (maks. 8 langkah); ikon urutan berputar; hasil simpan/hapus/unggah produk lewat toast (vue-sonner, ikut tema admin, pojok kanan bawah, di atas menu bawah HP); form produk membuka lewat `ExpandTransition` (tinggi + pudar 200 ms, fokus ke kolom pertama, kembali ke pembuka, Esc menutup); komponen `AdminPagination` ("21-40 dari 245 responden" + tombol angka) dipakai di Produk, Responden, Data & Ekspor.
 - Alasan: umpan balik dan gerak memandu mata tanpa menambah dekorasi; semua hanya opacity/transform/height dan mati saat `prefers-reduced-motion`.
 - Dampak/Alternatif yang ditolak: galat validasi form tetap banner (harus menetap dekat form). Halaman Soal belum memakai toast/`AdminPagination` (di luar mock). Teks "Total: n" diganti rentang baris; e2e responden disesuaikan.
+
+## 2026-12-16 — Anggap responden selesai (PRD v1.29)
+
+- Konteks: responden yang berhenti di tengah jalan menggantung selamanya dan membuat peringatan di halaman Soal tidak pernah hilang. Mock: `docs/mock/selesaikan-responden.html`.
+- Keputusan: kolom `respondents.closed_at` + `settings.auto_close_days`; "dianggap selesai" dihitung saat dibaca (ditutup sejak aktivitas terakhir, atau diam lebih dari N hari), tanpa cron. `touchLastActive` tidak di-throttle bila baris baru saja ditutup. Peringatan soal kini hanya menghitung `SURVEYING`.
+- Alasan: `status` tetap menjadi catatan sampai tahap mana responden tiba, sehingga guard, kode lanjut, filter, dan ekspor tidak perlu berubah.
+- Dampak/Alternatif yang ditolak: status atau label "Ditutup" (pemilik ingin status dan filter tetap), mengubah ke `COMPLETED` (tercampur dengan yang tuntas), mengunci soal berjawaban (pemilik menolak; risiko dua versi soal dalam satu kolom ekspor diterima).

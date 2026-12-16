@@ -216,8 +216,8 @@ function onDrop(targetId) {
       class="rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-warning"
       role="status"
     >
-      Ada {{ activeRespondentCount }} responden berstatus SURVEYING/SHOPPING. Perubahan soal tidak
-      dikunci, tetapi disarankan menutup survei dulu sebelum mengubah soal aktif.
+      {{ activeRespondentCount }} orang masih mengisi survei. Soal tetap bisa diedit. Mereka akan
+      tetap mengisi soal versi lama, versi baru muncul untuk responden berikutnya.
     </div>
 
     <div
