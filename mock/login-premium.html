@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock login premium · Survei Konsumen</title>
+<link rel="icon" href="../frontend/public/favicon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  /*
+   * Arah: "tinta & biru dtech". Panel merek selalu hitam tinta (bobot premium), sisi form
+   * mengikuti tema admin terang/gelap. Biru logo (#008FCD) adalah warna inti perusahaan
+   * dan hanya muncul di satu momen: tombol Masuk, garis struk, kata kedua judul, dan
+   * cincin fokus. Teks kecil biru memakai turunan yang lebih terang/gelap agar lolos AA.
+   */
+  :root {
+    /*
+     * Bricolage Grotesque (judul): sumbu opsz membuatnya lebih padat dan berkarakter di
+     * ukuran besar, jadi judul terasa digarap, bukan font bawaan. Space Grotesk (teks,
+     * label, tombol): bentuk geometrisnya rapi dan angka mudah dibaca di ukuran kecil.
+     */
+    --font: 'Space Grotesk', system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', 'Space Grotesk', system-ui, sans-serif;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ink: #0b0d10;
+    --ink-text: #eef2f6; /* 16,0:1 */
+    --ink-muted: #9aa4b2; /* 7,7:1 */
+    --brand: #008fcd; /* biru logo; 5,4:1 di atas tinta */
+  }
+  [data-theme='dark'] {
+    --bg: #0b0d10;
+    --surface: #14171c;
+    --line: #262b33;
+    --field-line: #5c6675; /* 3,1:1 terhadap surface */
+    --text: #eef2f6; /* 16,0:1 */
+    --muted: #9aa4b2; /* 7,1:1 */
+    --accent-text: #3faee0; /* 7,1:1, biru logo dinaikkan untuk teks kecil */
+    --cta-bg: #008fcd;
+    --cta-text: #06141c; /* 5,2:1 */
+    --splash: #3faee0;
+    --ring: #3faee0;
+    --danger: #e07a6a; /* 6,1:1 */
+    --danger-bg: rgb(224 122 106 / 0.1);
+  }
+  [data-theme='light'] {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --line: #dde3ea;
+    --field-line: #8a96a6; /* 3,0:1 */
+    --text: #0f1720; /* 18,1:1 */
+    --muted: #52606f; /* 6,4:1 */
+    --accent-text: #00709f; /* 5,5:1, biru logo diturunkan untuk teks kecil */
+    --cta-bg: #008fcd;
+    --cta-text: #06141c; /* 5,2:1 */
+    --splash: #008fcd;
+    --ring: #00709f;
+    --danger: #b42318; /* 6,6:1 */
+    --danger-bg: rgb(180 35 24 / 0.06);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+  button, input { font: inherit; color: inherit; }
+  .display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+  }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+  /* ---------- Bilah tinjauan (bukan bagian desain) ---------- */
+  .review {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+    padding: 8px 16px; font-size: 13px;
+    background: #2a2a2a; color: #eaeaea; border-bottom: 1px solid #444;
+  }
+  .review strong { font-weight: 600; }
+  .review span { color: #c8c8c8; }
+  .review button {
+    min-height: 36px; padding: 0 12px; border-radius: 6px; cursor: pointer;
+    background: #3b3b3b; border: 1px solid #5a5a5a; color: #fff;
+  }
+  .review .spacer { flex: 1; }
+
+  /* ---------- Tata letak login ---------- */
+  .stage { min-height: calc(100dvh - 53px); display: grid; }
+  .login { display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 960px) {
+    .login { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  }
+
+  .brand {
+    position: relative; overflow: hidden;
+    background: var(--ink); color: var(--ink-text);
+    padding: 28px 20px 32px;
+    display: flex; flex-direction: column; gap: 28px;
+  }
+  @media (min-width: 960px) {
+    .brand { padding: 48px 56px; justify-content: space-between; }
+  }
+  .brand-mark { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+  .brand-mark img { width: 36px; height: 36px; }
+  .brand-title {
+    margin: 0; font-weight: 800; letter-spacing: -0.04em; line-height: 0.9;
+    font-size: clamp(44px, 12vw, 64px);
+  }
+  @media (min-width: 960px) { .brand-title { font-size: clamp(72px, 7.4vw, 120px); } }
+  .brand-title span { display: block; }
+  .brand-title .accent { color: var(--brand); }
+  .brand-copy { max-width: 34ch; margin: 0; color: var(--ink-muted); font-size: 15px; line-height: 1.6; }
+  .brand-foot { display: grid; gap: 14px; color: var(--ink-muted); font-size: 13px; }
+  /* Mobile: panel merek jadi pita pendek agar form terlihat tanpa menggulir jauh. */
+  @media (max-width: 959px) {
+    .brand { gap: 18px; padding-bottom: 24px; }
+    .brand-foot, .brand-copy, .brand .perforation { display: none; }
+  }
+
+  /* Motif identitas: tepi struk berlubang, karena alur responden berakhir di struk. */
+  .perforation {
+    height: 10px; border: 0; margin: 0;
+    background:
+      radial-gradient(circle at 5px 5px, var(--perf-hole, var(--ink)) 3px, transparent 3.5px) 0 0 / 14px 10px repeat-x,
+      linear-gradient(var(--perf-line, var(--brand)), var(--perf-line, var(--brand))) 0 50% / 100% 1px no-repeat;
+  }
+  .brand .perforation { max-width: 320px; }
+
+  .panel {
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px 20px 48px; background: var(--bg);
+  }
+  @media (min-width: 960px) { .panel { padding: 48px; } }
+  .card {
+    width: 100%; max-width: 400px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 24px;
+    /* Satu-satunya elevasi di halaman: kartu form harus terbaca sebagai lapisan depan. */
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 24px 48px -24px rgb(0 0 0 / 0.45);
+  }
+  @media (min-width: 480px) { .card { padding: 36px 32px; } }
+  .card .perforation { --perf-hole: var(--bg); --perf-line: var(--line); margin: 22px -1px; }
+  .card h1 { margin: 0 0 6px; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; }
+  .card .lede { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+
+  .alert {
+    display: none; margin: 0 0 18px; padding: 12px 14px; border-radius: 10px;
+    background: var(--danger-bg); color: var(--danger); font-size: 14px; line-height: 1.5;
+    border: 1px solid currentColor;
+  }
+  .alert.show { display: block; }
+
+  form { display: grid; gap: 18px; }
+  .field { display: grid; gap: 8px; }
+  label { font-size: 14px; font-weight: 500; }
+  input {
+    min-height: 48px; padding: 0 14px; border-radius: 10px;
+    background: transparent; border: 1px solid var(--field-line);
+    transition: border-color 160ms ease, box-shadow 160ms ease;
+  }
+  input::placeholder { color: var(--muted); }
+  input:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 35%, transparent); }
+  input[aria-invalid='true'] { border-color: var(--danger); }
+  .field-error { margin: 0; font-size: 13px; color: var(--danger); }
+  .field-error:empty { display: none; }
+
+  /* Tombol mata: menampilkan isi password agar salah ketik terlihat sebelum dikirim. */
+  .pw-wrap { position: relative; display: grid; }
+  .pw-wrap input { padding-right: 52px; }
+  .pw-toggle {
+    position: absolute; top: 2px; right: 2px; width: 44px; height: 44px;
+    display: grid; place-items: center; border: 0; border-radius: 8px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: color 160ms ease;
+  }
+  .pw-toggle:hover, .pw-toggle[aria-pressed='true'] { color: var(--text); }
+  .pw-toggle svg { width: 20px; height: 20px; }
+  .pw-toggle .eye-off, .pw-toggle[aria-pressed='true'] .eye { display: none; }
+  .pw-toggle[aria-pressed='true'] .eye-off { display: block; }
+
+  /* ---------- Tombol Masuk: squash & stretch + splash ---------- */
+  .cta-wrap { position: relative; margin-top: 6px; }
+  .cta {
+    position: relative; overflow: hidden; width: 100%; min-height: 52px;
+    border: 0; border-radius: 12px; cursor: pointer;
+    background: var(--cta-bg); color: var(--cta-text);
+    font-weight: 600; font-size: 16px; letter-spacing: 0.01em;
+    transform-origin: 50% 100%;
+    transition: transform 110ms var(--ease-out), filter 160ms ease;
+  }
+  .cta:hover { filter: brightness(1.06); }
+  .cta.is-pressed { transform: scale(1.05, 0.88); }
+  .cta[aria-busy='true'] { cursor: progress; }
+  .cta .flash {
+    position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+    background: rgb(255 255 255 / 0.45); pointer-events: none;
+  }
+  .splash { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .splash i {
+    position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--splash);
+  }
+  .splash .ring { background: transparent; border: 2px solid var(--splash); }
+
+  .forgot { margin-top: 14px; text-align: center; }
+  .forgot a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+    color: var(--accent-text); font-size: 14px; font-weight: 500; text-underline-offset: 4px;
+  }
+  .note { margin: 6px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
+  .note:empty { display: none; }
+
+  /* ---------- Stagger ---------- */
+  .stagger [data-s] { opacity: 0; }
+  .stagger.run [data-s] {
+    animation: rise 460ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  .leave { animation: leave 260ms ease-in both; }
+  @keyframes leave { to { opacity: 0; transform: scale(0.985); } }
+
+  /* ---------- Layar setelah masuk (pratinjau transisi) ---------- */
+  .dash { display: none; grid-template-columns: 1fr; background: var(--bg); }
+  .dash.show { display: grid; }
+  @media (min-width: 960px) { .dash { grid-template-columns: 248px minmax(0, 1fr); } }
+  .side {
+    background: var(--surface); border-right: 1px solid var(--line);
+    padding: 20px 16px; display: flex; flex-direction: column; gap: 4px;
+  }
+  @media (max-width: 959px) {
+    .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 12px 16px; }
+    .side .brand-mark { display: none; }
+  }
+  .side .brand-mark { margin-bottom: 18px; }
+  .side a {
+    display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px;
+    color: var(--muted); text-decoration: none; font-size: 15px; white-space: nowrap;
+  }
+  .side a[aria-current='page'] { color: var(--text); background: color-mix(in srgb, var(--accent-text) 12%, transparent); font-weight: 600; }
+  .main { padding: 24px 20px 48px; display: grid; gap: 24px; align-content: start; }
+  @media (min-width: 960px) { .main { padding: 40px 48px; } }
+  .topbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .topbar h2 { margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.025em; }
+  .topbar p { margin: 4px 0 0; color: var(--muted); }
+  .ghost {
+    min-height: 44px; padding: 0 16px; border-radius: 10px; cursor: pointer;
+    background: transparent; border: 1px solid var(--field-line);
+  }
+  .tiles { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .tile h3 { margin: 0 0 10px; font-size: 15px; font-weight: 500; color: var(--muted); }
+  .tile p { margin: 0; font-size: 14px; color: var(--muted); }
+  .tile .ph { display: block; font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stagger.run [data-s] { animation: fade 160ms linear both; animation-delay: 0ms; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .leave { animation-duration: 1ms; }
+    .cta, .cta.is-pressed { transition: none; transform: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="review" role="region" aria-label="Panel tinjauan mock">
+    <strong>Mock tinjauan</strong>
+    <span>Coba password <b>salah</b> untuk melihat pesan gagal. Password lain = berhasil masuk.</span>
+    <span class="spacer"></span>
+    <button type="button" id="themeBtn">Tema terang</button>
+    <button type="button" id="replayBtn">Ulangi animasi masuk</button>
+  </div>
+
+  <div class="stage">
+    <!-- ===== Login ===== -->
+    <main class="login stagger" id="login">
+      <section class="brand" aria-label="Survei Konsumen">
+        <div class="brand-mark display" data-s>
+          <img src="data:image/png;base64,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" width="159" height="159" alt="" />
+          <span>Survei Konsumen</span>
+        </div>
+        <div style="display: grid; gap: 22px">
+          <p class="brand-title display" aria-hidden="true">
+            <span data-s>Survei</span>
+            <span class="accent" data-s>Konsumen</span>
+          </p>
+          <hr class="perforation" data-s />
+          <p class="brand-copy" data-s>
+            Penelitian perilaku belanja di marketplace. Dari sini tim peneliti mengatur soal,
+            katalog produk, dan data responden.
+          </p>
+        </div>
+        <div class="brand-foot" data-s>
+          <span>Halaman ini hanya untuk akun admin yang sudah terdaftar.</span>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="card">
+          <div data-s>
+            <h1 class="display">Masuk ke panel admin</h1>
+            <p class="lede">Pakai email dan password akun admin Anda.</p>
+          </div>
+          <hr class="perforation" data-s />
+
+          <div class="alert" id="alert" role="alert"></div>
+
+          <form id="form" novalidate>
+            <div class="field" data-s>
+              <label for="email">Email</label>
+              <input id="email" type="email" autocomplete="username" placeholder="email@contoh.com"
+                aria-describedby="email-err" />
+              <p class="field-error" id="email-err"></p>
+            </div>
+            <div class="field" data-s>
+              <label for="password">Password</label>
+              <div class="pw-wrap">
+                <input id="password" type="password" autocomplete="current-password"
+                  aria-describedby="password-err" />
+                <button class="pw-toggle" id="pwToggle" type="button" aria-controls="password"
+                  aria-pressed="false" aria-label="Tampilkan password">
+                  <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 8 10 8a17.6 17.6 0 0 1-2.16 3.19" />
+                    <path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.6 8 10 8a9.3 9.3 0 0 0 5.4-1.6" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                    <path d="m2 2 20 20" />
+                  </svg>
+                </button>
+              </div>
+              <p class="field-error" id="password-err"></p>
+            </div>
+            <div class="cta-wrap" data-s>
+              <button class="cta" id="cta" type="submit">Masuk</button>
+              <div class="splash" id="splash" aria-hidden="true"></div>
+            </div>
+          </form>
+
+          <div class="forgot" data-s>
+            <a href="#lupa" id="forgot">Lupa password?</a>
+            <p class="note" id="forgotNote" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===== Setelah masuk: pratinjau stagger ===== -->
+    <div class="dash stagger" id="dash">
+      <nav class="side" aria-label="Menu admin">
+        <div class="brand-mark display" data-s>
+          <img src="data:image/png;base64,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" width="159" height="159" alt="" />
+          <span>Survei Konsumen</span>
+        </div>
+        <a href="#dash" aria-current="page" data-s>Dashboard</a>
+        <a href="#dash" data-s>Soal</a>
+        <a href="#dash" data-s>Produk</a>
+        <a href="#dash" data-s>Responden</a>
+        <a href="#dash" data-s>Data &amp; Ekspor</a>
+        <a href="#dash" data-s>Pratinjau</a>
+        <a href="#dash" data-s>Pengaturan</a>
+        <a href="#dash" data-s>Akun</a>
+      </nav>
+      <main class="main">
+        <div class="topbar" data-s>
+          <div>
+            <h2 class="display" tabindex="-1" id="dashTitle">Dashboard</h2>
+            <p>Anda sudah masuk. Ini pratinjau urutan munculnya elemen.</p>
+          </div>
+          <button class="ghost" type="button" id="logout">Keluar</button>
+        </div>
+        <div class="tiles">
+          <article class="tile" data-s>
+            <h3>Responden</h3>
+            <p><span class="ph display">[data asli]</span>Angka asli tampil di aplikasi.</p>
+          </article>
+          <article class="tile" data-s>
+            <h3>Soal aktif</h3>
+            <p><span class="ph display">[data asli]</span>Angka asli tampil di aplikasi.</p>
+          </article>
+          <article class="tile" data-s>
+            <h3>Produk aktif</h3>
+            <p><span class="ph display">[data asli]</span>Angka asli tampil di aplikasi.</p>
+          </article>
+        </div>
+      </main>
+    </div>
+  </div>
+
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const $ = (id) => document.getElementById(id);
+  const login = $('login'), dash = $('dash'), form = $('form'), cta = $('cta'), splash = $('splash');
+
+  /* ---- Stagger: beri indeks berurutan lalu jalankan ulang animasinya ---- */
+  function playStagger(root) {
+    root.querySelectorAll('[data-s]').forEach((el, i) => el.style.setProperty('--i', i));
+    root.classList.remove('run');
+    void root.offsetWidth;
+    root.classList.add('run');
+  }
+
+  /* ---- Squash & stretch ---- */
+  function squash() { if (!reduce.matches) cta.classList.add('is-pressed'); }
+  function stretch() {
+    cta.classList.remove('is-pressed');
+    if (reduce.matches) return;
+    cta.animate(
+      [
+        { transform: 'scale(1.05, 0.88)' },
+        { transform: 'scale(0.95, 1.08)', offset: 0.35 },
+        { transform: 'scale(1.02, 0.98)', offset: 0.65 },
+        { transform: 'scale(1, 1)' },
+      ],
+      { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+  }
+
+  /* ---- Splash impact: kilat di dalam tombol, cincin + percikan keluar dari titik tekan ---- */
+  function impact(x, y) {
+    if (reduce.matches) return;
+    const flash = document.createElement('span');
+    flash.className = 'flash';
+    flash.style.left = x + 'px';
+    flash.style.top = y + 'px';
+    cta.appendChild(flash);
+    flash.animate(
+      [{ transform: 'scale(0)', opacity: 1 }, { transform: 'scale(60)', opacity: 0 }],
+      { duration: 520, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    ).onfinish = () => flash.remove();
+
+    const ring = document.createElement('i');
+    ring.className = 'ring';
+    Object.assign(ring.style, { width: '16px', height: '16px', left: x - 8 + 'px', top: y - 8 + 'px' });
+    splash.appendChild(ring);
+    ring.animate(
+      [{ transform: 'scale(0.4)', opacity: 0.9 }, { transform: 'scale(5)', opacity: 0 }],
+      { duration: 480, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' },
+    ).onfinish = () => ring.remove();
+
+    const count = 10;
+    for (let n = 0; n < count; n++) {
+      const a = (n / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const d = 30 + Math.random() * 22;
+      const s = 4 + Math.random() * 4;
+      const drop = document.createElement('i');
+      Object.assign(drop.style, { width: s + 'px', height: s + 'px', left: x - s / 2 + 'px', top: y - s / 2 + 'px' });
+      splash.appendChild(drop);
+      drop.animate(
+        [
+          { transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px) scale(0.2)`, opacity: 0 },
+        ],
+        { duration: 520 + Math.random() * 120, easing: 'cubic-bezier(0.15, 0.75, 0.3, 1)' },
+      ).onfinish = () => drop.remove();
+    }
+  }
+
+  let pointerHit = null;
+  cta.addEventListener('pointerdown', (e) => {
+    const r = cta.getBoundingClientRect();
+    pointerHit = { x: e.clientX - r.left, y: e.clientY - r.top };
+    squash();
+  });
+  cta.addEventListener('pointerleave', () => cta.classList.remove('is-pressed'));
+
+  /* ---- Tampilkan/sembunyikan password ---- */
+  function setPasswordVisible(show) {
+    const btn = $('pwToggle');
+    $('password').type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(show));
+    btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+  }
+  $('pwToggle').addEventListener('click', () => {
+    const pass = $('password');
+    const end = pass.value.length;
+    setPasswordVisible(pass.type === 'password');
+    pass.focus();
+    pass.setSelectionRange(end, end);
+  });
+
+  /* ---- Validasi + kirim ---- */
+  function setError(input, msg) {
+    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    $(input.id + '-err').textContent = msg;
+  }
+  function showAlert(msg) {
+    const a = $('alert');
+    a.textContent = msg;
+    a.classList.toggle('show', Boolean(msg));
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (cta.getAttribute('aria-busy') === 'true') return;
+    const r = cta.getBoundingClientRect();
+    const hit = pointerHit ?? { x: r.width / 2, y: r.height / 2 };
+    pointerHit = null;
+    stretch();
+    impact(hit.x, hit.y);
+
+    const email = $('email'), pass = $('password');
+    showAlert('');
+    const emailMsg = !email.value.trim()
+      ? 'Isi email dulu.'
+      : !/^\S+@\S+\.\S+$/.test(email.value.trim()) ? 'Format email belum benar.' : '';
+    const passMsg = pass.value ? '' : 'Isi password dulu.';
+    setError(email, emailMsg);
+    setError(pass, passMsg);
+    if (emailMsg || passMsg) { (emailMsg ? email : pass).focus(); return; }
+
+    cta.setAttribute('aria-busy', 'true');
+    cta.textContent = 'Memeriksa...';
+    setTimeout(() => {
+      if (pass.value === 'salah') {
+        cta.removeAttribute('aria-busy');
+        cta.textContent = 'Masuk';
+        showAlert('Email atau password tidak cocok. Periksa lagi lalu coba masuk.');
+        pass.select();
+        return;
+      }
+      enterDashboard();
+    }, 900);
+  });
+
+  function enterDashboard() {
+    const go = () => {
+      login.classList.remove('leave');
+      login.hidden = true;
+      dash.classList.add('show');
+      playStagger(dash);
+      $('dashTitle').focus({ preventScroll: true });
+    };
+    if (reduce.matches) return go();
+    login.classList.add('leave');
+    login.addEventListener('animationend', go, { once: true });
+  }
+
+  $('logout').addEventListener('click', () => {
+    dash.classList.remove('show');
+    login.hidden = false;
+    form.reset();
+    setPasswordVisible(false);
+    ['email', 'password'].forEach((id) => setError($(id), ''));
+    cta.removeAttribute('aria-busy');
+    cta.textContent = 'Masuk';
+    playStagger(login);
+    $('email').focus({ preventScroll: true });
+  });
+
+  $('forgot').addEventListener('click', (e) => {
+    e.preventDefault();
+    $('forgotNote').textContent = 'Di aplikasi, tautan ini membuka halaman /admin/lupa-password.';
+  });
+
+  /* ---- Bilah tinjauan ---- */
+  $('themeBtn').addEventListener('click', (e) => {
+    const html = document.documentElement;
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    e.currentTarget.textContent = next === 'dark' ? 'Tema terang' : 'Tema gelap';
+  });
+  $('replayBtn').addEventListener('click', () => {
+    if (!login.hidden) playStagger(login);
+    else playStagger(dash);
+  });
+
+  playStagger(login);
+</script>
+</body>
+</html>
