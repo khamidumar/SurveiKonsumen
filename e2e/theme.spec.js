@@ -28,7 +28,7 @@ const DARK_BG = /^rgb\((3[5-9]), (4[1-5]), (5[6-9]|60)\)$/;
 
 async function themeBackground(page) {
   return page.evaluate(() => {
-    const el = document.querySelector('.theme-admin');
+    const el = document.querySelector('#admin-root');
     return el ? getComputedStyle(el).backgroundColor : null;
   });
 }
@@ -56,7 +56,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/admin/login');
       await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
-      await expect(page.locator('.theme-admin')).toHaveAttribute('data-theme', 'light');
+      await expect(page.locator('#admin-root')).toHaveAttribute('data-theme', 'light');
       expect(await themeBackground(page)).toMatch(LIGHT_BG);
       await expectNoContrastViolations(page);
     });
@@ -83,7 +83,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
             await page.goto(route);
             await page.waitForLoadState('networkidle');
             await expect(page.locator('h1').first()).toBeVisible();
-            await expect(page.locator('.theme-admin')).toHaveAttribute('data-theme', theme);
+            await expect(page.locator('#admin-root')).toHaveAttribute('data-theme', theme);
             await expectNoContrastViolations(page);
           });
         }
@@ -95,7 +95,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto('/admin');
         const header = page.locator('header');
-        const root = page.locator('.theme-admin');
+        const root = page.locator('#admin-root');
         await expect(root).toHaveAttribute('data-theme', 'light');
         expect(await themeBackground(page)).toMatch(LIGHT_BG);
 
