@@ -41,10 +41,30 @@ export const useAdminUiStore = defineStore('admin-ui', () => {
     document.cookie = `${SIDEBAR_COOKIE}=expanded; ${COOKIE_TAIL}`;
   }
 
+  // Sekali setelah login berhasil: AdminLayout memutar animasi masuk bergilir lalu mereset.
+  const entryPending = ref(false);
+  function markEntry() {
+    entryPending.value = true;
+  }
+  function consumeEntry() {
+    const pending = entryPending.value;
+    entryPending.value = false;
+    return pending;
+  }
+
   function toggleTheme() {
     theme.value = theme.value === 'dark' ? 'light' : 'dark';
     document.cookie = `${THEME_COOKIE}=${theme.value}; ${COOKIE_TAIL}`;
   }
 
-  return { sidebarCollapsed, toggleSidebar, resetSidebar, theme, toggleTheme };
+  return {
+    sidebarCollapsed,
+    toggleSidebar,
+    resetSidebar,
+    theme,
+    toggleTheme,
+    entryPending,
+    markEntry,
+    consumeEntry,
+  };
 });

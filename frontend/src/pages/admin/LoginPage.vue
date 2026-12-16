@@ -6,9 +6,10 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { login } from '@/api/admin/auth.js';
 import AuthCard from '@/components/admin/auth/AuthCard.vue';
 import FormAlert from '@/components/admin/auth/FormAlert.vue';
-import { Button } from '@/components/ui/button';
+import PasswordInput from '@/components/admin/auth/PasswordInput.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useImpactPress } from '@/composables/useImpactPress.js';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
 
 const route = useRoute();
@@ -22,6 +23,14 @@ const loading = ref(false);
 // Diisi ResetPasswordPage setelah password baru tersimpan.
 const passwordReset = route.query.reset === '1';
 
+const ctaRef = ref(null);
+const splashRef = ref(null);
+// Klik mouse/sentuh dan Enter di isian sama-sama memicu klik tombol submit.
+const press = useImpactPress(
+  () => ctaRef.value,
+  () => splashRef.value,
+);
+
 async function onSubmit() {
   error.value = null;
   loading.value = true;
@@ -29,6 +38,7 @@ async function onSubmit() {
     await login(email.value, password.value);
     queryClient.removeQueries({ queryKey: ['admin-session'] });
     ui.resetSidebar();
+    ui.markEntry();
     await router.push('/admin');
   } catch (err) {
     error.value =
@@ -41,46 +51,50 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AuthCard
-    title="Login Admin"
-    description="Masuk untuk mengelola soal, produk, dan data responden."
-  >
+  <AuthCard title="Masuk ke panel admin" description="Pakai email dan password akun admin Anda.">
     <FormAlert v-if="error">{{ error }}</FormAlert>
     <FormAlert v-else-if="passwordReset" tone="success">
       Password baru sudah tersimpan. Silakan masuk dengan password itu.
     </FormAlert>
 
-    <form class="space-y-4" @submit.prevent="onSubmit">
-      <div class="space-y-2">
+    <form class="grid gap-[18px]" @submit.prevent="onSubmit">
+      <div class="auth-rise grid gap-2" style="--i: 4">
         <Label for="email">Email</Label>
         <Input
           id="email"
           v-model="email"
+          class="auth-input"
           type="email"
           required
           autocomplete="username"
           placeholder="email@contoh.com"
         />
       </div>
-      <div class="space-y-2">
+      <div class="auth-rise grid gap-2" style="--i: 5">
         <Label for="password">Password</Label>
-        <Input
-          id="password"
-          v-model="password"
-          type="password"
-          required
-          autocomplete="current-password"
-        />
+        <PasswordInput id="password" v-model="password" required autocomplete="current-password" />
       </div>
-      <Button type="submit" class="w-full" :disabled="loading">
-        {{ loading ? 'Memeriksa...' : 'Masuk' }}
-      </Button>
+      <div class="auth-cta-wrap auth-rise" style="--i: 6">
+        <button
+          ref="ctaRef"
+          type="submit"
+          class="auth-cta"
+          :disabled="loading"
+          :aria-busy="loading ? 'true' : 'false'"
+          @pointerdown="press.onPointerdown"
+          @pointerleave="press.onPointerleave"
+          @click="press.impact"
+        >
+          {{ loading ? 'Memeriksa...' : 'Masuk' }}
+        </button>
+        <div ref="splashRef" class="auth-splash" aria-hidden="true" />
+      </div>
     </form>
 
-    <div class="-my-2 text-center">
+    <div class="auth-rise -my-2 text-center" style="--i: 7">
       <RouterLink
         to="/admin/lupa-password"
-        class="inline-flex min-h-touch items-center rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        class="auth-link inline-flex items-center rounded-md px-2 font-medium text-primary underline-offset-4 hover:underline"
       >
         Lupa password?
       </RouterLink>

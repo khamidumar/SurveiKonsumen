@@ -33,7 +33,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
   test('login tidak menampilkan sidebar', async ({ page }) => {
     await page.context().clearCookies();
     await page.goto('/admin/login');
-    await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Masuk ke panel admin' })).toBeVisible();
     await expect(page.locator('#admin-sidebar')).toHaveCount(0);
   });
 

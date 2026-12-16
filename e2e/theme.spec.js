@@ -55,7 +55,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
     test(`/admin/login tema terang & kontras AA @ ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/admin/login');
-      await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Masuk ke panel admin' })).toBeVisible();
       await expect(page.locator('#admin-root')).toHaveAttribute('data-theme', 'light');
       expect(await themeBackground(page)).toMatch(LIGHT_BG);
       await expectNoContrastViolations(page);

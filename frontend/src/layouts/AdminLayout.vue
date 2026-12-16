@@ -3,7 +3,7 @@
 // Font Plus Jakarta Sans sudah dimuat global di main.js.
 import '@/styles/admin-theme.css';
 
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 
 import AdminBottomNav from '@/components/admin/AdminBottomNav.vue';
@@ -17,6 +17,17 @@ const ui = useAdminUiStore();
 const isLogin = computed(() => route.meta.adminPublic === true);
 // Nama rute kosong = router belum siap; jangan menyambung sebelum tahu ini bukan halaman publik.
 useAdminRealtime(() => route.matched.length > 0 && !isLogin.value);
+
+// Setelah login berhasil: menu, header, lalu isi halaman masuk bergilir sekali (admin-theme.css).
+const ENTRY_MS = 1400;
+const entering = ref(false);
+let entryTimer = null;
+watch(isLogin, (login) => {
+  if (login || !ui.consumeEntry()) return;
+  entering.value = true;
+  clearTimeout(entryTimer);
+  entryTimer = setTimeout(() => (entering.value = false), ENTRY_MS);
+});
 
 // Warna bilah browser HP mengikuti latar tema admin.
 const THEME_COLOR = { light: '#E0E5EC', dark: '#252B3A' };
@@ -36,6 +47,7 @@ watch(
   (theme) => themeMeta?.setAttribute('content', THEME_COLOR[theme]),
 );
 onBeforeUnmount(() => {
+  clearTimeout(entryTimer);
   document.title = prevTitle;
   if (themeMeta && prevThemeColor) themeMeta.setAttribute('content', prevThemeColor);
 });
@@ -45,6 +57,7 @@ onBeforeUnmount(() => {
   <div
     id="admin-root"
     class="theme-admin flex min-h-dvh bg-background font-sans text-foreground"
+    :class="entering && 'admin-entry'"
     :data-theme="ui.theme"
   >
     <AdminSidebar v-if="!isLogin" />
