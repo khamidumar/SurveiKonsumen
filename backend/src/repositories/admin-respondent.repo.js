@@ -50,7 +50,7 @@ export async function listRespondents(db, filter) {
               (SELECT o.kriteria_dominan FROM orders o WHERE o.respondent_id = respondents.id)
                 AS kriteria_dominan
          FROM respondents WHERE ${where}
-        ORDER BY ${column} ${direction}, id ASC
+        ORDER BY ${column} ${direction} NULLS LAST, id ASC
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, filter.pageSize, offset],
     ),

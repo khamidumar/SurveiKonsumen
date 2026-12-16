@@ -215,3 +215,19 @@ describe('POST /api/admin/respondents/delete', () => {
     expect(await count()).toBe(1);
   });
 });
+
+describe('Daftar responden: sortir kolom yang bisa kosong', () => {
+  it.each(['asc', 'desc'])('finishedAt %s: yang belum selesai selalu di bawah', async (order) => {
+    const open = await shopper({ status: 'SHOPPING' });
+    const early = await shopper({ status: 'COMPLETED' });
+    const late = await shopper({ status: 'COMPLETED' });
+    await q("UPDATE respondents SET finished_at = '2026-12-01' WHERE id = $1", [early.id]);
+    await q("UPDATE respondents SET finished_at = '2026-12-02' WHERE id = $1", [late.id]);
+
+    const res = await api()
+      .get(`/api/admin/respondents?sort=finishedAt&order=${order}`)
+      .set('Cookie', ctx.admin.cookie);
+    const done = order === 'asc' ? [early.id, late.id] : [late.id, early.id];
+    expect(res.body.items.map((r) => r.id)).toEqual([...done, open.id]);
+  });
+});
