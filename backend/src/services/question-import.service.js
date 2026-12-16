@@ -146,33 +146,48 @@ const fieldsOf = (item) => ({
   expectedValue: item.expectedValue,
 });
 
+/** Soal tujuan tiap baris (terkunci) + slot urutan yang saat ini mereka tempati, menaik. */
+async function lockTargets(client, items) {
+  const targets = new Map();
+  for (const item of items) {
+    if (!item.targetQuestionId) continue;
+    const found = await questions.findById(client, item.targetQuestionId, { forUpdate: true });
+    if (found) targets.set(item.targetQuestionId, found);
+  }
+  const slots = [...targets.values()].map((q) => q.order).sort((a, b) => a - b);
+  return { targets, slots };
+}
+
 /**
- * Urutan mengikuti baris file; soal baru ditambah setelah urutan terbesar yang ada;
- * soal yang tidak ada di file tidak diubah (aturan sama dengan aplikasi lama).
+ * Soal yang sudah ada bertukar di antara slot urutan mereka sendiri mengikuti baris file,
+ * jadi file sebagian tidak melompati soal lain. Soal baru ditambah setelah urutan terbesar;
+ * soal yang tidak ada di file tidak diubah.
  */
 async function applyItems(client, items) {
   const counts = { createdCount: 0, updatedCount: 0, versionedCount: 0 };
   const taken = new Set();
   const maxOrder = await questions.maxCurrentOrder(client);
-  let nextOrder = maxOrder + 1;
+  const { targets, slots } = await lockTargets(client, items);
+  let slot = 0;
 
   for (const item of items) {
-    const existing = item.targetQuestionId
-      ? await questions.findById(client, item.targetQuestionId, { forUpdate: true })
-      : null;
+    const existing = targets.get(item.targetQuestionId) ?? null;
     if (item.action === 'version_bump' && existing) {
       await questions.retireVersion(client, existing.id);
       await questions.insertQuestion(client, {
         code: existing.code,
         version: existing.version + 1,
-        order: item.order <= maxOrder ? existing.order : nextOrder++,
+        order: slots[slot++],
         ...fieldsOf(item),
         imageUrl: existing.imageUrl,
         imageAlt: existing.imageAlt,
       });
       counts.versionedCount += 1;
     } else if (item.action === 'update' && existing) {
-      await questions.updateQuestion(client, existing.id, { order: item.order, ...fieldsOf(item) });
+      await questions.updateQuestion(client, existing.id, {
+        order: slots[slot++],
+        ...fieldsOf(item),
+      });
       counts.updatedCount += 1;
     } else if (item.action === 'new') {
       let code = item.kode;
@@ -180,7 +195,7 @@ async function applyItems(client, items) {
       else code = nextAutoCode(await questions.listAllCodes(client), taken);
       await questions.insertQuestion(client, {
         code,
-        version: 1,
+        version: (await questions.maxVersionOfCode(client, code)) + 1,
         order: maxOrder + item.order,
         ...fieldsOf(item),
       });

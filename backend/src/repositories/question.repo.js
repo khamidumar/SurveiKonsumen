@@ -256,3 +256,12 @@ export async function maxCurrentOrder(db) {
   );
   return rows[0].n;
 }
+
+/** Versi terbesar kode ini, termasuk soal terhapus (UNIQUE (code, version)); 0 bila belum ada. */
+export async function maxVersionOfCode(db, code) {
+  const { rows } = await db.query(
+    'SELECT COALESCE(max(version), 0)::int AS n FROM questions WHERE code = $1',
+    [code],
+  );
+  return rows[0].n;
+}

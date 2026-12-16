@@ -247,3 +247,51 @@ describe('nextAutoCode', () => {
     expect(nextAutoCode([], new Set())).toBe('Q01');
   });
 });
+
+describe('Impor soal: urutan dan kode terhapus', () => {
+  const orderOf = async () => {
+    const { rows } = await q(
+      `SELECT code FROM questions WHERE is_current AND deleted_at IS NULL
+        ORDER BY sort_order, created_at`,
+    );
+    return rows.map((r) => r.code);
+  };
+
+  it('file berisi satu soal tidak memindahkan soal itu ke urutan pertama', async () => {
+    const before = await orderOf();
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q05', teks_soal: 'Perbaikan salah ketik' })]),
+    );
+    expect((await commit(prev.body.importToken)).body.updatedCount).toBe(1);
+    expect(await orderOf()).toEqual(before);
+  });
+
+  it('sebagian soal: bertukar di antara posisi mereka sendiri, mengikuti urutan file', async () => {
+    const expected = await orderOf();
+    [expected[2], expected[6]] = [expected[6], expected[2]];
+    const prev = await preview(
+      await questionXlsx([
+        row({ kode_soal: 'Q07', teks_soal: 'Tujuh' }),
+        row({ kode_soal: 'Q03', teks_soal: 'Tiga' }),
+      ]),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await orderOf()).toEqual(expected);
+  });
+
+  it('kode milik soal yang sudah dihapus dipakai lagi sebagai versi berikutnya', async () => {
+    await q(
+      "UPDATE questions SET deleted_at = now(), is_active = false, is_current = false WHERE code = 'Q04'",
+    );
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q04', teks_soal: 'Q04 hidup lagi' })]),
+    );
+    expect(prev.body.summary.newCount).toBe(1);
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(200);
+    expect((await questionsByCode('Q04')).map((v) => [v.version, v.is_current])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+});
