@@ -323,3 +323,53 @@ function rowData(kode, base) {
     isActive: true,
   };
 }
+
+describe('Impor produk: kolom opsional tidak ada di file', () => {
+  const required = [
+    'kode_produk',
+    'grup',
+    'nama',
+    'kategori',
+    'harga_normal',
+    'rating',
+    'jumlah_terjual',
+    'tipe_kriteria',
+  ];
+
+  it('nilai lama ongkir, deskripsi, harga_diskon, dan aktif dipertahankan', async () => {
+    await insertProduct('IMPKEEP', {
+      harga_diskon: 80000,
+      harga_normal: 100000,
+      ongkir: 9000,
+      deskripsi: 'Bahan katun',
+      is_active: false,
+    });
+    const prev = await preview(await productXlsx([productRow('IMPKEEP')], required));
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await findProductByKode('IMPKEEP')).toMatchObject({
+      nama: 'Produk IMPKEEP',
+      harga_diskon: 80000,
+      ongkir: 9000,
+      deskripsi: 'Bahan katun',
+      is_active: false,
+    });
+  });
+
+  it('produk terhapus yang diimpor ulang tanpa kolom aktif kembali aktif', async () => {
+    await insertProduct('IMPBACK', { is_active: false, deleted_at: new Date() });
+    const prev = await preview(await productXlsx([productRow('IMPBACK')], required));
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await findProductByKode('IMPBACK')).toMatchObject({
+      is_active: true,
+      deleted_at: null,
+    });
+  });
+
+  it('harga_normal baru <= diskon tersimpan: error per baris di pratinjau', async () => {
+    await insertProduct('IMPDISK', { harga_diskon: 150000, harga_normal: 200000 });
+    const prev = await preview(await productXlsx([productRow('IMPDISK')], required));
+    expect(prev.body.summary).toMatchObject({ validCount: 0, errorCount: 1 });
+    expect(prev.body.rowErrors[0]).toMatchObject({ rowNumber: 2, kode: 'IMPDISK' });
+    expect(prev.body.rowErrors[0].messages[0]).toContain('harga_diskon');
+  });
+});

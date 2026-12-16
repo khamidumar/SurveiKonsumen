@@ -11,7 +11,7 @@ import {
   tempDirForToken,
 } from '../../lib/storage/photo-import.js';
 import { api, ensureAdmin, ORIGIN, resetLimits } from '../helpers/app.js';
-import { q } from '../helpers/db.js';
+import { insertRespondent, q } from '../helpers/db.js';
 import {
   deleteProductsByPrefix,
   findProductByKode,
@@ -190,5 +190,54 @@ describe('Impor foto massal', () => {
       .query({ token: 'abc', name: 'abc.png' })
       .set('Cookie', admin.cookie);
     expect(res.status).toBe(404);
+  });
+});
+
+describe('Foto yang masih dipakai katalog responden', () => {
+  async function productShownToRespondent(kode) {
+    const { id } = await insertProduct(kode);
+    const first = await api()
+      .post(`/api/admin/products/${id}/photo`)
+      .set('Cookie', admin.cookie)
+      .set('Origin', ORIGIN())
+      .attach('file', png, 'a.png');
+    expect(first.status).toBe(200);
+    const { fotoUrl } = first.body;
+    const respondent = await insertRespondent();
+    await q(
+      `INSERT INTO product_displays (respondent_id, product_id, position, snapshot)
+       VALUES ($1, $2, 0, $3::jsonb)`,
+      [respondent.id, id, JSON.stringify({ fotoUrl })],
+    );
+    return { id, fotoUrl };
+  }
+
+  it('ganti foto satuan tidak menghapus file yang ada di snapshot', async () => {
+    const { id, fotoUrl } = await productShownToRespondent('PHSNAP1');
+    const second = await api()
+      .post(`/api/admin/products/${id}/photo`)
+      .set('Cookie', admin.cookie)
+      .set('Origin', ORIGIN())
+      .attach('file', png, 'b.png');
+    expect(second.status).toBe(200);
+    expect(await uploadNames()).toContain(fileName(fotoUrl));
+  });
+
+  it('impor massal dengan timpa tidak menghapus file yang ada di snapshot', async () => {
+    const { fotoUrl } = await productShownToRespondent('PHSNAP2');
+    const prev = await preview([['PHSNAP2.png', png]]);
+    expect((await commit(prev.body.importToken, true)).body.overwrittenCount).toBe(1);
+    expect(await uploadNames()).toContain(fileName(fotoUrl));
+  });
+
+  it('file yang tidak dipakai siapa pun tetap dibersihkan', async () => {
+    const { id, fotoUrl } = await productShownToRespondent('PHSNAP3');
+    await q('DELETE FROM product_displays WHERE product_id = $1', [id]);
+    await api()
+      .post(`/api/admin/products/${id}/photo`)
+      .set('Cookie', admin.cookie)
+      .set('Origin', ORIGIN())
+      .attach('file', png, 'c.png');
+    expect(await uploadNames()).not.toContain(fileName(fotoUrl));
   });
 });

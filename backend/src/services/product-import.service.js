@@ -73,7 +73,22 @@ export async function previewProductImport(admin, file) {
   );
   const byKode = new Map(existing.map((p) => [p.kode, p]));
 
-  const items = validRows.map((v) => {
+  const keepsDiscount = !parsed.headers.includes('harga_diskon');
+  const committable = validRows.filter((v) => {
+    const stored = byKode.get(v.kode)?.hargaDiskon ?? null;
+    if (!keepsDiscount || stored === null || v.hargaNormal > stored) return true;
+    rowErrors.push({
+      rowNumber: v.rowNumber,
+      kode: v.kode,
+      messages: [
+        `harga_normal tidak lebih besar dari harga_diskon yang tersimpan (${stored}). Tambahkan kolom harga_diskon untuk mengubah atau mengosongkannya.`,
+      ],
+    });
+    return false;
+  });
+  rowErrors.sort((a, b) => a.rowNumber - b.rowNumber);
+
+  const items = committable.map((v) => {
     const current = byKode.get(v.kode);
     return {
       ...v,
@@ -86,6 +101,7 @@ export async function previewProductImport(admin, file) {
 
   const token = createImportToken('products', admin.userId, {
     validRows: items,
+    headers: parsed.headers,
     totalRows: parsed.rows.length,
     errorCount: rowErrors.length,
   });
@@ -97,7 +113,7 @@ export async function previewProductImport(admin, file) {
     importToken: token.token,
     summary: {
       totalRows: parsed.rows.length,
-      validCount: validRows.length,
+      validCount: items.length,
       errorCount: rowErrors.length,
       newCount: items.length - updateCount,
       updateCount,
@@ -120,7 +136,7 @@ export async function commitProductImport(admin, { importToken, mode }) {
     admin.userId,
     'Token pratinjau impor tidak valid atau sudah kedaluwarsa.',
   );
-  const { validRows, totalRows, errorCount } = entry.data;
+  const { validRows, headers, totalRows, errorCount } = entry.data;
   assertCommittable(validRows, errorCount, mode);
 
   let counts;
@@ -129,7 +145,7 @@ export async function commitProductImport(admin, { importToken, mode }) {
       let importedCount = 0;
       let updatedCount = 0;
       for (const row of validRows) {
-        const { inserted } = await products.upsertImported(client, row);
+        const { inserted } = await products.upsertImported(client, row, headers);
         if (inserted) importedCount += 1;
         else updatedCount += 1;
       }

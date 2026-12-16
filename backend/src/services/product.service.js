@@ -107,7 +107,13 @@ export async function assertProductExists(id) {
   await getLiveProduct(getPool(), id);
 }
 
-/** Upload foto satu produk; file lama di /uploads dihapus setelah DB diperbarui. */
+/** Hapus file foto lama hanya bila tidak ada produk atau snapshot responden yang memakainya. */
+export async function deletePhotoIfUnused(db, fotoUrl) {
+  if (!fotoUrl?.startsWith('/uploads/')) return;
+  if (!(await products.isPhotoReferenced(db, fotoUrl))) await deleteUploadFile(fotoUrl);
+}
+
+/** Upload foto satu produk; file lama di /uploads dibersihkan setelah DB diperbarui. */
 export async function uploadPhoto(admin, id, buffer) {
   const db = getPool();
   const product = await getLiveProduct(db, id);
@@ -118,7 +124,7 @@ export async function uploadPhoto(admin, id, buffer) {
     throw error;
   }
   await products.setFotoUrl(db, id, result.publicUrl);
-  if (product.fotoUrl?.startsWith('/uploads/')) await deleteUploadFile(product.fotoUrl);
+  await deletePhotoIfUnused(db, product.fotoUrl);
   await createAuditLog(admin.email, 'ADMIN_UPLOAD_PRODUCT_PHOTO', {
     productId: id,
     kode: product.kode,
