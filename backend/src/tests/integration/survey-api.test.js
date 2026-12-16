@@ -275,3 +275,37 @@ describe('Survey API', () => {
     });
   });
 });
+
+describe('Survey API: soal dihapus saat responden mengisi', () => {
+  const deleteAllQuestions = () =>
+    q('UPDATE questions SET deleted_at = now(), is_active = false, is_current = false');
+
+  afterAll(resetQuestionsToSeed);
+
+  it('semua soal beku terhapus dan ada soal pengganti: responden mendapat soal pengganti', async () => {
+    const r = await newRespondent();
+    await getQuestions(r.cookie);
+    await deleteAllQuestions();
+    await q("INSERT INTO questions (code, text, sort_order) VALUES ('QNEW', 'Soal pengganti', 1)");
+
+    const res = await getQuestions(r.cookie);
+    expect(res.body.questions.map((x) => x.code)).toEqual(['QNEW']);
+    const early = await submit(r.cookie);
+    expect(early.status).toBe(422);
+    expect(early.body.error.details.missingCount).toBe(1);
+    await q("DELETE FROM questions WHERE code = 'QNEW'");
+  });
+
+  it('tidak ada satu soal pun: submit ditolak, status tetap SURVEYING', async () => {
+    await resetQuestionsToSeed();
+    const r = await newRespondent();
+    await getQuestions(r.cookie);
+    await deleteAllQuestions();
+
+    const res = await submit(r.cookie);
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('INCOMPLETE_SURVEY');
+    const { rows } = await q('SELECT status FROM respondents WHERE id = $1', [r.id]);
+    expect(rows[0].status).toBe('SURVEYING');
+  });
+});

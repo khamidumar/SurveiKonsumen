@@ -36,7 +36,7 @@ let advanceTimer = null;
 const {
   states: saveStates,
   save,
-  idle,
+  settle,
 } = useAnswerAutosave({
   onForbidden: (nextRoute) => router.replace(nextRoute),
 });
@@ -183,7 +183,14 @@ async function onSubmit() {
   submitting.value = true;
   toast.value = null;
   Object.keys(textTimers).forEach(flushOtherText);
-  await idle();
+  const unsaved = await settle();
+  if (unsaved.length > 0) {
+    submitting.value = false;
+    const target = survey.pageOf(unsaved[0]);
+    if (target !== -1 && target !== survey.pageIndex.value) await changePage(target);
+    toast.value = 'Ada jawaban yang belum tersimpan. Periksa koneksi, lalu tekan tombolnya lagi.';
+    return;
+  }
   try {
     await submitSurvey();
     queryClient.removeQueries({ queryKey: ['me'] });

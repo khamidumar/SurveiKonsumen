@@ -162,6 +162,13 @@ export async function submitSurvey(respondent) {
     byId,
   });
 
+  if (ids.length === 0) {
+    throw apiError('INCOMPLETE_SURVEY', 'Belum ada soal yang bisa diisi. Hubungi peneliti.', {
+      missingQuestionIds: [],
+      missingCount: 0,
+    });
+  }
+
   const missingQuestionIds = ids.filter((id) => !isAnswerComplete(byId.get(id), answerByQ.get(id)));
   if (missingQuestionIds.length > 0) {
     throw apiError(

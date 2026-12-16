@@ -48,11 +48,15 @@ export function initialQuestionOrder(activeQuestions, { randomize, seed }) {
 
 /**
  * Set soal responden (DECISIONS 2026-12-06 "freeze"): bila `frozenIds` ada, hanya ID beku
- * yang masih ada di `byId` (belum dihapus). Bila belum beku, urutan awal + soal aktif yang
+ * yang masih ada di `byId` (belum dihapus); bila tidak tersisa satu pun, soal aktif. Bila belum beku, urutan awal + soal aktif yang
  * kodenya belum terwakili.
  */
 export function resolveQuestionSet({ frozenIds, initialIds, activeQuestions, byId }) {
-  if (frozenIds && frozenIds.length > 0) return frozenIds.filter((id) => byId.has(id));
+  if (frozenIds && frozenIds.length > 0) {
+    const kept = frozenIds.filter((id) => byId.has(id));
+    // Semua soal beku terhapus: jatuh ke soal aktif, jangan biarkan survei tanpa soal.
+    return kept.length > 0 ? kept : activeQuestions.map((q) => q.id);
+  }
   const ids = initialIds.filter((id) => byId.has(id));
   const codes = new Set(ids.map((id) => byId.get(id).code));
   for (const q of activeQuestions) {
