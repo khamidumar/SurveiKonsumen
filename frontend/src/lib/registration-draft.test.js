@@ -102,3 +102,15 @@ describe('validasi registrasi klien', () => {
     expect(isRegistrationComplete({ ...VALID, nama: 'Budi 2' })).toBe(true);
   });
 });
+
+describe('validateRegistration: regresi input', () => {
+  it('nama dengan apostrof keyboard HP (U+2019) diterima', () => {
+    expect(validateRegistration({ ...VALID, nama: 'Ni\u2019mah' }).nama).toBeUndefined();
+  });
+
+  it('tanggal yang tidak ada di kalender ditolak', () => {
+    expect(validateRegistration({ ...VALID, tanggalLahir: '2000-02-31' }).tanggalLahir).toBe(
+      'Tanggal lahir tidak valid.',
+    );
+  });
+});

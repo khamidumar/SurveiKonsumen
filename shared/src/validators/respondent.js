@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { calculateAge, isAllowedAge } from '../age.js';
+import { calculateAge, isAllowedAge, isCalendarDate } from '../age.js';
 import { GENDER_VALUES, INCOME_RANGE_VALUES, PAYLATER_VALUES } from '../constants.js';
 
 export const registrationSchema = z.strictObject({
@@ -10,7 +10,7 @@ export const registrationSchema = z.strictObject({
     .min(2, 'Nama minimal 2 karakter.')
     .max(100, 'Nama maksimal 100 karakter.')
     .regex(
-      /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'-]+$/,
+      /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'’-]+$/,
       'Nama hanya boleh berisi huruf, spasi, atau tanda baca umum.',
     ),
   tanggalLahir: z
@@ -18,7 +18,7 @@ export const registrationSchema = z.strictObject({
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal lahir tidak valid.')
     .superRefine((val, ctx) => {
       const d = new Date(`${val}T00:00:00Z`);
-      if (Number.isNaN(d.getTime())) {
+      if (!isCalendarDate(val)) {
         ctx.addIssue({ code: 'custom', message: 'Tanggal lahir tidak valid.' });
         return;
       }

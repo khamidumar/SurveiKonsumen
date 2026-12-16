@@ -63,3 +63,20 @@ describe('productCreateSchema: ongkir', () => {
     expect(parse(1_000_001).success).toBe(false);
   });
 });
+
+describe('productCreateSchema: batas kolom INTEGER', () => {
+  it.each(['hargaNormal', 'hargaDiskon', 'jumlahTerjual'])(
+    '%s di atas 2147483647 ditolak',
+    (key) => {
+      const input = {
+        ...base,
+        hargaNormal: 4_000_000_000,
+        hargaDiskon: null,
+        [key]: 3_000_000_000,
+      };
+      const r = productCreateSchema.safeParse(input);
+      expect(r.success).toBe(false);
+      expect(r.error.issues.some((i) => i.path[0] === key)).toBe(true);
+    },
+  );
+});
