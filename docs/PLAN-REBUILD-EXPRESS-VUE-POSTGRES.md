@@ -420,7 +420,7 @@ Semua `/api/admin/**` kecuali `auth/login` → **401** tanpa sesi. Semua mutasi 
 - Token tema responden (terang, Plus Jakarta Sans) dan `.theme-retrowave` (Bebas Neue + Poppins, warna lolos AA dari DECISIONS 2026-12-07) di file terpisah; CSS & font admin hanya di-import `AdminLayout` (route lazy → chunk terpisah).
 - `api/http.js`: `fetch` + `credentials: 'same-origin'`, error standar → `ApiError(code)`.
 - Inisialisasi shadcn-vue (JS) + komponen §3, `<Toaster />` vue-sonner, komponen `common/`, state loading/kosong/error.
-- Admin: `LoginPage`, `AdminLayout` (sidebar ≥ 768 px bisa diciutkan 240↔64 px, preferensi di cookie `admin_sidebar`; bottom nav melayang di HP dengan popup sub-menu; tombol Keluar), `DashboardPage`, `SettingsPage`, `AccountPage` (paksa ganti password).
+- Admin: `LoginPage`, `AdminLayout` (sidebar ≥ 768 px bisa diciutkan 240↔64 px, preferensi di cookie `admin_sidebar`; bottom nav melayang di HP dengan popup sub-menu; tombol Keluar), `DashboardPage`, `SettingsPage`, `AccountPage` (ganti password, tidak dipaksakan sejak 2026-12-10).
 - **DoD:** e2e login, ubah setting, ganti password, navigasi 360 & 1280; axe tanpa pelanggaran kontras.
 
 ### R4 — Registrasi & sesi responden

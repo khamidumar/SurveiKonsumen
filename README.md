@@ -23,7 +23,7 @@ Stack: Node 22+ (ES Modules, tanpa TypeScript), pnpm workspace (`backend/`, `fro
    pnpm dev            # API di :3000, aplikasi di http://localhost:5173
    ```
 
-Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD`, lalu sistem meminta ganti password.
+Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD`, Ganti password awal itu lewat menu profil (disarankan, tidak dipaksakan).
 
 ### Admin lain dan lupa password
 

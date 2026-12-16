@@ -94,7 +94,7 @@
 | #   | Perubahan                                                                                                                                                                                                                                                                                                                                                          |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | **Lupa password admin** (FR-A-06): tautan "Lupa password?" di `/admin/login` mengirim link sekali pakai (30 menit) ke email akun lewat SMTP (env `SMTP_*`, `MAIL_FROM`). Respons selalu sama agar keberadaan akun tidak bocor. Endpoint publik `POST auth/forgot-password`, `POST auth/reset-password/verify`, `POST auth/reset-password`.                         |
-| 2   | **Akses admin** (FR-A-07): beberapa akun admin **setara, tanpa peran**. Menu Akun, bagian Akses admin (`/admin/akun/akses`): daftar akun, tambah akun (email + password sementara, wajib ganti saat masuk pertama), atur password sementara, nonaktifkan/aktifkan. Akun tidak dihapus. Endpoint `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`. |
+| 2   | **Akses admin** (FR-A-07): beberapa akun admin **setara, tanpa peran**. Menu Akun, bagian Akses admin (`/admin/akun/akses`): daftar akun, tambah akun (email + password sementara, disarankan diganti setelah masuk), atur password sementara, nonaktifkan/aktifkan. Akun tidak dihapus. Endpoint `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`. |
 | 3   | Sesi admin dicabut saat password direset/diatur ulang, akun dinonaktifkan, atau password sendiri diganti (perangkat lain keluar). Migrasi `007_admin_accounts_password_reset.sql`. Tanpa kode error baru.                                                                                                                                                          |
 
 ## Changelog v1.15 → v1.16
@@ -430,7 +430,7 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 - **FR-A-01** Semua rute `/admin/**` dan `/api/admin/**` (kecuali login) dilindungi middleware; tanpa sesi valid → redirect `/admin/login` (halaman) atau 401 (API).
 - **FR-A-02** Login email + password. Setelah 5 kegagalan beruntun akun terkunci 15 menit (`lockedUntil`). Rate limit per IP.
-- **FR-A-03** **Admin seeder:** akun awal dibuat dari env `ADMIN_EMAIL` dan `ADMIN_PASSWORD` saat `pnpm db:seed`. **Dilarang** hardcode password default di repo. `mustChangePassword = true` memaksa ganti password pada login pertama.
+- **FR-A-03** **Admin seeder:** akun awal dibuat dari env `ADMIN_EMAIL` dan `ADMIN_PASSWORD` saat `pnpm db:seed`. **Dilarang** hardcode password default di repo. Akun dengan password awal atau sementara ditandai `mustChangePassword = true`; penggantian disarankan dan **tidak dipaksakan** (akun langsung masuk ke Dashboard). Penanda menjadi `false` setelah admin mengganti password.
 - **FR-A-04** Menu ganti password (minimal 10 karakter, validasi password lama).
 - **FR-A-05** Cookie sesi admin HttpOnly, Secure (produksi), SameSite=Lax, kedaluwarsa 8 jam. Semua request mutasi memverifikasi header `Origin` (proteksi CSRF). v1.17: JWT memuat `ver` = `admin_users.session_version`; versi dinaikkan untuk mencabut semua sesi akun (reset password, password sementara, nonaktif, ganti password sendiri; perangkat yang mengganti menerima cookie baru).
 - **FR-A-06** (v1.17) **Lupa password:** tautan "Lupa password?" di halaman login → `/admin/lupa-password` (isi email) → server membuat token 32 byte CSPRNG, menyimpan **hash SHA-256** saja, berlaku **30 menit**, sekali pakai; token lama akun itu dibatalkan. Link `APP_URL/admin/reset-password?token=…` dikirim lewat SMTP. Respons selalu sama (email terdaftar atau tidak, akun nonaktif tidak dikirimi). Rate limit 3 per 15 menit per IP dan per email; verifikasi/reset 10 per 15 menit per IP. Halaman reset memindahkan token dari URL ke `sessionStorage`, meminta password baru (min. 10) dua kali; sukses → semua sesi akun dicabut, `mustChangePassword = false`, kunci login dihapus, audit `ADMIN_RESET_PASSWORD`. Tanpa SMTP: di luar produksi link dicetak ke log server; di produksi dicatat sebagai error.
@@ -935,7 +935,7 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 
 ### M2 — Autentikasi & kerangka Admin
 
-- Login/logout, middleware, lockout, rate limit, ganti password, paksa ganti saat pertama login, layout admin, halaman dashboard (statistik dasar), halaman Pengaturan (+ AuditLog).
+- Login/logout, middleware, lockout, rate limit, ganti password, layout admin, halaman dashboard (statistik dasar), halaman Pengaturan (+ AuditLog).
 - **DoD:** Tanpa sesi → 401/redirect; 5 login gagal mengunci akun; perubahan setting tersimpan dan tercatat di audit.
 
 ### M3 — Alur Responden: Registrasi & Sesi

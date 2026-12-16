@@ -852,14 +852,15 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Alasan: jurnal tidak mendefinisikan enam tipe ini, jadi pembaca harus bisa membedakan temuan dan rancangan. CSV tidak bisa memuat beberapa sheet atau teks terbungkus.
 - Dampak/Alternatif yang ditolak: label dukungan Kuat/Sedang/Terbatas adalah penilaian aplikasi, bukan dari jurnal; temuan dicocokkan dengan abstrak dan bagian hasil, bukan seluruh artikel, sehingga perlu ditinjau peneliti. Ditolak: CSV teks polos, sheet tambahan di rangkuman, tombol terpisah. Perubahan konfigurasi profil harus diikuti peninjauan `guide-content.js`.
 
-
 ## 2026-12-15 — Logo aplikasi di ikon tab dan halaman
+
 - Konteks: tab browser masih memakai ikon bawaan; pemilik repo memberi logo "D" biru (PNG 159×148, latar putih).
 - Keputusan: `frontend/public/favicon.png` (logo di kotak putih persegi) untuk ikon tab dan apple-touch-icon; `frontend/public/logo.png` (latar transparan, bentuk asli) untuk di dalam halaman lewat `BrandLogo.vue`. Header survei/belanja dan header admin HP hanya logo; beranda, mulai, lanjutkan, ditutup, login admin, dan sidebar admin terbuka memakai logo + nama.
 - Alasan: logo biru tanpa latar sulit terlihat di tab biru; nama tidak muat di header HP 360 px.
 - Dampak/Alternatif yang ditolak: ikon "besarkan menu" sidebar diciutkan diganti logo (klik logo tetap membesarkan). Logo tidak digambar ulang sebagai SVG.
 
 ## 2026-12-15 — Perapian gerak dan umpan balik admin
+
 - Konteks: tabel admin diam saat disorot, hasil simpan berupa banner statis, form produk muncul mendadak, paginasi hanya "Hal x/y". Mock: `docs/mock/admin-perapian.html`.
 - Keputusan: baris tabel menyala saat hover/fokus dan masuk bergilir 40 ms (maks. 8 langkah); ikon urutan berputar; hasil simpan/hapus/unggah produk lewat toast (vue-sonner, ikut tema admin, pojok kanan bawah, di atas menu bawah HP); form produk membuka lewat `ExpandTransition` (tinggi + pudar 200 ms, fokus ke kolom pertama, kembali ke pembuka, Esc menutup); komponen `AdminPagination` ("21-40 dari 245 responden" + tombol angka) dipakai di Produk, Responden, Data & Ekspor.
 - Alasan: umpan balik dan gerak memandu mata tanpa menambah dekorasi; semua hanya opacity/transform/height dan mati saat `prefers-reduced-motion`.
@@ -871,3 +872,23 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: kolom `respondents.closed_at` + `settings.auto_close_days`; "dianggap selesai" dihitung saat dibaca (ditutup sejak aktivitas terakhir, atau diam lebih dari N hari), tanpa cron. `touchLastActive` tidak di-throttle bila baris baru saja ditutup. Peringatan soal kini hanya menghitung `SURVEYING`.
 - Alasan: `status` tetap menjadi catatan sampai tahap mana responden tiba, sehingga guard, kode lanjut, filter, dan ekspor tidak perlu berubah.
 - Dampak/Alternatif yang ditolak: status atau label "Ditutup" (pemilik ingin status dan filter tetap), mengubah ke `COMPLETED` (tercampur dengan yang tuntas), mengunci soal berjawaban (pemilik menolak; risiko dua versi soal dalam satu kolom ekspor diterima).
+
+## 2026-12-16 — Perbaikan hasil penelusuran bug (impor, foto, survei)
+
+- Konteks: penelusuran bug menemukan beberapa perilaku yang merusak data atau berujung 500, dan sebagian perbaikannya perlu memilih aturan.
+- Keputusan:
+  - Impor soal: soal yang sudah ada bertukar di antara posisi urutan mereka sendiri mengikuti urutan baris file. File lengkap tetap mengurutkan ulang semuanya (FR-A-17); file sebagian tidak melompati soal yang tidak ikut.
+  - Impor soal dengan `kode_soal` milik soal terhapus membuat versi berikutnya dari kode itu.
+  - Impor produk: kolom opsional (`harga_diskon`, `ongkir`, `deskripsi`, `aktif`) yang tidak ada di header tidak menimpa nilai lama. Kolom yang ada tetapi selnya kosong tetap mengosongkan. Produk terhapus yang diimpor ulang tetap diaktifkan kembali.
+  - File foto produk lama hanya dihapus bila tidak dipakai produk lain atau `product_displays.snapshot`.
+  - Bila semua soal beku responden terhapus, responden mendapat soal aktif saat ini. Survei tanpa satu soal pun tidak bisa di-submit (422 `INCOMPLETE_SURVEY`).
+  - Nama responden menerima apostrof U+2019 (bawaan keyboard HP).
+- Alasan: menjaga integritas data penelitian (PRD §7) dan mencegah kehilangan data tanpa pemberitahuan.
+- Dampak/Alternatif yang ditolak: menolak impor kode soal terhapus (admin jadi buntu tanpa cara memakai kode itu lagi); tidak pernah menghapus file foto sama sekali (folder upload tumbuh terus). File foto yang hanya dipakai snapshot tetap tersimpan setelah respondennya dihapus.
+
+## 2026-12-16 — Ganti password awal tidak dipaksakan
+
+- Konteks: FR-A-03 mewajibkan ganti password pada login pertama, tetapi paksaan itu dilepas di commit `4cba343` (2026-12-10) tanpa perubahan PRD.
+- Keputusan: pemilik memilih tetap tidak memaksa. Akun dengan `mustChangePassword = true` mendapat akses admin penuh. PRD, README, dan plan disesuaikan.
+- Alasan: keputusan pemilik repo di sesi 2026-12-16.
+- Dampak/Alternatif yang ditolak: paksaan di router dan server ditolak. Password awal atau sementara bisa terus dipakai, termasuk untuk mengekspor data responden.
