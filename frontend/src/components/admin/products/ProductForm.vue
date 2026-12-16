@@ -18,8 +18,15 @@ const emit = defineEmits(['save', 'cancel', 'upload']);
 const INPUT = 'flex h-11 w-full rounded-lg border border-input bg-background px-3';
 
 const root = ref(null);
-/** Dipanggil halaman setelah form selesai terbuka: fokus ke kolom pertama. */
-defineExpose({ focus: () => root.value?.querySelector('input')?.focus() });
+/**
+ * Dipanggil halaman setelah form selesai terbuka: fokus ke kolom pertama, kecuali admin sudah
+ * pindah ke kolom lain selama animasi (merebut fokus membuat ketikan masuk ke kolom yang salah).
+ */
+function focus() {
+  if (root.value?.contains(document.activeElement)) return;
+  root.value?.querySelector('input')?.focus();
+}
+defineExpose({ focus });
 
 function onFile(event) {
   const file = event.target.files?.[0];
