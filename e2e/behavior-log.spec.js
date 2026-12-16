@@ -148,6 +148,30 @@ test.describe('Log perilaku E2E', () => {
       const [open, close] = await clientEvents(id);
       expect(close.product_id).toBe(open.product_id);
       expect(close.duration_ms).toBeGreaterThanOrEqual(200);
+
+      // Kembali ke tab dengan quick view masih terbuka: sisa waktu lihat ikut tercatat.
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => 'visible',
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.waitForTimeout(300);
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Tutup' }).click();
+      await expect(dialog).toBeHidden();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+
+      await expect
+        .poll(async () => (await clientEvents(id)).map((e) => e.type), { timeout: 10_000 })
+        .toEqual([
+          'PRODUCT_VIEW_OPEN',
+          'PRODUCT_VIEW_CLOSE',
+          'PRODUCT_VIEW_OPEN',
+          'PRODUCT_VIEW_CLOSE',
+        ]);
+      expect((await clientEvents(id))[3].duration_ms).toBeGreaterThanOrEqual(300);
       await context.close();
     });
 

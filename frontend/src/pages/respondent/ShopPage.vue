@@ -81,11 +81,17 @@ function closeQuickView() {
   quickView.value = null;
 }
 
-// Tab ditutup/disembunyikan saat quick view terbuka: PRODUCT_VIEW_CLOSE tetap terkirim.
+// Tab ditutup/disembunyikan saat quick view terbuka: PRODUCT_VIEW_CLOSE tetap terkirim,
+// dan tampilan baru dimulai lagi bila responden kembali ke tab itu.
 const removeFinalizer = addFinalizer(endView);
+function resumeView() {
+  if (document.visibilityState === 'visible' && quickView.value) openQuickView(quickView.value);
+}
+document.addEventListener('visibilitychange', resumeView);
 onBeforeUnmount(() => {
   endView();
   removeFinalizer();
+  document.removeEventListener('visibilitychange', resumeView);
 });
 
 function selectCategory(kategori) {
