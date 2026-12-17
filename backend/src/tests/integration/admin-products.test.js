@@ -303,3 +303,25 @@ describe('/uploads: varian WebP untuk file lama', () => {
     expect(files).not.toContain(`${name}.webp`);
   });
 });
+
+describe('Edit produk dari form yang basi', () => {
+  it('menolak path foto lama yang filenya sudah dihapus; foto terbaru tetap terpakai', async () => {
+    const { id } = await insertProduct('TPP9');
+    const first = await uploadPhoto(id, await pngBuffer());
+    const second = await uploadPhoto(id, await pngBuffer());
+
+    const stale = await send('put', `/api/admin/products/${id}`, {
+      ...BODY,
+      fotoUrl: first.body.fotoUrl,
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('CONFLICT');
+    expect((await findProductByKode('TPP9')).foto_url).toBe(second.body.fotoUrl);
+
+    const fresh = await send('put', `/api/admin/products/${id}`, {
+      ...BODY,
+      fotoUrl: second.body.fotoUrl,
+    });
+    expect(fresh.status).toBe(200);
+  });
+});

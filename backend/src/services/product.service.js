@@ -3,7 +3,7 @@ import { PRODUCT_CRITERIA_VALUES } from '@survei/shared/constants.js';
 
 import { getPool } from '../db/pool.js';
 import { apiError } from '../lib/api-error.js';
-import { deleteUploadFile, processAndStoreImage } from '../lib/storage/image.js';
+import { deleteUploadFile, processAndStoreImage, uploadFileExists } from '../lib/storage/image.js';
 import * as products from '../repositories/product.repo.js';
 import { createAuditLog } from './audit.service.js';
 
@@ -81,13 +81,25 @@ export async function createProduct(admin, data) {
 
 export async function updateProduct(admin, id, data) {
   const db = getPool();
-  await getLiveProduct(db, id);
+  const existing = await getLiveProduct(db, id);
+  await assertPhotoStillThere(data.fotoUrl, existing.fotoUrl);
   const updated = await products.updateProduct(db, id, data);
   await createAuditLog(admin.email, 'ADMIN_UPDATE_PRODUCT', {
     productId: updated.id,
     kode: updated.kode,
   });
   return { product: toProductResponse(updated) };
+}
+
+/** Form yang dibuka sebelum foto diganti masih membawa path lama, yang filenya sudah dihapus. */
+async function assertPhotoStillThere(fotoUrl, currentUrl) {
+  if (!fotoUrl?.startsWith('/uploads/') || fotoUrl === currentUrl) return;
+  if (!(await uploadFileExists(fotoUrl))) {
+    throw apiError(
+      'CONFLICT',
+      'Foto produk ini sudah diganti sejak form dibuka. Muat ulang halaman, lalu simpan lagi.',
+    );
+  }
 }
 
 /** Selalu soft delete: produk yang pernah tampil/dibeli tetap ada untuk data historis. */
