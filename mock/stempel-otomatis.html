@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock: stempel data diri lewat sendiri</title>
+  <style>
+    :root {
+      --navy: #0b1f4d;
+      --gold: #ffc928;
+      --ink: #1746a2;
+      --surface: #fff6d6;
+      --muted: #313e4f;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      background: #e9ebf0;
+      color: var(--navy);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      padding: 20px 12px 40px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    button:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+    header.doc {
+      text-align: center;
+    }
+    header.doc h1 {
+      font-size: 20px;
+    }
+    header.doc p {
+      font-size: 14px;
+      margin: 6px 0 14px;
+      color: var(--muted);
+    }
+    .again {
+      min-height: 44px;
+      padding: 0 20px;
+      border: 3px solid var(--navy);
+      background: #fff;
+      color: var(--navy);
+      font-weight: 800;
+    }
+    .again:hover {
+      background: var(--surface);
+    }
+    .phone {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      height: 700px;
+      margin: 18px auto 0;
+      overflow: hidden;
+      background: var(--navy);
+      border: 1px solid #c4c9d4;
+    }
+    .screen {
+      height: 100%;
+      overflow-y: auto;
+    }
+    .head {
+      height: 56px;
+      background: #fff;
+      border-bottom: 4px solid var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+    }
+    .logo {
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .step {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--navy);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .step.on {
+      background: var(--gold);
+    }
+    .label {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .body {
+      padding: 24px 16px 32px;
+    }
+    .paper {
+      background: #fff;
+      border: 4px solid var(--navy);
+      box-shadow: 8px 8px 0 var(--gold);
+      padding: 22px 16px 24px;
+      margin-right: 8px;
+    }
+    .title {
+      font-size: 28px;
+      line-height: 1.05;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+    .text p {
+      font-size: 16px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .btn {
+      display: grid;
+      place-items: center;
+      min-height: 52px;
+      width: 100%;
+      margin-top: 24px;
+      border: 3px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    .btn:hover {
+      background: #17336f;
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .field {
+      margin-top: 18px;
+    }
+    .field b {
+      display: block;
+      font-size: 13px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .field span {
+      display: flex;
+      align-items: center;
+      min-height: 48px;
+      border: 3px solid var(--navy);
+      background: var(--surface);
+      padding: 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      width: 100%;
+      border: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+      background: rgb(11 31 77 / 0.95);
+      color: #fff;
+      text-align: center;
+      animation: fade 0.2s both;
+    }
+    .overlay:focus-visible {
+      outline-offset: -6px;
+      outline-color: #fff;
+    }
+    .stamp {
+      border: 6px double var(--ink);
+      border-radius: 0.2em;
+      background: #fff;
+      color: var(--ink);
+      padding: 0.12em 0.2em;
+      font-size: 46px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transform: rotate(-10deg);
+      animation: slam 0.3s cubic-bezier(0.6, 0, 1, 1) both;
+    }
+    .msg {
+      display: grid;
+      gap: 12px;
+    }
+    .msg b {
+      font-size: 16px;
+    }
+    .msg small {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    @keyframes slam {
+      from {
+        opacity: 0;
+        scale: 4;
+      }
+    }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .overlay,
+      .stamp {
+        animation: none;
+      }
+    }
+  </style>
+
+  <header class="doc">
+    <h1>Coba tekan "Simpan dan lanjut"</h1>
+    <p>
+      Stempel muncul 1,6 detik lalu pindah sendiri ke Petunjuk. Ketuk stempelnya kalau mau lebih
+      cepat.
+    </p>
+    <button type="button" class="again" id="again">Ulangi dari awal</button>
+  </header>
+
+  <div class="phone">
+    <div class="screen" id="form">
+      <div class="head">
+        <span class="logo">[LOGO]</span><span class="step on">1</span
+        ><span class="label">DATA DIRI</span><span class="step">2</span><span class="step">3</span>
+      </div>
+      <div class="body">
+        <div class="paper">
+          <h2 class="title">Data diri</h2>
+          <p class="sub">
+            Isi sebentar saja. Kalau terputus, buka lagi link ini di browser yang sama untuk
+            melanjutkan.
+          </p>
+          <div class="field"><b>Nama lengkap</b><span>[Nama responden]</span></div>
+          <div class="field"><b>Tanggal lahir</b><span>[Tanggal lahir]</span></div>
+          <div class="field"><b>Jenis kelamin</b><span>[Pilihan]</span></div>
+          <div class="field"><b>Pendapatan / uang saku</b><span>[Pilihan]</span></div>
+          <div class="field"><b>PayLater</b><span>[Pilihan]</span></div>
+          <button type="button" class="btn" id="save">Simpan dan lanjut</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="guide" hidden>
+      <div class="head">
+        <span class="logo">[LOGO]</span><span class="step">1</span><span class="step on">2</span
+        ><span class="label">SURVEI</span><span class="step">3</span>
+      </div>
+      <div class="body">
+        <div class="paper">
+          <h2 class="title">Petunjuk pengisian</h2>
+          <div class="text">
+            <p>
+              Bacalah setiap pernyataan dengan teliti. Berikan jawaban berdasarkan pengalaman,
+              pendapat, atau kebiasaan Anda saat berbelanja online.
+            </p>
+            <p>
+              Jika pernyataan berkaitan dengan siaran langsung belanja online (live shopping),
+              jawablah berdasarkan pengalaman Anda ketika menonton siaran tersebut.
+            </p>
+            <p>
+              Pilih angka 1&ndash;6 sesuai tingkat persetujuan Anda, dari sangat tidak setuju hingga
+              sangat setuju.
+            </p>
+          </div>
+          <div class="btn" style="cursor: default">Lanjut ke survei</div>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="overlay" id="overlay" hidden>
+      <span class="stamp" aria-hidden="true">Data diri<br />lengkap</span>
+      <span class="msg" role="status"><b>Data tersimpan</b><small>Ketuk untuk lanjut</small></span>
+    </button>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let timer = null;
+    function finish() {
+      if ($('overlay').hidden) return;
+      clearTimeout(timer);
+      $('overlay').hidden = true;
+      $('form').hidden = true;
+      $('guide').hidden = false;
+    }
+    $('save').addEventListener('click', () => {
+      $('overlay').hidden = false;
+      $('overlay').focus();
+      timer = setTimeout(finish, 1600);
+    });
+    $('overlay').addEventListener('click', finish);
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') finish();
+    });
+    $('again').addEventListener('click', () => {
+      clearTimeout(timer);
+      $('overlay').hidden = true;
+      $('guide').hidden = true;
+      $('form').hidden = false;
+      $('form').scrollTop = 0;
+    });
+  </script>
+</html>

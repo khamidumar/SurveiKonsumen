@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock: tanpa kode lanjut</title>
+  <style>
+    :root {
+      --navy: #0b1f4d;
+      --gold: #ffc928;
+      --ink: #1746a2;
+      --surface: #fff6d6;
+      --muted: #313e4f;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      background: #e9ebf0;
+      color: var(--navy);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      padding: 24px 16px 48px;
+    }
+    h1.doc {
+      font-size: 20px;
+      text-align: center;
+    }
+    p.doc {
+      font-size: 14px;
+      text-align: center;
+      margin: 6px auto 24px;
+      max-width: 560px;
+      color: var(--muted);
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      justify-content: center;
+    }
+    figure {
+      width: 100%;
+      max-width: 360px;
+    }
+    figcaption {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .phone {
+      background: var(--navy);
+      min-height: 560px;
+      border: 1px solid #c4c9d4;
+    }
+    .head {
+      height: 56px;
+      background: #fff;
+      border-bottom: 4px solid var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+    }
+    .logo {
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .step {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--navy);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .step.on {
+      background: var(--gold);
+    }
+    .label {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .body {
+      padding: 24px 16px;
+    }
+    .paper {
+      background: #fff;
+      border: 4px solid var(--navy);
+      box-shadow: 8px 8px 0 var(--gold);
+      padding: 22px 16px 24px;
+      margin-right: 8px;
+    }
+    .title {
+      font-size: 28px;
+      line-height: 1.05;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.5;
+    }
+    .btn {
+      display: grid;
+      place-items: center;
+      min-height: 52px;
+      width: 100%;
+      margin-top: 12px;
+      border: 3px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    .btn.line {
+      background: #fff;
+      color: var(--navy);
+    }
+    .stamp {
+      display: table;
+      margin: 8px auto 36px;
+      border: 5px double var(--ink);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 6px 10px;
+      font-size: 34px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      text-align: center;
+      text-transform: uppercase;
+      transform: rotate(-10deg);
+    }
+    .ok {
+      color: #065f46;
+      font-size: 14px;
+      font-weight: 600;
+      margin-top: 16px;
+    }
+    .field {
+      margin-top: 24px;
+    }
+    .field b {
+      display: block;
+      font-size: 13px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .field span {
+      display: flex;
+      align-items: center;
+      min-height: 52px;
+      border: 3px solid var(--navy);
+      padding: 0 12px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    ol {
+      list-style: none;
+      padding: 0;
+      margin: 24px 0 14px;
+      display: grid;
+      gap: 12px;
+    }
+    li {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 12px;
+    }
+    li i {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--navy);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-style: normal;
+      font-weight: 800;
+    }
+    li b {
+      display: block;
+      font-size: 15px;
+      text-transform: uppercase;
+    }
+    li small {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .center {
+      text-align: center;
+    }
+  </style>
+
+  <h1 class="doc">Tampilan setelah kode lanjut dihapus</h1>
+  <p class="doc">
+    Buka lagi link survei di browser yang sama dalam 12 jam: langsung masuk ke soal atau belanja
+    terakhir, tanpa layar tambahan.
+  </p>
+
+  <div class="grid">
+    <figure>
+      <figcaption>1. Beranda: tombol "Lanjutkan dengan kode" hilang</figcaption>
+      <div class="phone">
+        <div class="body">
+          <div class="paper">
+            <p class="logo">[LOGO]</p>
+            <h2 class="title" style="margin-top: 20px">
+              Survei konsumen dan simulasi belanja marketplace
+            </h2>
+            <p class="sub">
+              Isi survei singkat tentang kebiasaan belanja online, lalu coba belanja dengan uang
+              dummy. Perkiraan waktu sekitar 10 menit.
+            </p>
+            <ol>
+              <li>
+                <i>1</i>
+                <div>
+                  <b>Data diri</b
+                  ><small
+                    >Nama, tanggal lahir, jenis kelamin, rentang pendapatan, dan satu pertanyaan
+                    PayLater. Tanpa akun.</small
+                  >
+                </div>
+              </li>
+              <li>
+                <i>2</i>
+                <div>
+                  <b>Survei</b
+                  ><small>Pilih jawaban yang paling sesuai. Jawaban tersimpan otomatis.</small>
+                </div>
+              </li>
+              <li>
+                <i>3</i>
+                <div>
+                  <b>Simulasi belanja</b
+                  ><small>Pilih produk dengan saldo dummy, lalu terima struknya.</small>
+                </div>
+              </li>
+            </ol>
+            <div class="btn">Mulai isi survei</div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>2. Form data diri: kalimat soal kode diganti</figcaption>
+      <div class="phone">
+        <div class="head">
+          <span class="logo">[LOGO]</span><span class="step on">1</span
+          ><span class="label">DATA DIRI</span><span class="step">2</span
+          ><span class="step">3</span>
+        </div>
+        <div class="body">
+          <div class="paper">
+            <h2 class="title">Data diri</h2>
+            <p class="sub">
+              Isi sebentar saja. Kalau terputus, buka lagi link ini di browser yang sama untuk
+              melanjutkan.
+            </p>
+            <div class="field"><b>Nama lengkap *</b><span>Nama Anda</span></div>
+            <div class="field"><b>Tanggal lahir *</b><span>hh/bb/tttt</span></div>
+            <p class="sub center" style="font-size: 12px">(kolom berikutnya tidak berubah)</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>3. Setelah simpan: kotak kode dan tombol salin hilang</figcaption>
+      <div class="phone">
+        <div class="head">
+          <span class="logo">[LOGO]</span><span class="step on">1</span
+          ><span class="label">DATA DIRI</span><span class="step">2</span
+          ><span class="step">3</span>
+        </div>
+        <div class="body">
+          <div class="stamp">Data diri<br />lengkap</div>
+          <div class="paper">
+            <h2 class="title">Data diri</h2>
+            <p class="ok">&#10003; Data tersimpan</p>
+            <div class="btn" style="margin-top: 24px">Lanjut ke survei</div>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>4. Header survei: kode di kanan atas hilang</figcaption>
+      <div class="phone">
+        <div class="head">
+          <span class="logo">[LOGO]</span><span class="step">1</span><span class="step on">2</span
+          ><span class="label">SURVEI</span><span class="step">3</span>
+        </div>
+        <div class="body">
+          <div class="paper">
+            <p class="sub center">(isi soal tidak berubah)</p>
+          </div>
+        </div>
+      </div>
+    </figure>
+
+    <figure>
+      <figcaption>5. Survei ditutup: tombol dan kalimat kode hilang</figcaption>
+      <div class="phone">
+        <div class="body">
+          <div class="paper center">
+            <p class="logo">[LOGO]</p>
+            <h2 class="title" style="margin-top: 24px">Survei sedang ditutup</h2>
+            <p class="sub">Pendaftaran responden baru sedang tidak dibuka saat ini.</p>
+            <div class="btn line" style="margin-top: 24px">Kembali ke beranda</div>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </div>
+</html>
