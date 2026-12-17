@@ -928,3 +928,10 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   - Karcis dirender di `App.vue` (`TicketTransition` + `useTicketTransition`) karena melintasi `/mulai` dan `/petunjuk`; potongan baru jatuh setelah halaman tujuan siap.
 - Alasan: keputusan pemilik repo di sesi 2026-12-17.
 - Dampak/Alternatif yang ditolak: tidak bisa lanjut dari perangkat atau browser lain, atau setelah data browser dihapus. HP yang dipinjam dalam 12 jam masuk ke survei sebelumnya yang belum selesai (pemilik memilih langsung masuk, tanpa layar konfirmasi). Yang mengulang setelah 12 jam menjadi baris responden baru. Tanpa dependensi atau migrasi.
+
+## 2026-12-17 — Varian WebP untuk foto produk lama
+
+- Konteks: foto produk di halaman belanja baru muncul beberapa detik setelah di-scroll. Foto yang diunggah sebelum konversi WebP otomatis (`e0ddc17`) masih PNG ±670 KB (41 foto, 27,4 MB), dan kartu memakai `loading="lazy"`. Pada 390 px, 5 Mbps, 99% foto masih kosong saat masuk layar.
+- Keputusan: `pnpm uploads:optimize` membuat saudara `<nama>.webp` di folder upload; `/uploads/<nama>.png|jpg` mengirim varian itu bila klien menerima `image/webp` (`Vary: Accept`); menghapus file asli ikut menghapus variannya. Foto katalog dimuat tanpa `loading="lazy"`, `fetchpriority="low"` mulai kartu ke-7. Sesudahnya 2,6 MB dan 0% kosong pada pengukuran yang sama.
+- Alasan: URL foto tersimpan di `product_displays.snapshot`, jadi yang diganti berkas kirimannya, bukan URL atau baris DB.
+- Dampak/Alternatif yang ditolak: mengonversi lalu menulis ulang `foto_url` dan snapshot ditolak (mengubah data historis). Skrip harus dijalankan sekali di setiap server yang punya foto lama, termasuk produksi.
