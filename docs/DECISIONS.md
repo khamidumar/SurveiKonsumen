@@ -866,6 +866,12 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Alasan: umpan balik dan gerak memandu mata tanpa menambah dekorasi; semua hanya opacity/transform/height dan mati saat `prefers-reduced-motion`.
 - Dampak/Alternatif yang ditolak: galat validasi form tetap banner (harus menetap dekat form). Halaman Soal belum memakai toast/`AdminPagination` (di luar mock). Teks "Total: n" diganti rentang baris; e2e responden disesuaikan.
 
+## 2026-12-15 — Rilis ke server kantor lewat tombol GitHub Actions
+- Konteks: rilis ke `survey.dtech-engineering.com` (server kantor `10.10.1.14`) hanya bisa dari laptop di jaringan kantor, lewat aaPanel. Pemilik perlu merilis dari luar kantor. Tes selama ini hanya berjalan di laptop, yang sering kehabisan memori.
+- Keputusan: satu workflow `.github/workflows/rilis-kantor.yml`, dipicu tombol "Run workflow" (hanya akun pemilik, hanya dari `main`). Ia menjalankan `pnpm lint`, `pnpm test`, dan `pnpm test:e2e` dengan PostgreSQL sementara, membangun paket dengan cara yang sama seperti `git archive` + `frontend/dist`, lalu menerbitkan GitHub Release `rilis-YYYYMMDD-HHMM-sha7`. Server kantor menarik Release itu sendiri (pengawas systemd di repo Beehive) dan merilisnya dengan cadangan dan kembali otomatis bila gagal. Paket memuat `frontend/dist/rilis.txt` berisi commit lengkap; workflow menunggu berkas itu tayang di situs publik sebelum hijau. Pada pull_request yang mengubah berkas workflow ini, gerbang dan pembuatan paket berjalan tanpa merilis.
+- Alasan: tanpa port masuk, tanpa rahasia baru di GitHub maupun server, dan hanya versi yang lolos seluruh tes yang bisa dirilis. Menit GitHub Actions gratis untuk repo publik.
+- Dampak/Alternatif yang ditolak: kode aplikasi (backend, frontend, shared) dan dependensi tidak berubah. Siapa pun dengan hak tulis di repo ini tetap menentukan kode yang bisa dirilis; daftar akun pemicu menahan rilis tak sengaja, bukan penyerang yang sudah punya hak tulis. Ditolak: bot Telegram (lebih banyak kode dan token yang harus dijaga), menaruh workflow di repo privat Beehive (server butuh token baca).
+
 ## 2026-12-16 — Anggap responden selesai (PRD v1.29)
 
 - Konteks: responden yang berhenti di tengah jalan menggantung selamanya dan membuat peringatan di halaman Soal tidak pernah hilang. Mock: `docs/mock/selesaikan-responden.html`.
