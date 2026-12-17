@@ -900,3 +900,20 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Dependensi baru: `@fontsource-variable/bricolage-grotesque` dan `@fontsource-variable/space-grotesk` (font di-bundle lokal, tanpa permintaan ke Google Fonts; hanya dimuat di chunk halaman tanpa sesi).
 - Alasan: biru adalah warna perusahaan; panel tinta memberi bobot premium tanpa dekorasi; motif tepi struk menyambung ke alur responden yang berakhir di struk. Kontras semua pasangan dihitung (teks >= 5,1:1, batas isian >= 3,4:1).
 - Dampak/Alternatif yang ditolak: judul login berubah dari "Login Admin" menjadi "Masuk ke panel admin" (e2e disesuaikan). Helper axe e2e kini juga menunggu animasi CSS sekali jalan selesai agar teks setengah transparan tidak terbaca sebagai pelanggaran kontras. Emas (arah awal mock) diganti biru atas permintaan pemilik.
+
+## 2026-12-17 — Tema responden "Stempel"
+
+- Konteks: pemilik ingin halaman responden tidak polos, tetapi tetap mudah diisi di HP dan ringan. Arah dipilih lewat mock `mock/alur-stempel.html`. PRD sebelumnya meminta halaman responden terang & netral.
+- Keputusan:
+  - Token dan kelas tema di `frontend/src/styles/respondent-theme.css`, aktif lewat kelas `theme-stamp` pada `<html>` di semua rute non-admin (dialog, sheet, dan toast di portal ikut tertema). Komponen `ui/` yang dipakai bersama admin hanya diubah lewat varian Tailwind `stamp:`.
+  - "BERES" muncul saat menyelesaikan halaman ke-`floor(n/2)` dari `n` halaman aktif, jadi mengikuti pengaturan pembagian halaman; satu kali per responden per tab (`sessionStorage`); tidak muncul bila ada jawaban yang gagal tersimpan atau bila survei hanya satu halaman.
+  - Sapaan "kamu" di pengantar belanja diganti "Anda" agar sama dengan halaman lain.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17.
+- Dampak/Alternatif yang ditolak: tema oranye, neon, dan stempel di setiap pergantian halaman (terlalu sering). Perubahan tampilan dapat memengaruhi perilaku responden; data yang dikumpulkan sebelum dan sesudah tema ini tidak sepenuhnya setara. Tanpa dependensi, migrasi, atau perubahan API.
+
+## 2026-12-17 — Animasi pembuka beranda
+
+- Konteks: pemilik ingin kesan pertama beranda tidak muncul seketika. Dipilih dari 13 variasi di `mock/animasi-beranda.html` (nomor 12).
+- Keputusan: komponen `IntroBox.vue` di `/` saja, CSS murni, sekali per tab lewat `claimStamp('intro')`. Ketukan pertama hanya menutup animasi dan tidak diteruskan ke tombol di baliknya.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17. Durasi 2,25 detik melewati aturan umum 150–300 ms, karena itu dibatasi sekali per tab dan bisa dilewati.
+- Dampak/Alternatif yang ditolak: variasi 13 (bayangan lantai, getaran, isi menyusul, petunjuk lewati) ditawarkan, pemilik memilih 12. Tanpa dependensi, migrasi, atau perubahan API.
