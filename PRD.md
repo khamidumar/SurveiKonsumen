@@ -3,11 +3,19 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.31** (revisi dari v1.30)                             |
+| Versi dokumen | **1.32** (revisi dari v1.31)                             |
 | Tanggal       | 17 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
+
+## Changelog v1.31 → v1.32
+
+| #   | Perubahan |
+| --- | --- |
+| 1   | **Kode lanjut dihapus** (usulan admin, arahan pemilik 17 Des 2026): tidak ada lagi kode, halaman `/lanjutkan`, `POST /api/respondents/resume`, maupun `INVALID_CODE`. Membuka lagi link survei di browser yang sama langsung melanjutkan ke tahap terakhir; yang sudah selesai melihat beranda biasa (§5.5). Kolom `resume_code` dipertahankan tanpa migrasi. |
+| 2   | **Sesi responden berakhir setelah 12 jam tidak aktif** (sebelumnya cookie 14 hari sejak daftar). Lewat itu responden mulai dari data diri sebagai responden baru (FR-X-02). |
+| 3   | **Animasi karcis** setelah data diri tersimpan: karcis "Data diri lengkap" digunting dan sobek (±1,5 detik), membuka halaman Petunjuk tanpa klik tambahan. Bisa dilewati dengan ketukan atau Escape, tidak tampil saat `prefers-reduced-motion` (§12.1). |
 
 ## Changelog v1.30 → v1.31
 
@@ -335,10 +343,9 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 stateDiagram-v2
     [*] --> Landing
     Landing --> Registrasi: Mulai
-    Landing --> Resume: Punya kode lanjut
     Registrasi --> SURVEYING: Data lengkap & valid (respondent dibuat)
-    Resume --> SURVEYING: Status tersimpan SURVEYING
-    Resume --> SHOPPING: Status tersimpan SHOPPING
+    Landing --> SURVEYING: Sesi aktif, status SURVEYING
+    Landing --> SHOPPING: Sesi aktif, status SHOPPING
     SURVEYING --> SURVEYING: Autosave tiap jawaban
     SURVEYING --> SHOPPING: Semua soal wajib terisi (validasi server)
     SHOPPING --> SHOPPING: Ubah keranjang (validasi saldo server)
@@ -364,11 +371,11 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 - **FR-R-01** Usia dihitung otomatis dari tanggal lahir berdasarkan tanggal server (`Asia/Jakarta`) dan disimpan di kolom `usia`.
 - **FR-R-02** _Lengkapi yang kosong:_ jika responden menekan "Lanjut" saat ada field kosong/invalid, sistem **tidak mengirim**, menandai field yang kurang (border merah + pesan), dan fokus ke field kosong pertama. Draft isian disimpan di `localStorage` (hanya nama, tgl lahir, jenis kelamin, pendapatan, PayLater; kunci `survei.registrationDraft.v2`; tanpa token) sehingga refresh tidak menghapus isian.
-- **FR-R-03** Respondent dibuat di server **hanya setelah** semua field valid. Server mengembalikan cookie sesi `rid` (HttpOnly, Secure di produksi, SameSite=Lax, 14 hari) dan **kode lanjut** 8 karakter (`A–Z` tanpa karakter ambigu `0 O 1 I`, format `ABCD-2345`).
+- **FR-R-03** Respondent dibuat di server **hanya setelah** semua field valid. Server mengembalikan cookie sesi `rid` (HttpOnly, Secure di produksi, SameSite=Lax, 12 jam, diperpanjang setiap aktivitas; lihat §5.5).
 - **FR-R-04** Tombol "Lanjut ke Survei" aktif setelah kelima field terisi; pesan validasi spesifik (mis. tanggal di masa depan) tampil saat menekan tombol (validasi klien + validasi server).
 - **FR-R-07** Jenis kelamin, pendapatan, dan PayLater adalah data pribadi: tidak dikembalikan di respons registrasi dan disamarkan di log server.
 - **FR-R-05** Jika survei ditutup admin (`surveyOpen = false`), landing menampilkan halaman "Survei sedang ditutup" dan registrasi baru ditolak (HTTP 403 kode `SURVEY_CLOSED`). Responden yang sudah berjalan tetap boleh menyelesaikan.
-- **FR-R-06** _Landing_ memiliki tombol sekunder "Lanjutkan dengan kode" → input kode lanjut → memulihkan sesi (lihat §5.5).
+- **FR-R-06** Setelah data diri tersimpan tampil animasi karcis "Data diri lengkap" yang sobek sendiri ke halaman Petunjuk (`/petunjuk`). Tidak ada kode atau langkah yang harus disimpan responden.
 
 ### 5.3 Tahap 2 — Survei (Likert 1–6 dan pilihan ganda)
 
@@ -414,19 +421,19 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 - **FR-B-03** Operasi keranjang (`PUT /api/shop/cart/items/:productId`) divalidasi server: produk harus ada di katalog responden, `0 ≤ qty ≤ maxQtyPerProduct`, dan **total keranjang ≤ saldoAwal**. Jika melanggar → HTTP 422 kode `INSUFFICIENT_BALANCE`; klien menampilkan toast _"Maaf, sisa uang dummy Anda tidak mencukupi"_, produk **tidak** masuk keranjang, dan event `INSUFFICIENT_BALANCE` dicatat.
 - **FR-B-04** Harga yang dipakai = `hargaDiskon` jika ada, selain itu `hargaNormal`. Harga dihitung di server dari data produk, **tidak pernah** dari input klien.
 - **FR-B-05** Menambah/mengurangi/menghapus item memperbarui saldo secara real-time (optimistic UI dengan rollback bila server menolak).
-- **FR-B-06** Keranjang tersimpan di server (`CartItem`), sehingga refresh/ganti perangkat dengan kode lanjut memulihkan keranjang.
+- **FR-B-06** Keranjang tersimpan di server (`CartItem`), sehingga refresh atau membuka lagi di browser yang sama memulihkan keranjang.
 - **FR-B-07** Checkout (`POST /api/shop/checkout`): keranjang minimal 1 item; ada dialog konfirmasi "Selesaikan pembelian? Setelah ini tidak bisa diubah." Operasi **idempoten** (pemanggilan ulang mengembalikan order yang sama) dan atomik dalam satu transaksi DB.
 - **FR-B-08** Setelah checkout status menjadi `COMPLETED`; keranjang tidak bisa diubah lagi.
 - **FR-B-09** _(P1)_ Filter kategori (chip) tanpa sorting; penggunaan filter dicatat sebagai event.
 - **FR-B-10** Peringatan keluar halaman (`beforeunload`) aktif di tahap SURVEYING dan SHOPPING. Catatan: data sudah tersimpan di server; peringatan hanya UX tambahan dan bersifat _best-effort_ (teks ditentukan browser).
 
-### 5.5 Kode lanjut & sesi
+### 5.5 Sesi responden
 
-- **FR-X-01** Kode lanjut ditampilkan di header kecil pada Tahap 2–3 dengan tombol salin ("Simpan kode ini jika ingin melanjutkan di perangkat lain").
-- **FR-X-02** `POST /api/respondents/resume` menerima kode, memverifikasi, mengeluarkan cookie sesi baru. Rate limit ketat (5 percobaan/menit **per perangkat**, plafon per IP `RATE_LIMIT_RESUME_PER_IP`) untuk mencegah tebak kode.
-- **FR-X-03** Sesi `COMPLETED` yang dibuka lagi langsung menampilkan halaman struk (read-only).
+- **FR-X-01** Membuka `/`, `/mulai`, atau `/ditutup` di browser yang masih punya sesi aktif dan belum selesai langsung mengalihkan ke tahap terakhir (`nextRoute` dari server). Sesi `COMPLETED` melihat beranda biasa dan boleh mendaftar lagi.
+- **FR-X-02** Sesi berlaku **12 jam sejak aktivitas terakhir** (`respondents.last_active_at`), ditegakkan di server. Setiap request yang sah memperpanjang cookie `rid`. Sesi yang kedaluwarsa dijawab 401 dan responden mulai dari data diri. Tidak ada pemulihan lintas perangkat.
+- **FR-X-03** Sesi `COMPLETED` yang membuka halaman tahap survei atau belanja diarahkan ke halaman struk (read-only).
 - **FR-X-04** _Deteksi pengisian ganda:_ simpan `ipHash`, `uaHash`, dan `deviceHash` (SHA-256 + salt dari env). Jika **perangkat yang sama** (`deviceHash`) dipakai oleh lebih dari 1 respondent asli, set `dupFlag = true` pada semuanya (tidak memblokir; hanya penanda untuk admin). IP + User-Agent **tidak** dipakai untuk flag karena satu kantor berbagi IP dan browser seragam. Batasan: orang yang sama dengan perangkat berbeda tidak terdeteksi; satu komputer bersama yang dipakai bergantian akan tertandai.
-- **FR-X-05** _Penanda perangkat:_ registrasi dan resume memastikan cookie `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun). Nilai hilang/rusak diganti baru. DB hanya menyimpan hash ber-salt-nya.
+- **FR-X-05** _Penanda perangkat:_ registrasi memastikan cookie `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun). Nilai hilang/rusak diganti baru. DB hanya menyimpan hash ber-salt-nya.
 
 ### 5.6 Tahap 4 — Selesai (Thank You + Struk)
 
@@ -638,8 +645,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 | Method & Path                         | Fungsi                                                | Catatan                                                                                                                                                                                                                                                                                               |
 | ------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `gender`, `pendapatan`, `paylater` (strict; field lain ditolak). Respon: profil (`id`, `nama`, `usia`, `status`) + `resumeCode`; set cookie `rid` (+ `sv_device` bila belum ada). 403 `SURVEY_CLOSED`. Rate limit 10/menit/perangkat + plafon per IP (env) |
-| `POST /api/respondents/resume`        | Pulihkan sesi                                         | Body: `resumeCode`. 404 `INVALID_CODE`. Rate limit 5/menit/perangkat + plafon per IP (env)                                                                                                                                                                                                            |
+| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `gender`, `pendapatan`, `paylater` (strict; field lain ditolak). Respon: profil (`id`, `nama`, `usia`, `status`); set cookie `rid` (+ `sv_device` bila belum ada). 403 `SURVEY_CLOSED`. Rate limit 10/menit/perangkat + plafon per IP (env) |
 | `GET /api/me`                         | Profil, status, `nextRoute`, progres                  | Dipakai guard halaman                                                                                                                                                                                                                                                                                 |
 | `GET /api/survey/questions`           | Soal (urutan responden) + jawaban tersimpan + progres | Hanya status `SURVEYING`; mencatat `surveyStartedAt` pertama kali. Soal memuat `type`, `section`, `options`, `otherOption`; jawaban `{value, otherText}`; `pagination {mode, perPage}`                                                                                                                |
 | `PUT /api/survey/answers/:questionId` | Simpan/ubah jawaban                                   | Body `{value:1..6, otherText?}`; idempoten; hanya `SURVEYING`. 400 `VALIDATION_ERROR` bila nilai > jumlah opsi atau `otherText` untuk opsi bukan "lain"                                                                                                                                               |
@@ -736,7 +742,7 @@ File (v1.27): `Data Survei Lengkap - <filter> (DD-MM-YYYY HH.mm).xlsx`, CSV `<sh
 
 | Rute        | Konten                                                                                                                                               |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`         | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode"                                  |
+| `/`         | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai"                                  |
 | `/mulai`    | Form data diri (kartu tunggal: nama, tanggal lahir, tiga dropdown: jenis kelamin, pendapatan & PayLater)                                             |
 | `/petunjuk` | Petunjuk pengisian (3 paragraf), tombol Lanjut ke survei; status REGISTERED/SURVEYING                                                                |
 | `/simulasi` | Pengantar simulasi belanja dengan saldo awal responden, tombol Mulai belanja; status SHOPPING                                                        |
@@ -767,7 +773,7 @@ Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/ap
 1. Semua endpoint admin dilindungi sesi admin; uji otomatis memastikan 401 tanpa sesi.
 2. Validasi input Zod di setiap endpoint; tolak field tak dikenal (`strict`).
 3. Token sesi responden: 32 byte acak (CSPRNG); di DB hanya disimpan **hash SHA-256**. Cookie HttpOnly.
-4. Rate limiting: registrasi, resume, login admin, ekspor (maks 5/menit), impor. Endpoint responden dibatasi **berlapis**: ketat per perangkat/sesi, plus plafon per IP yang longgar dan dapat diatur env, karena banyak responden bisa berbagi satu IP (NAT kantor). Endpoint tulis responden (autosave, submit, keranjang, checkout) dibatasi 300/menit per responden (v1.11).
+4. Rate limiting: registrasi, login admin, ekspor (maks 5/menit), impor. Endpoint responden dibatasi **berlapis**: ketat per perangkat/sesi, plus plafon per IP yang longgar dan dapat diatur env, karena banyak responden bisa berbagi satu IP (NAT kantor). Endpoint tulis responden (autosave, submit, keranjang, checkout) dibatasi 300/menit per responden (v1.11).
 5. Header keamanan: CSP ketat, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options/ frame-ancestors`, HSTS (produksi).
 6. Upload: cek magic bytes, batas ukuran, nama acak, tidak mengeksekusi/menyajikan tipe selain gambar.
 7. Impor Excel: batas ukuran/baris, tanpa mengeksekusi makro/formula; nilai sel dibaca sebagai teks/angka.
@@ -843,7 +849,6 @@ UPLOAD_DIR="backend/uploads"
 TRUST_PROXY=false
 # PG_POOL_MAX=20
 # RATE_LIMIT_REGISTER_PER_IP=300
-# RATE_LIMIT_RESUME_PER_IP=60
 # RATE_LIMIT_EVENTS_PER_IP=5000
 # SMTP_HOST="smtp.gmail.com"                    # v1.17: email lupa password admin
 # SMTP_PORT=587
@@ -952,8 +957,8 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 
 ### M3 — Alur Responden: Registrasi & Sesi
 
-- Landing, form data diri (validasi, draft `localStorage`, fokus ke field kosong), `POST /api/respondents`, cookie sesi, kode lanjut, `GET /api/me`, resume, guard rute, halaman `/ditutup`.
-- **DoD:** Field kosong tidak mengirim & menandai field; usia benar (uji unit termasuk ulang tahun di hari ini/besok); resume dengan kode memulihkan sesi; survei ditutup → registrasi ditolak.
+- Landing, form data diri (validasi, draft `localStorage`, fokus ke field kosong), `POST /api/respondents`, cookie sesi, `GET /api/me`, guard rute, halaman `/ditutup`.
+- **DoD:** Field kosong tidak mengirim & menandai field; usia benar (uji unit termasuk ulang tahun di hari ini/besok); sesi di browser yang sama memulihkan tahap terakhir; survei ditutup → registrasi ditolak.
 
 ### M4 — Survei Likert
 
@@ -997,7 +1002,7 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Unit (Vitest)                    | `age.ts`, `money.ts`, PRNG & algoritma katalog, penghitung dominan (BR-10), validator Zod, parser/validator impor, formula-injection escaper                                         |
 | Integrasi API (Vitest + DB test) | Guard status, registrasi, autosave, submit tidak lengkap, saldo & kuantitas, checkout idempoten, konkurensi keranjang, 401 admin, rate limit                                         |
-| E2E (Playwright)                 | Jalur bahagia penuh (viewport mobile & desktop), refresh di tiap tahap, resume dengan kode, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
+| E2E (Playwright)                 | Jalur bahagia penuh (viewport mobile & desktop), refresh di tiap tahap, buka lagi link di browser yang sama, sesi kedaluwarsa, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
 
 ### 17.2 Checklist Penerimaan
 
@@ -1044,7 +1049,7 @@ _Prompt awal yang disarankan untuk agen:_
 
 | Risiko                                                      | Dampak                  | Mitigasi                                                       |
 | ----------------------------------------------------------- | ----------------------- | -------------------------------------------------------------- |
-| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, kode lanjut, keranjang di server              |
+| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, sesi 12 jam di browser, keranjang di server              |
 | Manipulasi saldo/harga dari client                          | Data tidak valid        | Validasi & hitung harga di server, transaksi + penguncian      |
 | Admin mengubah soal/produk di tengah pengumpulan data       | Data tidak konsisten    | Versi soal, snapshot, soft delete, tombol tutup survei         |
 | Bias posisi produk di katalog                               | Hasil analisis bias     | Randomisasi seed, simpan posisi, tidak ada sorting             |
@@ -1076,7 +1081,7 @@ flowchart TD
     A([Mulai]) --> B[Isi data diri: nama, tgl lahir, jenis kelamin, pendapatan, PayLater]
     B --> C{Data lengkap & valid?}
     C -- Belum --> B
-    C -- Ya --> D[Buat sesi + kode lanjut]
+    C -- Ya --> D[Buat sesi]
     D --> E[Survei Likert 1-6 + autosave]
     E --> F{Semua soal terisi?}
     F -- Belum --> E
@@ -1098,7 +1103,6 @@ flowchart TD
 | `FORBIDDEN_STAGE`        |  403 | Aksi tidak sesuai status responden                                          |
 | `SURVEY_CLOSED`          |  403 | Survei ditutup admin                                                        |
 | `NOT_FOUND`              |  404 | Sumber daya tidak ada                                                       |
-| `INVALID_CODE`           |  404 | Kode lanjut tidak valid                                                     |
 | `INCOMPLETE_SURVEY`      |  422 | Ada soal belum terjawab                                                     |
 | `INSUFFICIENT_BALANCE`   |  422 | Saldo dummy tidak cukup                                                     |
 | `QTY_EXCEEDS_LIMIT`      |  422 | Melebihi batas qty per produk                                               |

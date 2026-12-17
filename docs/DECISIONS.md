@@ -917,3 +917,14 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: komponen `IntroBox.vue` di `/` saja, CSS murni, sekali per tab lewat `claimStamp('intro')`. Ketukan pertama hanya menutup animasi dan tidak diteruskan ke tombol di baliknya.
 - Alasan: keputusan pemilik repo di sesi 2026-12-17. Durasi 2,25 detik melewati aturan umum 150–300 ms, karena itu dibatasi sekali per tab dan bisa dilewati.
 - Dampak/Alternatif yang ditolak: variasi 13 (bayangan lantai, getaran, isi menyusul, petunjuk lewati) ditawarkan, pemilik memilih 12. Tanpa dependensi, migrasi, atau perubahan API.
+
+## 2026-12-17 — Kode lanjut dihapus, sesi 12 jam, animasi karcis
+
+- Konteks: admin menilai kode lanjut tidak berguna untuk survei ini. Pemilik meminta responden cukup membuka lagi link di browser yang sama. Animasi dipilih dari lima variasi di `mock/animasi-data-diri.html` (nomor 1).
+- Keputusan:
+  - Sesi berlaku 12 jam sejak `last_active_at`, diperiksa di query `findByTokenHash`; `requireRespondent` mencatat aktivitas (throttle 1 menit) dan menyetel ulang cookie `rid`.
+  - `activeSessionGuard` di `/`, `/mulai`, `/ditutup` membawa sesi yang belum selesai ke `nextRoute`. Gagal menghubungi server tidak memblokir halaman publik.
+  - Kolom `resume_code` (NOT NULL UNIQUE) tetap diisi dan tidak pernah dikirim ke klien, agar tidak perlu migrasi.
+  - Karcis dirender di `App.vue` (`TicketTransition` + `useTicketTransition`) karena melintasi `/mulai` dan `/petunjuk`; potongan baru jatuh setelah halaman tujuan siap.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17.
+- Dampak/Alternatif yang ditolak: tidak bisa lanjut dari perangkat atau browser lain, atau setelah data browser dihapus. HP yang dipinjam dalam 12 jam masuk ke survei sebelumnya yang belum selesai (pemilik memilih langsung masuk, tanpa layar konfirmasi). Yang mengulang setelah 12 jam menjadi baris responden baru. Tanpa dependensi atau migrasi.
