@@ -3,6 +3,7 @@ import { getPool } from '../db/pool.js';
 import { apiError } from '../lib/api-error.js';
 import { cartTotals, ongkirFromSnapshot, priceFromSnapshot } from '../lib/cart.js';
 import { computeDominantCriteria, computeDominantKategori } from '../lib/order-dominance.js';
+import { getSettings } from '../repositories/setting.repo.js';
 import * as shop from '../repositories/shop.repo.js';
 import { recordBehaviorEvent } from './behavior.service.js';
 import { assertShopping, INSUFFICIENT_BALANCE_MESSAGE } from './shop.service.js';
@@ -33,6 +34,15 @@ async function createOrder(client, respondentId, saldoAwal) {
   const rows = await shop.listCart(client, respondentId);
   if (rows.length === 0) throw apiError('EMPTY_CART', 'Keranjang masih kosong.');
   const items = rows.map(toOrderItem);
+  // Batas bisa diturunkan admin setelah keranjang terisi.
+  const { maxQtyPerProduct } = await getSettings(client);
+  if (items.some((i) => i.qty > maxQtyPerProduct)) {
+    throw apiError(
+      'QTY_EXCEEDS_LIMIT',
+      `Maksimal pembelian per produk sekarang ${maxQtyPerProduct} pcs. Kurangi dulu jumlah di keranjang.`,
+      { maxQtyPerProduct },
+    );
+  }
   const {
     totalBelanja: total,
     totalOngkir,
