@@ -935,3 +935,17 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: `pnpm uploads:optimize` membuat saudara `<nama>.webp` di folder upload; `/uploads/<nama>.png|jpg` mengirim varian itu bila klien menerima `image/webp` (`Vary: Accept`); menghapus file asli ikut menghapus variannya. Foto katalog dimuat tanpa `loading="lazy"`, `fetchpriority="low"` mulai kartu ke-7. Sesudahnya 2,6 MB dan 0% kosong pada pengukuran yang sama.
 - Alasan: URL foto tersimpan di `product_displays.snapshot`, jadi yang diganti berkas kirimannya, bukan URL atau baris DB.
 - Dampak/Alternatif yang ditolak: mengonversi lalu menulis ulang `foto_url` dan snapshot ditolak (mengubah data historis). Skrip harus dijalankan sekali di setiap server yang punya foto lama, termasuk produksi.
+
+## 2026-12-17 — Perbaikan celah dari audit bug
+
+- Konteks: audit jalur survei, keranjang, checkout, versi soal, impor, dan auth admin menemukan beberapa celah di pertemuan dua alur (pratinjau vs commit, autosave vs submit, layar vs server).
+- Keputusan:
+  - Impor soal: kolom yang tidak ada di file mempertahankan nilai soal lama. Aksi (perbarui / versi baru) dihitung ulang saat commit; target yang berubah sejak pratinjau ditolak `CONFLICT`.
+  - Autosave dan submit survei mengunci baris responden (`FOR UPDATE`) dan mengecek ulang status; jawaban untuk attention check dibaca di dalam transaksi yang sama.
+  - Sebelum dialog checkout dibuka, klien mencocokkan keranjang dengan server. Beda atau tidak tersambung: dialog tidak dibuka. Request autosave dan keranjang punya batas waktu 15 detik.
+  - Checkout memvalidasi ulang batas qty per produk (`QTY_EXCEEDS_LIMIT`).
+  - Menghapus soal = soft delete semua versi dengan kode yang sama. Kode yang pernah dihapus boleh dipakai lagi sebagai versi berikutnya (sama seperti impor).
+  - Hitungan login gagal dinaikkan atomik di SQL. Dua endpoint hapus data responden berbagi limit 10 percobaan / 15 menit per admin.
+  - Edit produk dengan path `/uploads/` berbeda yang filenya sudah tidak ada ditolak `CONFLICT`.
+- Alasan: menutup jalur data penelitian yang bisa berubah diam-diam tanpa mengubah kontrak API atau skema.
+- Dampak/Alternatif yang ditolak: kolom versi/optimistic locking untuk produk dan keranjang ditolak karena butuh perubahan kontrak API.
