@@ -96,8 +96,14 @@ export async function deleteUploadFile(publicOrFilePath) {
     ? path.resolve(dir, path.basename(publicOrFilePath))
     : path.resolve(publicOrFilePath);
   if (!resolved.startsWith(dir + path.sep)) return;
+  // File jpg/png lama bisa punya varian WebP buatan `pnpm uploads:optimize`.
+  const variant = resolved.replace(/\.(jpg|png)$/, '.webp');
+  await Promise.all([...new Set([resolved, variant])].map(unlinkIfExists));
+}
+
+async function unlinkIfExists(file) {
   try {
-    await unlink(resolved);
+    await unlink(file);
   } catch {
     // file sudah tidak ada
   }

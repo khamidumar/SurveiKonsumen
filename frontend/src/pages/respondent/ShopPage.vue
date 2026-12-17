@@ -234,9 +234,10 @@ async function onCheckout() {
       </p>
       <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
         <ProductCard
-          v-for="p in visibleProducts"
+          v-for="(p, i) in visibleProducts"
           :key="p.id"
           :product="p"
+          :low-priority="i >= 6"
           :qty="qtyOf(cart, p.id)"
           :max-qty="maxQty"
           @open="openQuickView(p)"

@@ -42,6 +42,7 @@ function mountUploads(app, dir) {
   app.use(
     '/uploads',
     (req, res, next) => (SAFE.test(req.path) ? next() : res.status(404).end()),
+    preferWebpVariant(dir),
     // Nama file acak dan tidak pernah ditimpa (ganti foto = nama baru), jadi aman di-cache permanen:
     // satu jaringan kantor tidak mengunduh ulang gambar katalog untuk setiap responden.
     express.static(dir, {
@@ -52,6 +53,23 @@ function mountUploads(app, dir) {
       immutable: true,
     }),
   );
+}
+
+/**
+ * File jpg/png lama boleh punya saudara `<nama>.webp` (`pnpm uploads:optimize`). URL-nya tidak
+ * berubah karena tersimpan di snapshot katalog; yang dipilih hanya berkas yang dikirim.
+ */
+function preferWebpVariant(dir) {
+  return (req, res, next) => {
+    if (req.path.endsWith('.webp')) return next();
+    res.vary('Accept');
+    if (!req.get('accept')?.includes('image/webp')) return next();
+    const variant = req.path.replace(/\.(jpg|png)$/, '.webp');
+    fs.access(path.join(dir, variant), (error) => {
+      if (!error) req.url = variant;
+      next();
+    });
+  };
 }
 
 /** Produksi: sajikan hasil `vite build` dan fallback SPA ke index.html. */

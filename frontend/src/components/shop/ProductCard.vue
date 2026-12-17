@@ -10,6 +10,7 @@ defineProps({
   product: { type: Object, required: true },
   qty: { type: Number, default: 0 },
   maxQty: { type: Number, required: true },
+  lowPriority: { type: Boolean, default: false },
 });
 const emit = defineEmits(['open', 'add']);
 </script>
@@ -31,7 +32,8 @@ const emit = defineEmits(['open', 'add']);
         :alt="product.nama"
         width="400"
         height="400"
-        loading="lazy"
+        decoding="async"
+        :fetchpriority="lowPriority ? 'low' : 'auto'"
         class="size-full object-cover"
       />
       <span

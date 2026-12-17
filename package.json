@@ -23,6 +23,7 @@
     "db:seed": "node backend/db/seed.js",
     "db:seed:demo": "node backend/db/seed-demo.js --yes",
     "instrumen:docs": "node backend/db/build-instrument-docs.js",
+    "uploads:optimize": "node backend/db/optimize-uploads.js",
     "loadtest": "node scripts/loadtest.js"
   },
   "devDependencies": {
