@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { completedShopper, useAdminDataFixtures } from '../helpers/admin-data.js';
-import { api, ORIGIN } from '../helpers/app.js';
+import { api, ORIGIN, resetLimits } from '../helpers/app.js';
 import { q } from '../helpers/db.js';
 import { shopper } from '../helpers/shop.js';
 
@@ -229,5 +229,33 @@ describe('Daftar responden: sortir kolom yang bisa kosong', () => {
       .set('Cookie', ctx.admin.cookie);
     const done = order === 'asc' ? [early.id, late.id] : [late.id, early.id];
     expect(res.body.items.map((r) => r.id)).toEqual([...done, open.id]);
+  });
+});
+
+describe('konfirmasi password untuk hapus data: rate limit', () => {
+  const post = (path, body) =>
+    api().post(path).set('Cookie', ctx.admin.cookie).set('Origin', ORIGIN()).send(body);
+
+  it('setelah 10 percobaan, password benar pun ditolak 429 di kedua endpoint', async () => {
+    resetLimits();
+    const a = await shopper();
+    const purge = (password) =>
+      post('/api/admin/danger/purge-respondents', { confirmation: 'HAPUS', password });
+    const del = (password) =>
+      post('/api/admin/respondents/delete', { ids: [a.id], confirmation: 'HAPUS', password });
+    try {
+      for (let i = 0; i < 5; i += 1) {
+        expect((await purge(`tebakan-${i}`)).status).toBe(401);
+        expect((await del(`tebakan-${i}`)).status).toBe(401);
+      }
+      for (const res of [await purge(ctx.admin.password), await del(ctx.admin.password)]) {
+        expect(res.status).toBe(429);
+        expect(res.body.error.code).toBe('RATE_LIMITED');
+      }
+      const { rows } = await q('SELECT count(*)::int AS n FROM respondents WHERE id = $1', [a.id]);
+      expect(rows[0].n).toBe(1);
+    } finally {
+      resetLimits();
+    }
   });
 });

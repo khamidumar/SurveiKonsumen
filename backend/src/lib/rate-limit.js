@@ -23,6 +23,8 @@ function limits() {
     // ber-jeda 600 ms jauh di bawah 300/menit; yang kena hanya skrip yang membanjiri.
     respondentWrite: { points: 300, duration: 60 },
     adminExport: { points: 5, duration: 60 },
+    // Endpoint hapus data yang memverifikasi password admin: membatasi tebakan dari sesi curian.
+    adminConfirmPassword: { points: 10, duration: 15 * 60 },
   };
 }
 
