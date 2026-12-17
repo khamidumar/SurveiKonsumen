@@ -98,7 +98,7 @@ async function onSubmit() {
 
     <template v-else-if="status === 'invalid'">
       <FormAlert>{{ invalidMessage }}</FormAlert>
-      <Button as-child class="w-full">
+      <Button as-child class="auth-cta">
         <RouterLink to="/admin/lupa-password">Minta link baru</RouterLink>
       </Button>
     </template>
@@ -117,6 +117,7 @@ async function onSubmit() {
           <Input
             id="newPassword"
             v-model="newPassword"
+            class="auth-input"
             type="password"
             required
             :minlength="MIN_LENGTH"
@@ -132,12 +133,13 @@ async function onSubmit() {
           <Input
             id="confirmPassword"
             v-model="confirmPassword"
+            class="auth-input"
             type="password"
             required
             autocomplete="new-password"
           />
         </div>
-        <Button type="submit" class="w-full" :disabled="saving">
+        <Button type="submit" class="auth-cta" :disabled="saving">
           {{ saving ? 'Menyimpan...' : 'Simpan password baru' }}
         </Button>
       </form>

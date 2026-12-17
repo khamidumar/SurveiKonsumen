@@ -287,3 +287,26 @@ describe('Checkout & struk', () => {
     expect((await s.get('/api/shop/receipt')).status).toBe(403);
   });
 });
+
+describe('Checkout: batas jumlah per produk', () => {
+  it('menolak checkout bila admin menurunkan batas di bawah isi keranjang, lalu lolos setelah dikurangi', async () => {
+    const s = await shopper();
+    const cheap = (await catalogOf(s)).find((p) => p.kode === 'SHPU1');
+    expect((await setQty(s, cheap.id, 5)).status).toBe(200);
+
+    await setShopSettings({ maxQtyPerProduct: 2 });
+    const rejected = await s.post('/api/shop/checkout');
+    expect(rejected.status).toBe(422);
+    expect(rejected.body.error).toMatchObject({
+      code: 'QTY_EXCEEDS_LIMIT',
+      details: { maxQtyPerProduct: 2 },
+    });
+    const orders = await q('SELECT count(*)::int AS n FROM orders WHERE respondent_id = $1', [
+      s.id,
+    ]);
+    expect(orders.rows[0].n).toBe(0);
+
+    expect((await setQty(s, cheap.id, 2)).status).toBe(200);
+    expect((await s.post('/api/shop/checkout')).status).toBe(200);
+  });
+});

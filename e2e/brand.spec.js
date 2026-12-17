@@ -52,7 +52,7 @@ test.describe('Logo aplikasi', () => {
   for (const viewport of VIEWPORTS) {
     test(`@ ${viewport.width}: halaman publik`, async ({ page }) => {
       await page.setViewportSize(viewport);
-      for (const path of ['/', '/mulai', '/lanjutkan']) {
+      for (const path of ['/', '/mulai']) {
         await page.goto(path);
         await expectLogo(page);
         await assertNoHorizontalScroll(page, viewport.width);
@@ -68,9 +68,6 @@ test.describe('Logo aplikasi', () => {
         await setRespondentStatus(respondent.id, status);
         await page.goto(path);
         await expectLogo(page);
-        // Tombol salin di ujung kanan header tidak boleh terdorong keluar layar.
-        const copy = await page.getByRole('button', { name: 'Salin kode lanjut' }).boundingBox();
-        expect(copy.x + copy.width).toBeLessThanOrEqual(viewport.width);
         await assertNoHorizontalScroll(page, viewport.width);
       }
       await context.close();

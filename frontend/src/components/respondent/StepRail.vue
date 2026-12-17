@@ -27,14 +27,19 @@ const stateOf = (index) => {
       class="flex items-center gap-1.5 whitespace-nowrap"
       :aria-current="stateOf(i) === 'now' ? 'step' : undefined"
     >
-      <span v-if="i > 0" class="h-px w-3 bg-input sm:w-5" aria-hidden="true" />
+      <!-- Di bawah 400 px garis disembunyikan agar label tahap aktif muat di layar sempit. -->
+      <span
+        v-if="i > 0"
+        class="hidden h-[3px] w-2 bg-primary min-[400px]:block sm:w-4"
+        aria-hidden="true"
+      />
       <span
         aria-hidden="true"
         :class="[
-          'grid size-5 shrink-0 place-items-center rounded-full border text-[11px] font-bold',
-          stateOf(i) === 'done' && 'border-foreground bg-foreground text-background',
-          stateOf(i) === 'now' && 'border-primary bg-primary text-primary-foreground',
-          stateOf(i) === 'next' && 'border-input bg-background text-muted-foreground',
+          'grid size-[1.625rem] shrink-0 place-items-center border-[3px] border-primary text-xs font-extrabold',
+          stateOf(i) === 'done' && 'bg-primary text-primary-foreground',
+          stateOf(i) === 'now' && 'bg-[hsl(var(--stamp-gold))] text-primary',
+          stateOf(i) === 'next' && 'bg-background text-primary',
         ]"
       >
         <Check v-if="stateOf(i) === 'done'" class="size-3" :stroke-width="3" />
@@ -43,7 +48,7 @@ const stateOf = (index) => {
       <span
         :class="
           stateOf(i) === 'now'
-            ? 'font-bold text-foreground'
+            ? 'font-extrabold uppercase text-foreground'
             : 'sr-only text-muted-foreground sm:not-sr-only'
         "
       >

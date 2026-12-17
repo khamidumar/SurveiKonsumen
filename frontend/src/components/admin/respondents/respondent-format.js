@@ -12,6 +12,14 @@ export const STATUS_CLASS = {
   COMPLETED: 'bg-success/15 text-success',
 };
 
+/** Keterangan sampai mana responden mengerjakan; null bila sudah selesai. */
+export function progressLabel({ status, answeredCount, totalQuestions }) {
+  if (status === 'COMPLETED') return null;
+  if (status === 'SHOPPING') return 'Survei lengkap, belum checkout';
+  if (!answeredCount) return 'Belum menjawab';
+  return `${answeredCount} dari ${totalQuestions} soal`;
+}
+
 export function durationLabel(minutes) {
   if (minutes === null || minutes === undefined) return '-';
   return `${minutes.toLocaleString('id-ID', { maximumFractionDigits: 2 })} menit`;

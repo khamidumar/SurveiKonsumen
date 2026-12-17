@@ -1,4 +1,4 @@
-import { calculateAge, isAllowedAge } from '@survei/shared/age.js';
+import { calculateAge, isAllowedAge, isCalendarDate } from '@survei/shared/age.js';
 import { GENDER_VALUES, INCOME_RANGE_VALUES, PAYLATER_VALUES } from '@survei/shared/constants.js';
 import { z } from 'zod';
 
@@ -9,7 +9,7 @@ import { z } from 'zod';
 export const DRAFT_KEY = 'survei.registrationDraft.v2';
 export const REGISTRATION_FIELDS = ['nama', 'tanggalLahir', 'gender', 'pendapatan', 'paylater'];
 
-const NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'-]+$/;
+const NAME_PATTERN = /^[A-Za-zÀ-ÖØ-öø-ÿ\s.'’-]+$/;
 
 // Draft hanya berisi isian form (tanpa token). Nilai rusak diabaikan per field.
 const draftSchema = z.object({
@@ -60,7 +60,7 @@ export function clearDraft(storage = globalThis.localStorage) {
 function birthDateError(value, now) {
   if (!value) return 'Tanggal lahir wajib diisi.';
   const birth = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(birth.getTime())) return 'Tanggal lahir tidak valid.';
+  if (!isCalendarDate(value)) return 'Tanggal lahir tidak valid.';
   if (birth > now) return 'Tanggal lahir tidak boleh di masa depan.';
   if (!isAllowedAge(calculateAge(birth, now))) return 'Usia tidak memenuhi syarat (10–100 tahun).';
   return null;

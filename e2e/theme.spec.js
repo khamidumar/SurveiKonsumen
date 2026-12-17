@@ -20,7 +20,7 @@ const ADMIN_ROUTES = [
   '/admin/akun/akses',
   '/admin/pratinjau',
 ];
-const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/lanjutkan', '/ditutup'];
+const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/ditutup'];
 
 // Latar tema (neumorphism): terang #E0E5EC, gelap #252B3A (toleransi pembulatan HSL ±2).
 const LIGHT_BG = /^rgb\((22[2-6]), (22[7-9]|23[01]), (23[4-8])\)$/;
@@ -28,7 +28,7 @@ const DARK_BG = /^rgb\((3[5-9]), (4[1-5]), (5[6-9]|60)\)$/;
 
 async function themeBackground(page) {
   return page.evaluate(() => {
-    const el = document.querySelector('.theme-admin');
+    const el = document.querySelector('#admin-root');
     return el ? getComputedStyle(el).backgroundColor : null;
   });
 }
@@ -55,8 +55,8 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
     test(`/admin/login tema terang & kontras AA @ ${vp.name}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/admin/login');
-      await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
-      await expect(page.locator('.theme-admin')).toHaveAttribute('data-theme', 'light');
+      await expect(page.getByRole('heading', { name: 'Masuk ke panel admin' })).toBeVisible();
+      await expect(page.locator('#admin-root')).toHaveAttribute('data-theme', 'light');
       expect(await themeBackground(page)).toMatch(LIGHT_BG);
       await expectNoContrastViolations(page);
     });
@@ -83,7 +83,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
             await page.goto(route);
             await page.waitForLoadState('networkidle');
             await expect(page.locator('h1').first()).toBeVisible();
-            await expect(page.locator('.theme-admin')).toHaveAttribute('data-theme', theme);
+            await expect(page.locator('#admin-root')).toHaveAttribute('data-theme', theme);
             await expectNoContrastViolations(page);
           });
         }
@@ -95,7 +95,7 @@ test.describe('Tema admin terang/gelap vs responden netral', () => {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await page.goto('/admin');
         const header = page.locator('header');
-        const root = page.locator('.theme-admin');
+        const root = page.locator('#admin-root');
         await expect(root).toHaveAttribute('data-theme', 'light');
         expect(await themeBackground(page)).toMatch(LIGHT_BG);
 

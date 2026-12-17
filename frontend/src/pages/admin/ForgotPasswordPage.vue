@@ -53,13 +53,14 @@ async function onSubmit() {
           <Input
             id="email"
             v-model="email"
+            class="auth-input"
             type="email"
             required
             autocomplete="username"
             placeholder="email@contoh.com"
           />
         </div>
-        <Button type="submit" class="w-full" :disabled="loading">
+        <Button type="submit" class="auth-cta" :disabled="loading">
           {{ loading ? 'Mengirim...' : 'Kirim link reset' }}
         </Button>
       </form>
@@ -68,7 +69,7 @@ async function onSubmit() {
     <div class="-my-2 text-center">
       <RouterLink
         to="/admin/login"
-        class="inline-flex min-h-touch items-center rounded-md px-2 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        class="auth-link inline-flex items-center rounded-md px-2 font-medium text-primary underline-offset-4 hover:underline"
       >
         Kembali ke login
       </RouterLink>

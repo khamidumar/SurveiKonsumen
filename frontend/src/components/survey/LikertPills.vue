@@ -32,7 +32,7 @@ function onKeydown(event) {
       :aria-labelledby="labelledby"
       aria-required="true"
       :aria-invalid="invalid || undefined"
-      class="grid grid-cols-6 gap-1.5 sm:gap-2"
+      class="grid grid-cols-6 gap-1 min-[480px]:gap-1.5 sm:gap-2"
       @keydown="onKeydown"
     >
       <button
@@ -45,11 +45,11 @@ function onKeydown(event) {
         :tabindex="modelValue === value || (modelValue === undefined && value === 1) ? 0 : -1"
         :class="
           cn(
-            'flex min-h-12 min-w-0 items-center justify-center rounded-md border text-base font-bold transition-colors',
+            'flex min-h-12 min-w-0 items-center justify-center border-[3px] text-base font-extrabold transition-colors',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             modelValue === value
               ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-background text-foreground hover:bg-surface active:bg-muted',
+              : 'border-input bg-background text-foreground hover:bg-muted active:bg-muted',
           )
         "
         @click="emit('select', value)"

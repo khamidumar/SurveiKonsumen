@@ -9,6 +9,11 @@ export const adminSettingsUpdateSchema = z.strictObject({
   randomizeQuestionOrder: z.boolean(),
   randomizeCatalogOrder: z.boolean(),
   paginationMode: z.enum(PAGINATION_MODE_VALUES, { message: 'Mode halaman survei tidak dikenal.' }),
+  autoCloseDays: z
+    .number({ message: 'Jumlah hari wajib diisi.' })
+    .int('Jumlah hari harus bilangan bulat.')
+    .min(0, 'Jumlah hari tidak boleh negatif.')
+    .max(365, 'Jumlah hari maksimal 365.'),
   questionsPerPage: z
     .number()
     .int()

@@ -35,3 +35,9 @@ export function calculateAge(tanggalLahir, now = new Date()) {
 export function isAllowedAge(age) {
   return Number.isInteger(age) && age >= MIN_AGE && age <= MAX_AGE;
 }
+
+/** `YYYY-MM-DD` yang benar-benar ada di kalender (`Date` menggeser 31 Februari ke Maret). */
+export function isCalendarDate(value) {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}

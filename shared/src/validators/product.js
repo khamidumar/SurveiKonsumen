@@ -7,6 +7,9 @@ export { discountPercent } from '../format.js';
 export const LOCAL_PHOTO_PATH =
   /^\/(uploads\/[a-f0-9]{8,64}\.(jpg|png|webp)|placeholder-product\.svg)$/;
 
+/** Batas atas kolom INTEGER PostgreSQL. */
+export const MAX_DB_INT = 2_147_483_647;
+
 const kodeSchema = z
   .string()
   .trim()
@@ -26,11 +29,16 @@ const base = z.strictObject({
     .trim()
     .min(1, 'Kategori wajib diisi.')
     .max(60, 'Kategori maksimal 60 karakter.'),
-  hargaNormal: z.number().int().positive('Harga normal harus bilangan bulat lebih dari 0.'),
+  hargaNormal: z
+    .number()
+    .int()
+    .positive('Harga normal harus bilangan bulat lebih dari 0.')
+    .max(MAX_DB_INT, 'Harga normal terlalu besar.'),
   hargaDiskon: z
     .number()
     .int()
     .positive('Harga diskon harus bilangan bulat lebih dari 0.')
+    .max(MAX_DB_INT, 'Harga diskon terlalu besar.')
     .nullable()
     .optional(),
   rating: z
@@ -38,7 +46,11 @@ const base = z.strictObject({
     .min(0, 'Rating minimal 0.')
     .max(5, 'Rating maksimal 5.')
     .refine((v) => Math.round(v * 10) === v * 10, 'Rating maksimal 1 angka desimal.'),
-  jumlahTerjual: z.number().int().min(0, 'Jumlah terjual minimal 0.'),
+  jumlahTerjual: z
+    .number()
+    .int()
+    .min(0, 'Jumlah terjual minimal 0.')
+    .max(MAX_DB_INT, 'Jumlah terjual terlalu besar.'),
   // Ongkir per produk, ditagih sekali per produk di keranjang. 0 = gratis ongkir.
   ongkir: z
     .number()

@@ -11,7 +11,7 @@ const failed = ref(false);
 
 <template>
   <!-- Rasio dikunci agar halaman tidak melompat saat gambar dimuat; contain = stimulus utuh. -->
-  <figure class="mt-3 aspect-[4/3] w-full max-w-lg overflow-hidden rounded-xl border bg-muted">
+  <figure class="mt-3 aspect-[4/3] w-full max-w-lg overflow-hidden border-[3px] bg-muted">
     <img
       v-if="!failed"
       :src="src"

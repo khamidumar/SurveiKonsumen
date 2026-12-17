@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  discountPercent,
-  formatOngkir,
-  formatRespondentId,
-  formatResumeCode,
-  formatTerjual,
-  isValidResumeCode,
-} from '../src/format.js';
+import { discountPercent, formatOngkir, formatRespondentId, formatTerjual } from '../src/format.js';
 
 describe('formatTerjual', () => {
   it('angka di bawah seribu tampil apa adanya', () => {
@@ -30,14 +23,9 @@ describe('discountPercent', () => {
   });
 });
 
-describe('format ID & kode lanjut', () => {
+describe('formatRespondentId', () => {
   it('ID responden dipad 5 digit', () => {
     expect(formatRespondentId(42)).toBe('R-00042');
-  });
-  it('kode lanjut ditampilkan dengan tanda hubung', () => {
-    expect(formatResumeCode('abcd2345')).toBe('ABCD-2345');
-    expect(isValidResumeCode('ABCD-2345')).toBe(true);
-    expect(isValidResumeCode('ABCD-0O1I')).toBe(false);
   });
 });
 

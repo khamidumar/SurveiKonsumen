@@ -6,7 +6,7 @@ import {
 } from '../lib/device.js';
 
 /**
- * Pastikan request registrasi/resume punya penanda perangkat `req.deviceId` (cookie `sv_device`).
+ * Pastikan request registrasi punya penanda perangkat `req.deviceId` (cookie `sv_device`).
  * Cookie yang hilang, rusak, atau berformat asing diganti nilai baru. Dipakai untuk rate limit
  * per perangkat dan deteksi duplikat, karena di jaringan kantor banyak orang berbagi satu IP.
  */

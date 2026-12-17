@@ -247,3 +247,177 @@ describe('nextAutoCode', () => {
     expect(nextAutoCode([], new Set())).toBe('Q01');
   });
 });
+
+describe('Impor soal: urutan dan kode terhapus', () => {
+  const orderOf = async () => {
+    const { rows } = await q(
+      `SELECT code FROM questions WHERE is_current AND deleted_at IS NULL
+        ORDER BY sort_order, created_at`,
+    );
+    return rows.map((r) => r.code);
+  };
+
+  it('file berisi satu soal tidak memindahkan soal itu ke urutan pertama', async () => {
+    const before = await orderOf();
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q05', teks_soal: 'Perbaikan salah ketik' })]),
+    );
+    expect((await commit(prev.body.importToken)).body.updatedCount).toBe(1);
+    expect(await orderOf()).toEqual(before);
+  });
+
+  it('sebagian soal: bertukar di antara posisi mereka sendiri, mengikuti urutan file', async () => {
+    const expected = await orderOf();
+    [expected[2], expected[6]] = [expected[6], expected[2]];
+    const prev = await preview(
+      await questionXlsx([
+        row({ kode_soal: 'Q07', teks_soal: 'Tujuh' }),
+        row({ kode_soal: 'Q03', teks_soal: 'Tiga' }),
+      ]),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await orderOf()).toEqual(expected);
+  });
+
+  it('kode milik soal yang sudah dihapus dipakai lagi sebagai versi berikutnya', async () => {
+    await q(
+      "UPDATE questions SET deleted_at = now(), is_active = false, is_current = false WHERE code = 'Q04'",
+    );
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q04', teks_soal: 'Q04 hidup lagi' })]),
+    );
+    expect(prev.body.summary.newCount).toBe(1);
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(200);
+    expect((await questionsByCode('Q04')).map((v) => [v.version, v.is_current])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+  });
+});
+
+async function xlsxWith(headers, ...rows) {
+  const wb = new ExcelJS.Workbook();
+  const sheet = wb.addWorksheet('Soal');
+  sheet.addRow(headers);
+  for (const r of rows) sheet.addRow(r);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+describe('Impor soal: kolom yang tidak ada di file', () => {
+  async function seedChoice() {
+    const { rows } = await q(
+      `INSERT INTO questions (code, version, text, sort_order, is_active, type, section, options, other_option)
+       VALUES ('CH9', 1, 'Di mana Anda belanja?', 99, false, 'CHOICE', 'Kebiasaan', $1::jsonb, 3)
+       RETURNING id`,
+      [JSON.stringify(['Toko A', 'Toko B', 'Lainnya'])],
+    );
+    return rows[0].id;
+  }
+
+  it('jenis, opsi, bagian, dan status aktif soal lama dipertahankan', async () => {
+    await seedChoice();
+    const prev = await preview(
+      await xlsxWith(['kode_soal', 'teks_soal'], ['CH9', 'Di mana Anda belanja online?']),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    const versions = await questionsByCode('CH9');
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toMatchObject({
+      text: 'Di mana Anda belanja online?',
+      type: 'CHOICE',
+      section: 'Kebiasaan',
+      options: ['Toko A', 'Toko B', 'Lainnya'],
+      other_option: 3,
+      is_active: false,
+    });
+  });
+
+  it('teks sama pada soal berjawaban tidak membuat versi baru', async () => {
+    const id = await seedChoice();
+    const r = await insertRespondent();
+    await q(
+      `INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 1, 'x')`,
+      [r.id, id],
+    );
+    const prev = await preview(
+      await xlsxWith(['kode_soal', 'teks_soal'], ['CH9', 'Di mana Anda belanja?']),
+    );
+    expect(prev.body.summary).toMatchObject({ updateCount: 1, versionBumpCount: 0 });
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await questionsByCode('CH9')).toHaveLength(1);
+  });
+
+  it('label, reverse, dan attention soal Likert dipertahankan; label yang ada di file diperbarui', async () => {
+    await q(
+      `UPDATE questions SET labels = $1::jsonb, is_reverse_coded = true,
+              is_attention_check = true, expected_value = 2 WHERE code = 'Q03'`,
+      [JSON.stringify({ 1: 'Tidak pernah', 6: 'Selalu' })],
+    );
+    const prev = await preview(
+      await xlsxWith(
+        ['kode_soal', 'teks_soal', 'label_6'],
+        ['Q03', 'Teks Q03 baru', 'Sangat sering'],
+      ),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    const [q03] = await questionsByCode('Q03');
+    expect(q03).toMatchObject({
+      text: 'Teks Q03 baru',
+      labels: { 1: 'Tidak pernah', 6: 'Sangat sering' },
+      is_reverse_coded: true,
+      is_attention_check: true,
+      expected_value: 2,
+    });
+  });
+});
+
+describe('Impor soal: perubahan di antara pratinjau dan commit', () => {
+  it('soal yang baru dijawab setelah pratinjau mendapat versi baru, bukan ditimpa', async () => {
+    const [before] = await questionsByCode('Q02');
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q02', teks_soal: 'Q02 versi impor' })]),
+    );
+    expect(prev.body.summary.updateCount).toBe(1);
+    const r = await insertRespondent();
+    await q(
+      'INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 4, $3)',
+      [r.id, before.id, before.text],
+    );
+
+    const res = await commit(prev.body.importToken);
+    expect(res.body).toMatchObject({ updatedCount: 0, versionedCount: 1 });
+    const versions = await questionsByCode('Q02');
+    expect(versions.map((v) => [v.version, v.text])).toEqual([
+      [1, before.text],
+      [2, 'Q02 versi impor'],
+    ]);
+  });
+
+  it('soal yang dipensiunkan setelah pratinjau -> 409, versi historis tidak disentuh', async () => {
+    const [before] = await questionsByCode('Q02');
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q02', teks_soal: 'Q02 versi impor' })]),
+    );
+    await q('UPDATE questions SET is_current = false, is_active = false WHERE id = $1', [
+      before.id,
+    ]);
+
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+    expect((await questionsByCode('Q02')).map((v) => v.text)).toEqual([before.text]);
+  });
+
+  it('kode baru yang keburu dibuat admin lain setelah pratinjau -> 409', async () => {
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'NEW1', teks_soal: 'Dari file' })]),
+    );
+    await q(
+      `INSERT INTO questions (code, version, text, sort_order) VALUES ('NEW1', 1, 'Dari admin lain', 50)`,
+    );
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(409);
+    expect((await questionsByCode('NEW1')).map((v) => v.text)).toEqual(['Dari admin lain']);
+  });
+});

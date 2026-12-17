@@ -40,10 +40,21 @@ function extensionOf(filename) {
   return idx >= 0 ? lower.slice(idx) : '';
 }
 
+/** Excel dengan lokal Indonesia menyimpan CSV dengan `;`. Ditentukan dari baris header. */
+function csvDelimiter(buffer) {
+  const header = buffer.toString('utf8').trimStart().split(/\r?\n/, 1)[0];
+  return header.split(';').length > header.split(',').length ? ';' : ',';
+}
+
 async function loadWorkbook(buffer, ext) {
   const workbook = new ExcelJS.Workbook();
-  if (ext === '.csv') await workbook.csv.read(Readable.from([buffer]));
-  else await workbook.xlsx.load(buffer);
+  if (ext === '.csv') {
+    // `map` identitas: tanpa ini exceljs menebak tipe dan "001" menjadi 1.
+    await workbook.csv.read(Readable.from([buffer]), {
+      map: (value) => value,
+      parserOptions: { delimiter: csvDelimiter(buffer) },
+    });
+  } else await workbook.xlsx.load(buffer);
   return workbook;
 }
 

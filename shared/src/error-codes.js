@@ -14,7 +14,6 @@ export const ERROR_CODES = {
   },
   CSRF_BLOCKED: { status: 403, message: 'Verifikasi Origin gagal.' },
   NOT_FOUND: { status: 404, message: 'Sumber daya tidak ditemukan.' },
-  INVALID_CODE: { status: 404, message: 'Kode lanjut tidak valid.' },
   CONFLICT: { status: 409, message: 'Data bentrok dengan data yang sudah ada.' },
   INCOMPLETE_SURVEY: { status: 422, message: 'Masih ada soal yang belum diisi.' },
   INSUFFICIENT_BALANCE: { status: 422, message: 'Maaf, sisa uang dummy Anda tidak mencukupi.' },

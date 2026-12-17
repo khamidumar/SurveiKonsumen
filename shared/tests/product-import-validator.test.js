@@ -32,3 +32,18 @@ describe('validateProductImportRow: ongkir', () => {
     }
   });
 });
+
+describe('validateProductImportRow: batas kolom INTEGER', () => {
+  it.each(['harga_normal', 'harga_diskon', 'jumlah_terjual'])(
+    '%s di atas 2147483647 ditolak',
+    (key) => {
+      const r = validateProductImportRow({
+        ...row,
+        harga_normal: '4000000000',
+        [key]: '3000000000',
+      });
+      expect(r.ok).toBe(false);
+      expect(r.messages.join(' ')).toContain(`${key} maksimal`);
+    },
+  );
+});

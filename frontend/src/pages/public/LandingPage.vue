@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 
 import { getPublicStatus } from '@/api/respondent.js';
 import BrandLogo from '@/components/BrandLogo.vue';
+import IntroBox from '@/components/respondent/IntroBox.vue';
 import { Button } from '@/components/ui/button';
 
 const { data: status } = useQuery({ queryKey: ['public-status'], queryFn: getPublicStatus });
@@ -23,45 +24,49 @@ const FLOW = [
 </script>
 
 <template>
-  <div class="min-h-dvh bg-surface">
-    <main class="mx-auto w-full max-w-xl px-5 py-12 sm:py-20">
-      <BrandLogo show-name class="mb-6" />
-      <h1 class="text-[1.75rem] font-bold leading-tight tracking-tight sm:text-4xl">
-        Survei konsumen dan simulasi belanja marketplace
-      </h1>
-      <p class="mt-3 text-muted-foreground">
-        Isi survei singkat tentang kebiasaan belanja online, lalu coba belanja dengan uang dummy.
-        Perkiraan waktu sekitar 10 menit.
-      </p>
+  <div class="stamp-page">
+    <IntroBox />
+    <main class="mx-auto w-full max-w-xl px-4 py-8 sm:py-16">
+      <div class="stamp-paper">
+        <BrandLogo show-name class="mb-6 uppercase" />
+        <h1 class="stamp-title">Survei konsumen dan simulasi belanja marketplace</h1>
+        <p class="mt-3 text-muted-foreground">
+          Isi survei singkat tentang kebiasaan belanja online, lalu coba belanja dengan uang dummy.
+          Perkiraan waktu sekitar 10 menit.
+        </p>
 
-      <ol class="my-8 ml-2.5 border-l border-input" aria-label="Urutan pengisian">
-        <li v-for="(step, i) in FLOW" :key="step.title" class="relative pb-5 pl-6 last:pb-0">
-          <span
-            class="absolute -left-2.5 top-0.5 grid size-5 place-items-center rounded-full border border-input bg-background text-[11px] font-bold"
-            aria-hidden="true"
+        <ol class="my-7 grid gap-3" aria-label="Urutan pengisian">
+          <li
+            v-for="(step, i) in FLOW"
+            :key="step.title"
+            class="grid grid-cols-[2.5rem_1fr] items-start gap-3"
           >
-            {{ i + 1 }}
-          </span>
-          <h2 class="font-semibold">{{ step.title }}</h2>
-          <p class="text-sm text-muted-foreground">{{ step.text }}</p>
-        </li>
-      </ol>
+            <span
+              class="grid size-10 place-items-center border-[3px] bg-surface text-base font-extrabold"
+              aria-hidden="true"
+            >
+              {{ i + 1 }}
+            </span>
+            <div>
+              <h2 class="text-[0.9375rem] font-extrabold uppercase">{{ step.title }}</h2>
+              <p class="text-sm text-muted-foreground">{{ step.text }}</p>
+            </div>
+          </li>
+        </ol>
 
-      <div class="grid gap-3 sm:grid-cols-2">
-        <Button v-if="surveyOpen" as-child size="lg">
-          <RouterLink to="/mulai">Mulai isi survei</RouterLink>
-        </Button>
-        <Button v-else as-child size="lg" variant="secondary">
-          <RouterLink to="/ditutup">Survei ditutup</RouterLink>
-        </Button>
-        <Button as-child size="lg" variant="outline">
-          <RouterLink to="/lanjutkan">Lanjutkan dengan kode</RouterLink>
-        </Button>
+        <div class="grid gap-3">
+          <Button v-if="surveyOpen" as-child size="lg">
+            <RouterLink to="/mulai">Mulai isi survei</RouterLink>
+          </Button>
+          <Button v-else as-child size="lg" variant="secondary">
+            <RouterLink to="/ditutup">Survei ditutup</RouterLink>
+          </Button>
+        </div>
+
+        <p class="mt-5 text-xs text-muted-foreground">
+          Data Anda hanya dipakai untuk penelitian dan tidak dibagikan ke pihak lain.
+        </p>
       </div>
-
-      <p class="mt-5 text-xs text-muted-foreground">
-        Data Anda hanya dipakai untuk penelitian dan tidak dibagikan ke pihak lain.
-      </p>
     </main>
   </div>
 </template>

@@ -7,9 +7,6 @@ import { api, ORIGIN, resetLimits } from '../helpers/app.js';
 import { clearRespondents, db, q } from '../helpers/db.js';
 import { deviceId, register, registerRespondent, VALID_PERSON } from '../helpers/respondent.js';
 
-const CODE_PATTERN =
-  /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/;
-
 beforeEach(async () => {
   resetLimits();
   await clearRespondents();
@@ -103,7 +100,7 @@ describe('POST /api/respondents (registrasi)', () => {
     expect(res.body.error.code).toBe('INVALID_BODY');
   });
 
-  it('membuat responden, kode lanjut XXXX-XXXX, cookie rid HttpOnly SameSite=Lax 14 hari', async () => {
+  it('membuat responden, cookie rid HttpOnly SameSite=Lax 12 jam', async () => {
     const res = await register(VALID_PERSON);
     expect(res.status).toBe(201);
     expect(res.body.respondent).toMatchObject({
@@ -111,13 +108,12 @@ describe('POST /api/respondents (registrasi)', () => {
       status: 'SURVEYING',
       usia: calculateAge(new Date('1995-06-15T00:00:00Z')),
     });
-    expect(res.body.resumeCode).toMatch(CODE_PATTERN);
     expect(res.body.nextRoute).toBe('/survei');
 
     const cookie = res.headers['set-cookie'].find((c) => c.startsWith('rid='));
     expect(cookie.toLowerCase()).toContain('httponly');
     expect(cookie.toLowerCase()).toContain('samesite=lax');
-    expect(cookie).toContain(`Max-Age=${14 * 24 * 60 * 60}`);
+    expect(cookie).toContain(`Max-Age=${12 * 60 * 60}`);
     expect(cookie.toLowerCase()).not.toContain('secure');
   });
 
@@ -130,7 +126,7 @@ describe('POST /api/respondents (registrasi)', () => {
     );
     expect(rows[0].token_hash).toMatch(/^[a-f0-9]{64}$/);
     expect(rows[0].token_hash).not.toBe(token);
-    expect(rows[0].resume_code).toBe(body.resumeCode.replace('-', ''));
+    expect(rows[0].resume_code).toHaveLength(8);
     expect(rows[0].saldo_awal).toBe(500000);
     expect(rows[0].status).toBe('SURVEYING');
 

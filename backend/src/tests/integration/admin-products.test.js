@@ -1,4 +1,5 @@
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, stat, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -257,5 +258,70 @@ describe('Upload foto produk', () => {
     const served = await api().get(res.body.fotoUrl);
     expect(served.status).toBe(200);
     expect(served.headers['cache-control']).toBe('public, max-age=31536000, immutable');
+  });
+});
+
+describe('/uploads: varian WebP untuk file lama', () => {
+  const name = 'feedface0123456789abcdef01234567';
+  const file = (ext) => path.join(getEnv().UPLOAD_DIR, `${name}.${ext}`);
+  const webpBytes = Buffer.from('RIFF0000WEBPvarian');
+  let png;
+
+  beforeEach(async () => {
+    png = await pngBuffer();
+    await writeFile(file('png'), png);
+    await writeFile(file('webp'), webpBytes);
+  });
+
+  it('klien yang menerima WebP mendapat varian WebP di URL yang sama', async () => {
+    const res = await api().get(`/uploads/${name}.png`).set('Accept', 'image/webp,image/*');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('image/webp');
+    expect(res.headers.vary).toMatch(/Accept/);
+    expect(res.headers['content-length']).toBe(String(webpBytes.length));
+  });
+
+  it('klien tanpa dukungan WebP mendapat file asli', async () => {
+    const res = await api().get(`/uploads/${name}.png`).set('Accept', 'image/png');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('image/png');
+    expect(res.headers.vary).toMatch(/Accept/);
+  });
+
+  it('tanpa varian, file asli tetap disajikan', async () => {
+    await unlink(file('webp'));
+    const res = await api().get(`/uploads/${name}.png`).set('Accept', 'image/webp');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toBe('image/png');
+  });
+
+  it('mengganti foto lama ikut menghapus varian WebP-nya', async () => {
+    const { id } = await insertProduct('TPP7', { foto_url: `/uploads/${name}.png` });
+    expect((await uploadPhoto(id, await pngBuffer())).status).toBe(200);
+    const files = await readdir(getEnv().UPLOAD_DIR);
+    expect(files).not.toContain(`${name}.png`);
+    expect(files).not.toContain(`${name}.webp`);
+  });
+});
+
+describe('Edit produk dari form yang basi', () => {
+  it('menolak path foto lama yang filenya sudah dihapus; foto terbaru tetap terpakai', async () => {
+    const { id } = await insertProduct('TPP9');
+    const first = await uploadPhoto(id, await pngBuffer());
+    const second = await uploadPhoto(id, await pngBuffer());
+
+    const stale = await send('put', `/api/admin/products/${id}`, {
+      ...BODY,
+      fotoUrl: first.body.fotoUrl,
+    });
+    expect(stale.status).toBe(409);
+    expect(stale.body.error.code).toBe('CONFLICT');
+    expect((await findProductByKode('TPP9')).foto_url).toBe(second.body.fotoUrl);
+
+    const fresh = await send('put', `/api/admin/products/${id}`, {
+      ...BODY,
+      fotoUrl: second.body.fotoUrl,
+    });
+    expect(fresh.status).toBe(200);
   });
 });

@@ -17,7 +17,7 @@ const length = computed(() => (props.modelValue ?? '').length);
 
 <template>
   <div class="mt-3 space-y-1.5">
-    <label :for="fieldId" class="text-sm font-medium">Tuliskan jawaban lain Anda</label>
+    <label :for="fieldId" class="text-sm font-extrabold">Tuliskan jawaban lain Anda</label>
     <textarea
       :id="fieldId"
       data-other-text
@@ -28,7 +28,7 @@ const length = computed(() => (props.modelValue ?? '').length);
       :aria-describedby="hintId"
       :class="
         cn(
-          'block w-full resize-y rounded-xl border bg-background px-3 py-2 text-base leading-relaxed sm:text-sm',
+          'block w-full resize-y border-[3px] bg-background px-3 py-2 text-base leading-relaxed sm:text-sm',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           invalid ? 'border-destructive' : 'border-input',
         )

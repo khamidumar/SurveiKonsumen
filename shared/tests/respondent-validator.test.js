@@ -79,3 +79,24 @@ describe('registrationSchema (data diri v2)', () => {
     ]);
   });
 });
+
+describe('registrationSchema: regresi input', () => {
+  it('nama dengan apostrof keyboard HP (U+2019) diterima', () => {
+    expect(registrationSchema.safeParse({ ...valid, nama: 'Ni\u2019mah' }).success).toBe(true);
+  });
+
+  it.each(['2000-02-31', '2001-02-29', '2000-04-31', '2000-13-01'])(
+    'tanggal yang tidak ada di kalender (%s) ditolak',
+    (tanggalLahir) => {
+      expect(fieldErrors({ ...valid, tanggalLahir }).tanggalLahir).toEqual([
+        'Tanggal lahir tidak valid.',
+      ]);
+    },
+  );
+
+  it('29 Februari di tahun kabisat diterima', () => {
+    expect(registrationSchema.safeParse({ ...valid, tanggalLahir: '2000-02-29' }).success).toBe(
+      true,
+    );
+  });
+});

@@ -2,7 +2,6 @@ import crypto from 'node:crypto';
 
 import { calculateAge } from '@survei/shared/age.js';
 import { nextRouteForStatus } from '@survei/shared/constants.js';
-import { formatResumeCode, isValidResumeCode, normalizeResumeCode } from '@survei/shared/format.js';
 
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
@@ -13,14 +12,13 @@ import {
   generateSessionToken,
   hashSessionToken,
   hashWithSalt,
+  RESPONDENT_SESSION_MAX_AGE_SECONDS,
 } from '../lib/respondent-session.js';
 import * as answers from '../repositories/answer.repo.js';
 import * as questions from '../repositories/question.repo.js';
 import * as respondents from '../repositories/respondent.repo.js';
 import * as settingsRepo from '../repositories/setting.repo.js';
 import { recordBehaviorEvent } from './behavior.service.js';
-
-const INVALID_CODE_MESSAGE = 'Kode lanjut tidak valid. Periksa kembali kode Anda.';
 
 function publicProfile(r) {
   return { id: r.id, nama: r.nama, usia: r.usia, status: r.status };
@@ -79,7 +77,6 @@ export async function register({ input, ip, userAgent, deviceId, isPreview, sald
     sessionToken,
     body: {
       respondent: publicProfile(created),
-      resumeCode: formatResumeCode(created.resumeCode),
       nextRoute: '/survei',
     },
   };
@@ -109,27 +106,19 @@ export async function skipSurveyForPreview(respondentId, saldoAwal) {
   });
 }
 
-/** Lanjutkan dengan kode: token lama diganti sehingga perangkat lama keluar. */
-export async function resume(rawCode) {
-  const normalized = normalizeResumeCode(typeof rawCode === 'string' ? rawCode : '');
-  if (!isValidResumeCode(normalized)) throw apiError('INVALID_CODE', INVALID_CODE_MESSAGE);
-
-  const db = getPool();
-  const found = await respondents.findByResumeCode(db, normalized);
-  if (!found) throw apiError('INVALID_CODE', INVALID_CODE_MESSAGE);
-
-  const sessionToken = generateSessionToken();
-  await respondents.replaceToken(db, found.id, hashSessionToken(sessionToken));
-  return {
-    sessionToken,
-    body: { ok: true, status: found.status, nextRoute: nextRouteForStatus(found.status) },
-  };
-}
-
 /** Responden pemilik token (atau null). */
 export async function findBySessionToken(token) {
   if (!token) return null;
-  return respondents.findByTokenHash(getPool(), hashSessionToken(token));
+  return respondents.findByTokenHash(
+    getPool(),
+    hashSessionToken(token),
+    RESPONDENT_SESSION_MAX_AGE_SECONDS,
+  );
+}
+
+/** Geser batas 12 jam. Best-effort: kegagalan mencatat tidak menggagalkan request. */
+export function touchSession(respondent) {
+  respondents.touchLastActive(getPool(), respondent.id).catch(() => {});
 }
 
 export async function getMe(respondent) {
@@ -138,12 +127,9 @@ export async function getMe(respondent) {
     questions.countActive(db),
     answers.countByRespondent(db, respondent.id),
   ]);
-  // best-effort: tidak menghalangi respons
-  respondents.touchLastActive(db, respondent.id).catch(() => {});
   return {
     respondent: publicProfile(respondent),
-    // Tambahan untuk SPA: header responden menampilkan kode lanjut & penanda pratinjau.
-    resumeCode: formatResumeCode(respondent.resumeCode),
+    // Tambahan untuk SPA: penanda pratinjau admin.
     isPreview: respondent.isPreview,
     nextRoute: nextRouteForStatus(respondent.status),
     progress: { answeredCount, totalQuestions },

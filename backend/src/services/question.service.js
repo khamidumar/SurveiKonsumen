@@ -66,11 +66,12 @@ export async function createQuestion(admin, data) {
   try {
     created = await questions.insertQuestion(db, {
       code: data.code,
-      version: 1,
+      // Kode bekas soal terhapus boleh dipakai lagi: UNIQUE (code, version) mencakup baris terhapus.
+      version: (await questions.maxVersionOfCode(db, data.code)) + 1,
       ...fieldsFrom(data),
     });
   } catch (error) {
-    // (code, version=1) bisa masih dipakai baris soal terhapus.
+    // Dua admin membuat kode yang sama bersamaan.
     if (error.code === '23505')
       throw apiError('CONFLICT', 'Kode soal sudah digunakan. Gunakan kode lain.');
     throw error;
@@ -132,9 +133,11 @@ export async function updateQuestion(admin, id, data) {
 export async function deleteQuestion(admin, id) {
   const db = getPool();
   const existing = await questions.findById(db, id);
-  if (!existing || existing.deletedAt) throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  if (!existing || existing.deletedAt || !existing.isCurrent) {
+    throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  }
   const answerCount = await questions.countAnswers(db, existing.id);
-  await questions.softDelete(db, existing.id);
+  await questions.softDeleteByCode(db, existing.code);
   await createAuditLog(admin.email, 'ADMIN_DELETE_QUESTION', {
     questionId: existing.id,
     code: existing.code,

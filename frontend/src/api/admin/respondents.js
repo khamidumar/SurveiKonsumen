@@ -6,6 +6,8 @@ export const purgeRespondents = (password) =>
   http.post('/api/admin/danger/purge-respondents', { confirmation: 'HAPUS', password });
 export const deleteRespondents = ({ ids, password }) =>
   http.post('/api/admin/respondents/delete', { ids, confirmation: 'HAPUS', password });
+export const closeUnfinishedRespondents = () =>
+  http.post('/api/admin/respondents/close-unfinished', {});
 
 /** Menu "Data & Ekspor": responden yang cocok dengan filter (URL unduhan di data-filters.js). */
 export const listDataRespondents = (params) =>

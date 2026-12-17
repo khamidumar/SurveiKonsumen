@@ -174,6 +174,49 @@ test.describe('Survei per halaman E2E', () => {
     await context.close();
   });
 
+  test('jawaban yang gagal tersimpan menahan submit, lalu terkirim ulang saat koneksi pulih', async ({
+    browser,
+  }) => {
+    await resetSurvey(respondent.id);
+    const { context, page } = await openSurvey(browser, respondent);
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/survei');
+    await expect(page.getByText('Halaman 1 dari 9')).toBeVisible({ timeout: 15_000 });
+    for (let n = 1; n < 9; n += 1) {
+      await answerVisiblePage(page);
+      await page.getByRole('button', { name: 'Halaman berikutnya' }).click();
+      await expect(page.getByText(`Halaman ${n + 1} dari 9`)).toBeVisible();
+    }
+    await answerVisiblePage(page);
+    await expect(page.getByText('Menyimpan...')).toHaveCount(0, { timeout: 15_000 });
+
+    const likert = page
+      .locator('section[data-question-id]')
+      .filter({ has: page.getByRole('radio', { name: /^4\s*-/ }) })
+      .last();
+    const questionId = await likert.getAttribute('data-question-id');
+    await page.route('**/api/survey/answers/**', (route) => route.abort('failed'));
+    await likert.getByRole('radio', { name: /^2\s*-/ }).click();
+    const finish = page.getByRole('button', { name: 'Lanjut ke simulasi belanja' });
+    await finish.click();
+    await expect(page.getByRole('alert')).toContainText('Ada jawaban yang belum tersimpan.', {
+      timeout: 20_000,
+    });
+    await expect(page).toHaveURL(/\/survei$/);
+
+    await page.unroute('**/api/survey/answers/**');
+    await finish.click();
+    await page.waitForURL('**/simulasi', { timeout: 15_000 });
+    const { rows } = await withTestDb((db) =>
+      db.query('SELECT value FROM answers WHERE respondent_id = $1 AND question_id = $2', [
+        respondent.id,
+        questionId,
+      ]),
+    );
+    expect(rows[0].value).toBe(2);
+    await context.close();
+  });
+
   test('auto-advance nonaktif saat prefers-reduced-motion', async ({ browser }) => {
     await resetSurvey(respondent.id);
     const { context, page } = await openSurvey(browser, respondent, { reducedMotion: 'reduce' });

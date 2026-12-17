@@ -5,7 +5,7 @@ import { ArrowUp } from '@lucide/vue';
 import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 
-import { STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
+import { progressLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
 import { cn } from '@/lib/utils.js';
 
@@ -126,6 +126,12 @@ const stagger = (index) => ({ '--i': Math.min(index, 8) });
           <td class="p-3">
             <span class="rounded px-2 py-0.5 text-xs" :class="STATUS_CLASS[row.status]">
               {{ STATUS_LABEL[row.status] }}
+            </span>
+            <span
+              v-if="progressLabel(row)"
+              class="mt-1.5 block max-w-[18ch] text-xs tabular-nums text-muted-foreground"
+            >
+              {{ progressLabel(row) }}
             </span>
           </td>
           <td v-for="col in TENDENCY_COLUMNS" :key="col" class="p-3">

@@ -852,14 +852,15 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Alasan: jurnal tidak mendefinisikan enam tipe ini, jadi pembaca harus bisa membedakan temuan dan rancangan. CSV tidak bisa memuat beberapa sheet atau teks terbungkus.
 - Dampak/Alternatif yang ditolak: label dukungan Kuat/Sedang/Terbatas adalah penilaian aplikasi, bukan dari jurnal; temuan dicocokkan dengan abstrak dan bagian hasil, bukan seluruh artikel, sehingga perlu ditinjau peneliti. Ditolak: CSV teks polos, sheet tambahan di rangkuman, tombol terpisah. Perubahan konfigurasi profil harus diikuti peninjauan `guide-content.js`.
 
-
 ## 2026-12-15 — Logo aplikasi di ikon tab dan halaman
+
 - Konteks: tab browser masih memakai ikon bawaan; pemilik repo memberi logo "D" biru (PNG 159×148, latar putih).
 - Keputusan: `frontend/public/favicon.png` (logo di kotak putih persegi) untuk ikon tab dan apple-touch-icon; `frontend/public/logo.png` (latar transparan, bentuk asli) untuk di dalam halaman lewat `BrandLogo.vue`. Header survei/belanja dan header admin HP hanya logo; beranda, mulai, lanjutkan, ditutup, login admin, dan sidebar admin terbuka memakai logo + nama.
 - Alasan: logo biru tanpa latar sulit terlihat di tab biru; nama tidak muat di header HP 360 px.
 - Dampak/Alternatif yang ditolak: ikon "besarkan menu" sidebar diciutkan diganti logo (klik logo tetap membesarkan). Logo tidak digambar ulang sebagai SVG.
 
 ## 2026-12-15 — Perapian gerak dan umpan balik admin
+
 - Konteks: tabel admin diam saat disorot, hasil simpan berupa banner statis, form produk muncul mendadak, paginasi hanya "Hal x/y". Mock: `docs/mock/admin-perapian.html`.
 - Keputusan: baris tabel menyala saat hover/fokus dan masuk bergilir 40 ms (maks. 8 langkah); ikon urutan berputar; hasil simpan/hapus/unggah produk lewat toast (vue-sonner, ikut tema admin, pojok kanan bawah, di atas menu bawah HP); form produk membuka lewat `ExpandTransition` (tinggi + pudar 200 ms, fokus ke kolom pertama, kembali ke pembuka, Esc menutup); komponen `AdminPagination` ("21-40 dari 245 responden" + tombol angka) dipakai di Produk, Responden, Data & Ekspor.
 - Alasan: umpan balik dan gerak memandu mata tanpa menambah dekorasi; semua hanya opacity/transform/height dan mati saat `prefers-reduced-motion`.
@@ -870,3 +871,87 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
 - Keputusan: satu workflow `.github/workflows/rilis-kantor.yml`, dipicu tombol "Run workflow" (hanya akun pemilik, hanya dari `main`). Ia menjalankan `pnpm lint`, `pnpm test`, dan `pnpm test:e2e` dengan PostgreSQL sementara, membangun paket dengan cara yang sama seperti `git archive` + `frontend/dist`, lalu menerbitkan GitHub Release `rilis-YYYYMMDD-HHMM-sha7`. Server kantor menarik Release itu sendiri (pengawas systemd di repo Beehive) dan merilisnya dengan cadangan dan kembali otomatis bila gagal. Paket memuat `frontend/dist/rilis.txt` berisi commit lengkap; workflow menunggu berkas itu tayang di situs publik sebelum hijau. Pada pull_request yang mengubah berkas workflow ini, gerbang dan pembuatan paket berjalan tanpa merilis.
 - Alasan: tanpa port masuk, tanpa rahasia baru di GitHub maupun server, dan hanya versi yang lolos seluruh tes yang bisa dirilis. Menit GitHub Actions gratis untuk repo publik.
 - Dampak/Alternatif yang ditolak: kode aplikasi (backend, frontend, shared) dan dependensi tidak berubah. Siapa pun dengan hak tulis di repo ini tetap menentukan kode yang bisa dirilis; daftar akun pemicu menahan rilis tak sengaja, bukan penyerang yang sudah punya hak tulis. Ditolak: bot Telegram (lebih banyak kode dan token yang harus dijaga), menaruh workflow di repo privat Beehive (server butuh token baca).
+
+## 2026-12-16 — Anggap responden selesai (PRD v1.29)
+
+- Konteks: responden yang berhenti di tengah jalan menggantung selamanya dan membuat peringatan di halaman Soal tidak pernah hilang. Mock: `docs/mock/selesaikan-responden.html`.
+- Keputusan: kolom `respondents.closed_at` + `settings.auto_close_days`; "dianggap selesai" dihitung saat dibaca (ditutup sejak aktivitas terakhir, atau diam lebih dari N hari), tanpa cron. `touchLastActive` tidak di-throttle bila baris baru saja ditutup. Peringatan soal kini hanya menghitung `SURVEYING`.
+- Alasan: `status` tetap menjadi catatan sampai tahap mana responden tiba, sehingga guard, kode lanjut, filter, dan ekspor tidak perlu berubah.
+- Dampak/Alternatif yang ditolak: status atau label "Ditutup" (pemilik ingin status dan filter tetap), mengubah ke `COMPLETED` (tercampur dengan yang tuntas), mengunci soal berjawaban (pemilik menolak; risiko dua versi soal dalam satu kolom ekspor diterima).
+
+## 2026-12-16 — Perbaikan hasil penelusuran bug (impor, foto, survei)
+
+- Konteks: penelusuran bug menemukan beberapa perilaku yang merusak data atau berujung 500, dan sebagian perbaikannya perlu memilih aturan.
+- Keputusan:
+  - Impor soal: soal yang sudah ada bertukar di antara posisi urutan mereka sendiri mengikuti urutan baris file. File lengkap tetap mengurutkan ulang semuanya (FR-A-17); file sebagian tidak melompati soal yang tidak ikut.
+  - Impor soal dengan `kode_soal` milik soal terhapus membuat versi berikutnya dari kode itu.
+  - Impor produk: kolom opsional (`harga_diskon`, `ongkir`, `deskripsi`, `aktif`) yang tidak ada di header tidak menimpa nilai lama. Kolom yang ada tetapi selnya kosong tetap mengosongkan. Produk terhapus yang diimpor ulang tetap diaktifkan kembali.
+  - File foto produk lama hanya dihapus bila tidak dipakai produk lain atau `product_displays.snapshot`.
+  - Bila semua soal beku responden terhapus, responden mendapat soal aktif saat ini. Survei tanpa satu soal pun tidak bisa di-submit (422 `INCOMPLETE_SURVEY`).
+  - Nama responden menerima apostrof U+2019 (bawaan keyboard HP).
+- Alasan: menjaga integritas data penelitian (PRD §7) dan mencegah kehilangan data tanpa pemberitahuan.
+- Dampak/Alternatif yang ditolak: menolak impor kode soal terhapus (admin jadi buntu tanpa cara memakai kode itu lagi); tidak pernah menghapus file foto sama sekali (folder upload tumbuh terus). File foto yang hanya dipakai snapshot tetap tersimpan setelah respondennya dihapus.
+
+## 2026-12-16 — Ganti password awal tidak dipaksakan
+
+- Konteks: FR-A-03 mewajibkan ganti password pada login pertama, tetapi paksaan itu dilepas di commit `4cba343` (2026-12-10) tanpa perubahan PRD.
+- Keputusan: pemilik memilih tetap tidak memaksa. Akun dengan `mustChangePassword = true` mendapat akses admin penuh. PRD, README, dan plan disesuaikan.
+- Alasan: keputusan pemilik repo di sesi 2026-12-16.
+- Dampak/Alternatif yang ditolak: paksaan di router dan server ditolak. Password awal atau sementara bisa terus dipakai, termasuk untuk mengekspor data responden.
+
+## 2026-12-16 — Login admin "tinta & biru dtech"
+
+- Konteks: pemilik meminta halaman login yang lebih profesional dan premium, font Bricolage Grotesque + Space Grotesk, animasi masuk bergilir, tombol Masuk dengan squash & stretch + splash, tombol mata di password, dan warna inti perusahaan (biru logo dtech). Mock disetujui: `mock/login-premium.html`.
+- Keputusan: `AuthCard` (login, lupa password, reset password) menjadi dua kolom: panel merek hitam tinta + kartu form yang mengikuti tema admin terang/gelap (`styles/auth-theme.css`, token shadcn ditimpa di dalam `.auth-shell`). Biru logo `#008FCD` hanya di tombol utama, kata kedua judul, dan garis struk; teks kecil biru memakai `#00709F` (terang) / `#3FAEE0` (gelap). Ukuran halaman ini dalam px karena root admin desktop 12 px. Squash/splash lewat `useImpactPress` (Web Animations, elemen dibuang setelah selesai). Tombol mata di `PasswordInput` dengan nama sr-only (bukan aria-label) agar `getByLabel('Password')` tetap menunjuk isian. Setelah login berhasil, `#admin-root` mendapat kelas `admin-entry` selama 1,4 dtk: menu, header, lalu panel masuk bergilir. Semua gerak mati saat `prefers-reduced-motion`.
+- Dependensi baru: `@fontsource-variable/bricolage-grotesque` dan `@fontsource-variable/space-grotesk` (font di-bundle lokal, tanpa permintaan ke Google Fonts; hanya dimuat di chunk halaman tanpa sesi).
+- Alasan: biru adalah warna perusahaan; panel tinta memberi bobot premium tanpa dekorasi; motif tepi struk menyambung ke alur responden yang berakhir di struk. Kontras semua pasangan dihitung (teks >= 5,1:1, batas isian >= 3,4:1).
+- Dampak/Alternatif yang ditolak: judul login berubah dari "Login Admin" menjadi "Masuk ke panel admin" (e2e disesuaikan). Helper axe e2e kini juga menunggu animasi CSS sekali jalan selesai agar teks setengah transparan tidak terbaca sebagai pelanggaran kontras. Emas (arah awal mock) diganti biru atas permintaan pemilik.
+
+## 2026-12-17 — Tema responden "Stempel"
+
+- Konteks: pemilik ingin halaman responden tidak polos, tetapi tetap mudah diisi di HP dan ringan. Arah dipilih lewat mock `mock/alur-stempel.html`. PRD sebelumnya meminta halaman responden terang & netral.
+- Keputusan:
+  - Token dan kelas tema di `frontend/src/styles/respondent-theme.css`, aktif lewat kelas `theme-stamp` pada `<html>` di semua rute non-admin (dialog, sheet, dan toast di portal ikut tertema). Komponen `ui/` yang dipakai bersama admin hanya diubah lewat varian Tailwind `stamp:`.
+  - "BERES" muncul saat menyelesaikan halaman ke-`floor(n/2)` dari `n` halaman aktif, jadi mengikuti pengaturan pembagian halaman; satu kali per responden per tab (`sessionStorage`); tidak muncul bila ada jawaban yang gagal tersimpan atau bila survei hanya satu halaman.
+  - Sapaan "kamu" di pengantar belanja diganti "Anda" agar sama dengan halaman lain.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17.
+- Dampak/Alternatif yang ditolak: tema oranye, neon, dan stempel di setiap pergantian halaman (terlalu sering). Perubahan tampilan dapat memengaruhi perilaku responden; data yang dikumpulkan sebelum dan sesudah tema ini tidak sepenuhnya setara. Tanpa dependensi, migrasi, atau perubahan API.
+
+## 2026-12-17 — Animasi pembuka beranda
+
+- Konteks: pemilik ingin kesan pertama beranda tidak muncul seketika. Dipilih dari 13 variasi di `mock/animasi-beranda.html` (nomor 12).
+- Keputusan: komponen `IntroBox.vue` di `/` saja, CSS murni, sekali per tab lewat `claimStamp('intro')`. Ketukan pertama hanya menutup animasi dan tidak diteruskan ke tombol di baliknya.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17. Durasi 2,25 detik melewati aturan umum 150–300 ms, karena itu dibatasi sekali per tab dan bisa dilewati.
+- Dampak/Alternatif yang ditolak: variasi 13 (bayangan lantai, getaran, isi menyusul, petunjuk lewati) ditawarkan, pemilik memilih 12. Tanpa dependensi, migrasi, atau perubahan API.
+
+## 2026-12-17 — Kode lanjut dihapus, sesi 12 jam, animasi karcis
+
+- Konteks: admin menilai kode lanjut tidak berguna untuk survei ini. Pemilik meminta responden cukup membuka lagi link di browser yang sama. Animasi dipilih dari lima variasi di `mock/animasi-data-diri.html` (nomor 1).
+- Keputusan:
+  - Sesi berlaku 12 jam sejak `last_active_at`, diperiksa di query `findByTokenHash`; `requireRespondent` mencatat aktivitas (throttle 1 menit) dan menyetel ulang cookie `rid`.
+  - `activeSessionGuard` di `/`, `/mulai`, `/ditutup` membawa sesi yang belum selesai ke `nextRoute`. Gagal menghubungi server tidak memblokir halaman publik.
+  - Kolom `resume_code` (NOT NULL UNIQUE) tetap diisi dan tidak pernah dikirim ke klien, agar tidak perlu migrasi.
+  - Karcis dirender di `App.vue` (`TicketTransition` + `useTicketTransition`) karena melintasi `/mulai` dan `/petunjuk`; potongan baru jatuh setelah halaman tujuan siap.
+- Alasan: keputusan pemilik repo di sesi 2026-12-17.
+- Dampak/Alternatif yang ditolak: tidak bisa lanjut dari perangkat atau browser lain, atau setelah data browser dihapus. HP yang dipinjam dalam 12 jam masuk ke survei sebelumnya yang belum selesai (pemilik memilih langsung masuk, tanpa layar konfirmasi). Yang mengulang setelah 12 jam menjadi baris responden baru. Tanpa dependensi atau migrasi.
+
+## 2026-12-17 — Varian WebP untuk foto produk lama
+
+- Konteks: foto produk di halaman belanja baru muncul beberapa detik setelah di-scroll. Foto yang diunggah sebelum konversi WebP otomatis (`e0ddc17`) masih PNG ±670 KB (41 foto, 27,4 MB), dan kartu memakai `loading="lazy"`. Pada 390 px, 5 Mbps, 99% foto masih kosong saat masuk layar.
+- Keputusan: `pnpm uploads:optimize` membuat saudara `<nama>.webp` di folder upload; `/uploads/<nama>.png|jpg` mengirim varian itu bila klien menerima `image/webp` (`Vary: Accept`); menghapus file asli ikut menghapus variannya. Foto katalog dimuat tanpa `loading="lazy"`, `fetchpriority="low"` mulai kartu ke-7. Sesudahnya 2,6 MB dan 0% kosong pada pengukuran yang sama.
+- Alasan: URL foto tersimpan di `product_displays.snapshot`, jadi yang diganti berkas kirimannya, bukan URL atau baris DB.
+- Dampak/Alternatif yang ditolak: mengonversi lalu menulis ulang `foto_url` dan snapshot ditolak (mengubah data historis). Skrip harus dijalankan sekali di setiap server yang punya foto lama, termasuk produksi.
+
+## 2026-12-17 — Perbaikan celah dari audit bug
+
+- Konteks: audit jalur survei, keranjang, checkout, versi soal, impor, dan auth admin menemukan beberapa celah di pertemuan dua alur (pratinjau vs commit, autosave vs submit, layar vs server).
+- Keputusan:
+  - Impor soal: kolom yang tidak ada di file mempertahankan nilai soal lama. Aksi (perbarui / versi baru) dihitung ulang saat commit; target yang berubah sejak pratinjau ditolak `CONFLICT`.
+  - Autosave dan submit survei mengunci baris responden (`FOR UPDATE`) dan mengecek ulang status; jawaban untuk attention check dibaca di dalam transaksi yang sama.
+  - Sebelum dialog checkout dibuka, klien mencocokkan keranjang dengan server. Beda atau tidak tersambung: dialog tidak dibuka. Request autosave dan keranjang punya batas waktu 15 detik.
+  - Checkout memvalidasi ulang batas qty per produk (`QTY_EXCEEDS_LIMIT`).
+  - Menghapus soal = soft delete semua versi dengan kode yang sama. Kode yang pernah dihapus boleh dipakai lagi sebagai versi berikutnya (sama seperti impor).
+  - Hitungan login gagal dinaikkan atomik di SQL. Dua endpoint hapus data responden berbagi limit 10 percobaan / 15 menit per admin.
+  - Edit produk dengan path `/uploads/` berbeda yang filenya sudah tidak ada ditolak `CONFLICT`.
+- Alasan: menutup jalur data penelitian yang bisa berubah diam-diam tanpa mengubah kontrak API atau skema.
+- Dampak/Alternatif yang ditolak: kolom versi/optimistic locking untuk produk dan keranjang ditolak karena butuh perubahan kontrak API.

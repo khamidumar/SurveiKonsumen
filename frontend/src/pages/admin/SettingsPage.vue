@@ -44,6 +44,13 @@ watch(
 const NUMBER_FIELDS = [
   { key: 'saldoAwal', label: 'Saldo awal (Rp)', min: 0 },
   { key: 'maxQtyPerProduct', label: 'Maks qty per produk', min: 1, max: 100 },
+  {
+    key: 'autoCloseDays',
+    label: 'Anggap selesai setelah tidak aktif (hari)',
+    min: 0,
+    max: 365,
+    hint: 'Isi 0 kalau tidak mau otomatis.',
+  },
 ];
 const SWITCH_FIELDS = [
   { key: 'surveyOpen', label: 'Survei dibuka' },
@@ -68,6 +75,12 @@ async function onSave() {
   if (!form.value) return;
   saved.value = false;
   error.value = null;
+  // `Number('')` adalah 0: kolom yang dikosongkan akan tersimpan sebagai Rp 0 tanpa cek ini.
+  const empty = NUMBER_FIELDS.find(({ key }) => typeof form.value[key] !== 'number');
+  if (empty) {
+    error.value = `${empty.label} belum diisi.`;
+    return;
+  }
   saving.value = true;
   try {
     const updated = await updateSettings(settingsPayload(form.value));
@@ -105,7 +118,11 @@ async function onSave() {
               type="number"
               :min="f.min"
               :max="f.max"
+              :aria-describedby="f.hint ? `${f.key}-hint` : undefined"
             />
+            <p v-if="f.hint" :id="`${f.key}-hint`" class="text-xs text-muted-foreground">
+              {{ f.hint }}
+            </p>
           </div>
         </div>
 

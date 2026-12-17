@@ -21,6 +21,7 @@ import { getLogger } from '../middleware/logger.js';
 import * as products from '../repositories/product.repo.js';
 import { createAuditLog } from './audit.service.js';
 import { requireImportToken, transactionFailed } from './import-common.js';
+import { deletePhotoIfUnused } from './product.service.js';
 
 const hasUploadedPhoto = (p) => Boolean(p?.fotoUrl?.startsWith('/uploads/'));
 
@@ -168,7 +169,7 @@ export async function commitPhotoImport(admin, { importToken, overwriteExisting 
   const { applied, skipped } = result;
   await Promise.all([
     ...skipped.map((p) => deleteUploadFile(p.url)),
-    ...applied.filter((a) => a.oldFotoUrl).map((a) => deleteUploadFile(a.oldFotoUrl)),
+    ...applied.map((a) => deletePhotoIfUnused(getPool(), a.oldFotoUrl)),
   ]);
   await closeToken(importToken);
 

@@ -30,20 +30,14 @@ export async function dashboardStats(db) {
   return { ...camelRow(rows[0]), byStatus };
 }
 
-const SESSION_COLUMNS = 'id, nama, usia, status, resume_code, saldo_awal, is_preview';
+const SESSION_COLUMNS = 'id, nama, usia, status, saldo_awal, is_preview';
 
-export async function findByTokenHash(db, tokenHash) {
+export async function findByTokenHash(db, tokenHash, maxIdleSeconds) {
   const { rows } = await db.query(
-    `SELECT ${SESSION_COLUMNS} FROM respondents WHERE token_hash = $1`,
-    [tokenHash],
+    `SELECT ${SESSION_COLUMNS} FROM respondents
+      WHERE token_hash = $1 AND last_active_at > now() - $2 * interval '1 second'`,
+    [tokenHash, maxIdleSeconds],
   );
-  return camelRow(rows[0]);
-}
-
-export async function findByResumeCode(db, resumeCode) {
-  const { rows } = await db.query('SELECT id, status FROM respondents WHERE resume_code = $1', [
-    resumeCode,
-  ]);
   return camelRow(rows[0]);
 }
 
@@ -71,7 +65,7 @@ export async function insertRegistered(db, r) {
                               saldo_awal, resume_code, token_hash, ip_hash, ua_hash, dup_flag,
                               is_preview, device_hash, gender)
      VALUES ($1, $2, $3, $4, $13, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11, $14, $15)
-     RETURNING id, nama, usia, status, resume_code`,
+     RETURNING id, nama, usia, status`,
     [
       r.nama,
       r.tanggalLahir,
@@ -93,13 +87,6 @@ export async function insertRegistered(db, r) {
   return camelRow(rows[0]);
 }
 
-export async function replaceToken(db, id, tokenHash) {
-  await db.query('UPDATE respondents SET token_hash = $2, last_active_at = now() WHERE id = $1', [
-    id,
-    tokenHash,
-  ]);
-}
-
 /**
  * Catat aktivitas dengan presisi 1 menit: autosave terjadi tiap beberapa detik, dan menulis
  * baris responden di setiap autosave menggandakan commit (fsync) tanpa menambah informasi.
@@ -107,7 +94,8 @@ export async function replaceToken(db, id, tokenHash) {
 export async function touchLastActive(db, id) {
   await db.query(
     `UPDATE respondents SET last_active_at = now()
-      WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '1 minute')`,
+      WHERE id = $1 AND (last_active_at IS NULL OR last_active_at < now() - interval '1 minute'
+                         OR closed_at >= last_active_at)`,
     [id],
   );
 }
@@ -157,11 +145,35 @@ export async function findStatus(db, id) {
   return rows[0]?.status ?? null;
 }
 
-/** Responden asli yang sedang mengisi (SURVEYING/SHOPPING): peringatan di halaman soal admin. */
+/**
+ * Responden asli yang belum selesai dan belum "dianggap selesai": tidak ditutup admin sejak
+ * aktivitas terakhirnya, dan belum diam lebih lama dari `auto_close_days` (0 = tanpa batas).
+ */
+const STILL_OPEN = `${REAL_RESPONDENT} AND status <> 'COMPLETED'
+  AND (closed_at IS NULL OR closed_at < last_active_at)
+  AND NOT EXISTS (
+    SELECT 1 FROM settings s
+     WHERE s.id = 1 AND s.auto_close_days > 0
+       AND last_active_at < now() - s.auto_close_days * interval '1 day')`;
+
+/** Yang masih mengisi survei: peringatan di halaman soal admin. */
 export async function countActive(db) {
   const { rows } = await db.query(
-    `SELECT count(*)::int AS n FROM respondents
-      WHERE status IN ('SURVEYING', 'SHOPPING') AND ${REAL_RESPONDENT}`,
+    `SELECT count(*)::int AS n FROM respondents WHERE status = 'SURVEYING' AND ${STILL_OPEN}`,
   );
   return rows[0].n;
+}
+
+/** Jumlah yang akan terkena tombol "Selesaikan semua" (survei maupun belanja). */
+export async function countUnfinished(db) {
+  const { rows } = await db.query(`SELECT count(*)::int AS n FROM respondents WHERE ${STILL_OPEN}`);
+  return rows[0].n;
+}
+
+/** Anggap selesai semua yang masih terbuka; status dan data lain tidak disentuh. */
+export async function closeUnfinished(db) {
+  const { rowCount } = await db.query(
+    `UPDATE respondents SET closed_at = now() WHERE ${STILL_OPEN}`,
+  );
+  return rowCount;
 }

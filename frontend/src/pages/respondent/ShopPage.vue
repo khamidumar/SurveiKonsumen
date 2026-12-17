@@ -53,7 +53,7 @@ function redirectForStatus(error) {
   return false;
 }
 
-const { cart, syncing, updateQty } = useShopCart({ onForbidden: redirectForStatus });
+const { cart, syncing, updateQty, verify } = useShopCart({ onForbidden: redirectForStatus });
 useBeforeUnload();
 const { track, addFinalizer, flush } = useBehaviorLog();
 
@@ -81,11 +81,17 @@ function closeQuickView() {
   quickView.value = null;
 }
 
-// Tab ditutup/disembunyikan saat quick view terbuka: PRODUCT_VIEW_CLOSE tetap terkirim.
+// Tab ditutup/disembunyikan saat quick view terbuka: PRODUCT_VIEW_CLOSE tetap terkirim,
+// dan tampilan baru dimulai lagi bila responden kembali ke tab itu.
 const removeFinalizer = addFinalizer(endView);
+function resumeView() {
+  if (document.visibilityState === 'visible' && quickView.value) openQuickView(quickView.value);
+}
+document.addEventListener('visibilitychange', resumeView);
 onBeforeUnmount(() => {
   endView();
   removeFinalizer();
+  document.removeEventListener('visibilitychange', resumeView);
 });
 
 function selectCategory(kategori) {
@@ -94,7 +100,18 @@ function selectCategory(kategori) {
   activeCategory.value = kategori;
 }
 
-function openConfirm() {
+async function openConfirm() {
+  // Jangan minta persetujuan atas isi yang belum tentu sama dengan yang tersimpan di server.
+  const result = await verify();
+  if (result === 'redirected') return;
+  if (result === 'failed') {
+    toast.error('Keranjang belum bisa dicek. Periksa koneksi internet, lalu coba lagi.');
+    return;
+  }
+  if (result === 'changed') {
+    toast.error('Isi keranjang berubah. Periksa lagi sebelum checkout.');
+    return;
+  }
   track('CHECKOUT_CONFIRM_OPEN');
   confirmOpen.value = true;
 }
@@ -161,16 +178,19 @@ async function onCheckout() {
   <main
     :class="['mx-auto w-full max-w-6xl px-4 pb-6 sm:px-6', cart?.jumlahItem > 0 && 'max-md:pb-28']"
   >
-    <LoadingState v-if="loading" label="Memuat katalog..." class="py-10 text-center text-sm" />
-    <ErrorState
-      v-else-if="loadError || !cart"
-      :message="loadError ?? 'Data tidak tersedia.'"
-      class="py-10 text-center text-sm"
-      @retry="load"
-    />
+    <div v-if="loading" class="stamp-paper mx-auto mt-6 max-w-xl">
+      <LoadingState label="Memuat katalog..." class="py-10 text-center text-sm" />
+    </div>
+    <div v-else-if="loadError || !cart" class="stamp-paper mx-auto mt-6 max-w-xl">
+      <ErrorState
+        :message="loadError ?? 'Data tidak tersedia.'"
+        class="py-10 text-center text-sm"
+        @retry="load"
+      />
+    </div>
     <template v-else>
       <h1 class="sr-only">Simulasi belanja</h1>
-      <div class="sticky top-14 z-20 -mx-4 border-b bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+      <div class="sticky top-14 z-20 mt-4 border-[3px] bg-background p-3">
         <WalletSummary :cart="cart">
           <template #action>
             <!-- aria-label memuat teks yang terlihat ("Keranjang 1") agar lolos WCAG 2.5.3. -->
@@ -185,7 +205,7 @@ async function onCheckout() {
               <!-- Spasi di dalam span: Vue membuang spasi antar-elemen, teks harus "Keranjang 1". -->
               <span class="hidden sm:inline">Keranjang&#32;</span>
               <span
-                class="inline-grid h-[22px] min-w-[22px] place-items-center rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground"
+                class="inline-grid h-[22px] min-w-[22px] place-items-center bg-primary px-1.5 text-xs tabular-nums text-primary-foreground"
               >
                 {{ cart.jumlahItem }}
               </span>
@@ -204,11 +224,11 @@ async function onCheckout() {
           :key="c"
           type="button"
           :class="[
-            'min-h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors',
+            'min-h-11 shrink-0 border-[3px] px-4 text-sm font-extrabold transition-colors',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             activeCategory === c
-              ? 'border-foreground bg-foreground text-background'
-              : 'border-input bg-background hover:bg-surface active:bg-muted',
+              ? 'border-primary bg-[hsl(var(--stamp-gold))] text-primary'
+              : 'border-primary bg-background hover:bg-surface active:bg-muted',
           ]"
           :aria-pressed="activeCategory === c"
           @click="selectCategory(c)"
@@ -219,15 +239,16 @@ async function onCheckout() {
 
       <p
         v-if="visibleProducts.length === 0"
-        class="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground"
+        class="border-[3px] bg-card p-8 text-center text-sm text-muted-foreground"
       >
         Tidak ada produk di kategori ini.
       </p>
       <div v-else class="grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
         <ProductCard
-          v-for="p in visibleProducts"
+          v-for="(p, i) in visibleProducts"
           :key="p.id"
           :product="p"
+          :low-priority="i >= 6"
           :qty="qtyOf(cart, p.id)"
           :max-qty="maxQty"
           @open="openQuickView(p)"
@@ -238,9 +259,14 @@ async function onCheckout() {
       <!-- HP: jalan pintas ke keranjang setelah ada barang (desktop memakai tombol di atas). -->
       <div
         v-if="cart.jumlahItem > 0"
-        class="fixed inset-x-0 bottom-0 z-20 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_12px_rgb(15_23_42/0.06)] md:hidden"
+        class="fixed inset-x-0 bottom-0 z-20 border-t-4 bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 md:hidden"
       >
-        <Button type="button" size="lg" class="w-full justify-between" @click="cartOpen = true">
+        <Button
+          type="button"
+          size="lg"
+          class="w-full justify-between !px-3 text-sm !tracking-normal"
+          @click="cartOpen = true"
+        >
           <span>Lihat keranjang ({{ cart.jumlahItem }})</span>
           <span class="tabular-nums">{{ formatRupiah(cart.totalBelanja) }}</span>
         </Button>

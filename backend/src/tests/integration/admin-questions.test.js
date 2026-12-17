@@ -271,12 +271,71 @@ describe('Admin soal', () => {
     );
   });
 
-  it('activeRespondentCount menghitung SURVEYING/SHOPPING asli saja', async () => {
+  it('activeRespondentCount menghitung SURVEYING asli saja (v1.29)', async () => {
     await insertRespondent({ status: 'SURVEYING' });
     await insertRespondent({ status: 'SHOPPING' });
     await insertRespondent({ status: 'COMPLETED' });
     await insertRespondent({ status: 'SURVEYING', is_preview: true });
     const list = await api().get('/api/admin/questions').set('Cookie', admin.cookie);
-    expect(list.body.activeRespondentCount).toBe(2);
+    expect(list.body.activeRespondentCount).toBe(1);
+  });
+});
+
+describe('Admin soal: hapus soal berversi', () => {
+  async function versionedQuestion(code) {
+    const created = await send('post', '/api/admin/questions', { ...BASE, code, text: 'Versi 1' });
+    const v1 = created.body.question.id;
+    const respondent = await insertRespondent();
+    await q(
+      `INSERT INTO answers (respondent_id, question_id, value, question_text_snap)
+       VALUES ($1, $2, 3, 'Versi 1')`,
+      [respondent.id, v1],
+    );
+    const updated = await send('put', `/api/admin/questions/${v1}`, { ...BASE, text: 'Versi 2' });
+    expect(updated.body.versioned).toBe(true);
+    return { v1, v2: updated.body.question.id };
+  }
+
+  it('menghapus versi current ikut menghapus versi lamanya; jawaban tetap ada', async () => {
+    const { v1, v2 } = await versionedQuestion('TQDEL');
+    expect((await send('delete', `/api/admin/questions/${v2}`)).status).toBe(200);
+
+    const { rows } = await q(
+      `SELECT version, deleted_at IS NOT NULL AS deleted FROM questions
+        WHERE code = 'TQDEL' ORDER BY version`,
+    );
+    expect(rows).toEqual([
+      { version: 1, deleted: true },
+      { version: 2, deleted: true },
+    ]);
+    const answers = await q('SELECT count(*)::int AS n FROM answers WHERE question_id = $1', [v1]);
+    expect(answers.rows[0].n).toBe(1);
+  });
+
+  it('id versi lama tidak bisa dipakai untuk menghapus', async () => {
+    const { v1 } = await versionedQuestion('TQOLD');
+    expect((await send('delete', `/api/admin/questions/${v1}`)).status).toBe(404);
+  });
+});
+
+describe('Admin soal: kode yang pernah dihapus', () => {
+  it('bisa dipakai lagi lewat form, sebagai versi berikutnya', async () => {
+    const first = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQRE',
+      text: 'Lama',
+    });
+    expect(first.status).toBe(201);
+    expect((await send('delete', `/api/admin/questions/${first.body.question.id}`)).status).toBe(
+      200,
+    );
+
+    const again = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQRE',
+      text: 'Baru',
+    });
+    expect(again.status).toBe(201);
+    expect(again.body.question).toMatchObject({ code: 'TQRE', version: 2, isCurrent: true });
   });
 });

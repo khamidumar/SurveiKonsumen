@@ -49,7 +49,6 @@ describe('GET /api/me', () => {
     expect(res.headers['cache-control']).toBe('no-store');
     expect(res.body.respondent).toMatchObject({ nama: 'Guard Me', status: 'SURVEYING' });
     expect(res.body.nextRoute).toBe('/survei');
-    expect(res.body.resumeCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
     expect(res.body.isPreview).toBe(false);
     const { rows } = await q('SELECT count(*)::int AS n FROM questions WHERE is_active = true');
     expect(res.body.progress).toEqual({ answeredCount: 0, totalQuestions: rows[0].n });

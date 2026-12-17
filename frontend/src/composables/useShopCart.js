@@ -6,6 +6,12 @@ import { qtyOf, withQty } from '@/lib/cart-state.js';
 
 export const INSUFFICIENT_MESSAGE = 'Maaf, sisa uang dummy Anda tidak mencukupi.';
 
+const contentKey = (cart) =>
+  (cart?.items ?? [])
+    .map((i) => `${i.productId}:${i.qty}`)
+    .sort()
+    .join('|');
+
 /**
  * Keranjang dengan pembaruan optimistis. Permintaan dijalankan berurutan agar balasan server
  * tidak saling menimpa; balasan terakhir (keranjang dari server) selalu menjadi state final.
@@ -63,5 +69,27 @@ export function useShopCart({ onForbidden }) {
     return queue;
   }
 
-  return { cart, syncing, updateQty, resync };
+  /**
+   * Cocokkan keranjang di layar dengan server sebelum checkout. 'ok' = sama, 'changed' = berbeda
+   * (layar sudah diganti dengan isi server), 'failed' = server tidak bisa dihubungi,
+   * 'redirected' = sesi atau tahap sudah berubah dan responden dialihkan.
+   */
+  async function verify() {
+    syncing.value = true;
+    try {
+      await queue;
+      const shown = contentKey(cart.value);
+      const server = await getCart();
+      if (pending > 0) return 'changed';
+      cart.value = server;
+      return contentKey(server) === shown ? 'ok' : 'changed';
+    } catch (error) {
+      if ((error.status === 401 || error.status === 403) && onForbidden(error)) return 'redirected';
+      return 'failed';
+    } finally {
+      syncing.value = pending > 0;
+    }
+  }
+
+  return { cart, syncing, updateQty, resync, verify };
 }

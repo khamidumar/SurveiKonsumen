@@ -50,12 +50,25 @@ adminRespondentsRouter.get(
   ctrl.exportDashboardSummary,
 );
 
+// Satu kuota bersama untuk semua endpoint yang meminta ulang password admin.
+const confirmPasswordLimit = rateLimit('adminConfirmPassword', {
+  keyFn: (req) => `admin-confirm:${req.admin.userId}`,
+  message: 'Terlalu banyak percobaan hapus data. Coba lagi dalam 15 menit.',
+});
+
 adminRespondentsRouter.post(
   '/respondents/delete',
   requireSameOrigin(),
   rejectInvalidJson,
   validate({ body: deleteRespondentsSchema }, 'Konfirmasi penghapusan tidak valid.'),
+  confirmPasswordLimit,
   ctrl.deleteSelected,
+);
+
+adminRespondentsRouter.post(
+  '/respondents/close-unfinished',
+  requireSameOrigin(),
+  ctrl.closeUnfinished,
 );
 
 adminRespondentsRouter.get(
@@ -73,5 +86,6 @@ adminRespondentsRouter.post(
   requireSameOrigin(),
   rejectInvalidJson,
   validate({ body: purgeRespondentsSchema }, 'Konfirmasi penghapusan tidak valid.'),
+  confirmPasswordLimit,
   ctrl.purge,
 );

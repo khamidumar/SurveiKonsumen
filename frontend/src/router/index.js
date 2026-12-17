@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
 import { adminGuard } from './admin-guard.js';
-import { registrationOpenGuard, respondentGuard } from './respondent-guard.js';
+import { activeSessionGuard, registrationOpenGuard, respondentGuard } from './respondent-guard.js';
 
 const AdminLayout = () => import('../layouts/AdminLayout.vue');
 
@@ -31,19 +31,25 @@ const adminChildren = [
 ].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
 
 export const routes = [
-  { path: '/', name: 'landing', component: () => import('../pages/public/LandingPage.vue') },
+  {
+    path: '/',
+    name: 'landing',
+    component: () => import('../pages/public/LandingPage.vue'),
+    beforeEnter: activeSessionGuard,
+  },
   {
     path: '/mulai',
     component: () => import('../pages/public/StartPage.vue'),
-    beforeEnter: registrationOpenGuard,
+    beforeEnter: [activeSessionGuard, registrationOpenGuard],
     meta: { title: 'Mulai Survei | Survei Konsumen' },
   },
+  // Halaman kode lanjut dihapus di PRD v1.32; link lama diarahkan ke beranda.
+  { path: '/lanjutkan', redirect: '/' },
   {
-    path: '/lanjutkan',
-    component: () => import('../pages/public/ResumePage.vue'),
-    meta: { title: 'Lanjutkan Survei | Survei Konsumen' },
+    path: '/ditutup',
+    component: () => import('../pages/public/ClosedPage.vue'),
+    beforeEnter: activeSessionGuard,
   },
-  { path: '/ditutup', component: () => import('../pages/public/ClosedPage.vue') },
   {
     path: '/',
     component: () => import('../layouts/RespondentLayout.vue'),

@@ -24,6 +24,20 @@ export async function respondentGuard(to) {
   return true;
 }
 
+/**
+ * Halaman publik (/, /mulai, /ditutup): sesi yang masih berlaku dan belum selesai langsung
+ * kembali ke tahap terakhirnya, jadi membuka link survei lagi = melanjutkan (PRD v1.32).
+ */
+export async function activeSessionGuard() {
+  try {
+    const me = await fetchMe();
+    if (me && me.respondent.status !== 'COMPLETED') return { path: me.nextRoute, replace: true };
+  } catch {
+    // server tidak terjangkau: halaman publik tetap boleh tampil
+  }
+  return true;
+}
+
 /** /mulai: survei ditutup (dan bukan pratinjau) → /ditutup. */
 export async function registrationOpenGuard() {
   try {

@@ -31,10 +31,10 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
     <SheetContent
       :side="side"
       class="flex flex-col gap-0 p-0"
-      :class="isDesktop ? 'w-full sm:max-w-md' : 'max-h-[88dvh] rounded-t-xl'"
+      :class="isDesktop ? 'w-full sm:max-w-md' : 'max-h-[88dvh]'"
     >
       <SheetHeader class="border-b p-4 pr-14 text-left">
-        <SheetTitle>Keranjang</SheetTitle>
+        <SheetTitle class="font-extrabold uppercase">Keranjang</SheetTitle>
         <SheetDescription class="sr-only">Daftar produk yang Anda pilih.</SheetDescription>
       </SheetHeader>
       <div class="flex-1 overflow-y-auto p-4">
@@ -48,7 +48,7 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
             class="flex gap-3 border-b pb-3 last:border-b-0 last:pb-0"
             :data-cart-kode="item.kode"
           >
-            <div class="size-14 shrink-0 overflow-hidden rounded-md bg-muted">
+            <div class="size-14 shrink-0 overflow-hidden border-2 bg-surface">
               <img
                 v-if="item.fotoUrl"
                 :src="item.fotoUrl"
@@ -78,7 +78,7 @@ const side = computed(() => (isDesktop.value ? 'right' : 'bottom'));
                 <Button
                   type="button"
                   variant="link"
-                  class="ml-auto min-h-11 px-2 text-xs text-destructive"
+                  class="ml-auto min-h-11 px-2 text-xs font-bold text-destructive underline"
                   :aria-label="`Hapus ${item.nama}`"
                   @click="emit('change', item, 0)"
                 >

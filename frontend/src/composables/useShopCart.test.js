@@ -73,3 +73,64 @@ describe('useShopCart: saldo tidak boleh tampil minus', () => {
     expect(cart.value.sisaSaldo).toBe(60000);
   });
 });
+
+describe('useShopCart: cocokkan dengan server sebelum checkout', () => {
+  const withA = () => ({
+    ...emptyCart(100000),
+    sisaSaldo: 60000,
+    items: [{ productId: 'p1', qty: 1 }],
+    totalBelanja: 40000,
+    jumlahItem: 1,
+  });
+  const PRODUCT_B = { ...PRODUCT, id: 'p2', kode: 'P2', hargaEfektif: 10000 };
+  const offline = () => Object.assign(new Error('offline'), { status: 0, code: 'NETWORK_ERROR' });
+
+  beforeEach(() => {
+    toastError.mockReset();
+    getCart.mockReset();
+    setCartQty.mockReset();
+  });
+
+  it('menahan checkout selama server tidak bisa dihubungi', async () => {
+    const { cart, updateQty, verify } = useShopCart({ onForbidden: () => false });
+    cart.value = withA();
+    setCartQty.mockRejectedValue(offline());
+    getCart.mockRejectedValue(offline());
+    await updateQty(PRODUCT_B, 1);
+
+    expect(await verify()).toBe('failed');
+  });
+
+  it('menahan checkout bila layar berisi barang yang tidak pernah sampai ke server', async () => {
+    const { cart, updateQty, verify } = useShopCart({ onForbidden: () => false });
+    cart.value = withA();
+    setCartQty.mockRejectedValue(offline());
+    getCart.mockRejectedValueOnce(offline()).mockResolvedValue(withA());
+    await updateQty(PRODUCT_B, 1);
+    expect(cart.value.items).toHaveLength(2);
+
+    expect(await verify()).toBe('changed');
+    expect(cart.value.items).toEqual([{ productId: 'p1', qty: 1 }]);
+    expect(await verify()).toBe('ok');
+  });
+
+  it('menahan checkout bila keranjang diubah dari tab lain', async () => {
+    const { cart, verify } = useShopCart({ onForbidden: () => false });
+    cart.value = withA();
+    getCart.mockResolvedValue({ ...withA(), items: [{ productId: 'p1', qty: 3 }] });
+
+    expect(await verify()).toBe('changed');
+  });
+
+  it('mengizinkan checkout bila isinya sama walau urutannya beda', async () => {
+    const { cart, verify } = useShopCart({ onForbidden: () => false });
+    const items = [
+      { productId: 'p1', qty: 1 },
+      { productId: 'p2', qty: 2 },
+    ];
+    cart.value = { ...withA(), items };
+    getCart.mockResolvedValue({ ...withA(), items: [...items].reverse() });
+
+    expect(await verify()).toBe('ok');
+  });
+});

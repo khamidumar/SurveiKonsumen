@@ -3,16 +3,42 @@
 | Atribut       | Nilai                                                    |
 | ------------- | -------------------------------------------------------- |
 | Nama proyek   | **Survei Konsumen — Simulasi Belanja Marketplace**       |
-| Versi dokumen | **1.28** (revisi dari v1.27)                             |
-| Tanggal       | 15 Desember 2026                                         |
+| Versi dokumen | **1.32** (revisi dari v1.31)                             |
+| Tanggal       | 17 Desember 2026                                         |
 | Status        | Siap implementasi (Ready for Development)                |
 | Pembaca utama | AI coding agent (OpenCode / Codex) dan developer manusia |
 | Bahasa produk | Indonesia (`id-ID`), zona waktu `Asia/Jakarta`           |
 
-## Changelog v1.27 → v1.28
+## Changelog v1.31 → v1.32
 
 | #   | Perubahan |
-| --- | --------- |
+| --- | --- |
+| 1   | **Kode lanjut dihapus** (usulan admin, arahan pemilik 17 Des 2026): tidak ada lagi kode, halaman `/lanjutkan`, `POST /api/respondents/resume`, maupun `INVALID_CODE`. Membuka lagi link survei di browser yang sama langsung melanjutkan ke tahap terakhir; yang sudah selesai melihat beranda biasa (§5.5). Kolom `resume_code` dipertahankan tanpa migrasi. |
+| 2   | **Sesi responden berakhir setelah 12 jam tidak aktif** (sebelumnya cookie 14 hari sejak daftar). Lewat itu responden mulai dari data diri sebagai responden baru (FR-X-02). |
+| 3   | **Animasi karcis** setelah data diri tersimpan: karcis "Data diri lengkap" digunting dan sobek (±1,5 detik), membuka halaman Petunjuk tanpa klik tambahan. Bisa dilewati dengan ketukan atau Escape, tidak tampil saat `prefers-reduced-motion` (§12.1). |
+
+## Changelog v1.30 → v1.31
+
+| #   | Perubahan                                                                                                                                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | **Animasi pembuka beranda** (arahan pemilik 17 Des 2026): saat `/` pertama kali dibuka di sebuah tab, paket jatuh lalu terbuka memperlihatkan beranda (±2,25 detik). Bisa dilewati dengan ketukan atau Escape, tidak tampil saat `prefers-reduced-motion` (§12.1). |
+
+## Changelog v1.29 → v1.30
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Tema responden "Stempel"** (arahan pemilik 17 Des 2026, menggantikan tampilan terang & netral): latar navy, kertas putih bergaris tegas, aksen emas, cap stempel saat kolom data diri terisi, di tengah dan di akhir survei, serta di struk (§12.1). Alur, data, API, dan ekspor tidak berubah. Tema admin tidak berubah. |
+
+## Changelog v1.28 → v1.29
+
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Anggap responden selesai** (arahan pemilik 16 Des 2026): responden yang belum selesai dianggap selesai bila tidak aktif lebih dari `autoCloseDays` hari (awal 2, 0 = mati) atau lewat tombol "Selesaikan semua" di Data Responden. Status, filter, jawaban, dan ekspor tidak berubah; yang dianggap selesai hanya tidak dihitung di peringatan halaman Soal, dan terhitung lagi bila kembali (FR-A-14). Daftar responden menampilkan sampai mana pengerjaan di bawah status (FR-A-40). Migrasi `009`, API `POST respondents/close-unfinished`, audit `ADMIN_CLOSE_RESPONDENTS`. Tanpa kode error baru. |
+
+## Changelog v1.27 → v1.28
+
+| #   | Perubahan                                                                                                                                                                                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | **Panduan kecenderungan** (arahan pemilik 15 Des 2026): pilihan `Panduan_Kecenderungan` di daftar sheet menu Data & Ekspor; tombolnya menjadi "Unduh Excel" (FR-A-47). Delapan sheet data dan CSV tidak berubah. |
 
 ## Changelog v1.26 → v1.27
@@ -85,11 +111,11 @@
 
 ## Changelog v1.16 → v1.17
 
-| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | **Lupa password admin** (FR-A-06): tautan "Lupa password?" di `/admin/login` mengirim link sekali pakai (30 menit) ke email akun lewat SMTP (env `SMTP_*`, `MAIL_FROM`). Respons selalu sama agar keberadaan akun tidak bocor. Endpoint publik `POST auth/forgot-password`, `POST auth/reset-password/verify`, `POST auth/reset-password`.                         |
-| 2   | **Akses admin** (FR-A-07): beberapa akun admin **setara, tanpa peran**. Menu Akun, bagian Akses admin (`/admin/akun/akses`): daftar akun, tambah akun (email + password sementara, wajib ganti saat masuk pertama), atur password sementara, nonaktifkan/aktifkan. Akun tidak dihapus. Endpoint `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`. |
-| 3   | Sesi admin dicabut saat password direset/diatur ulang, akun dinonaktifkan, atau password sendiri diganti (perangkat lain keluar). Migrasi `007_admin_accounts_password_reset.sql`. Tanpa kode error baru.                                                                                                                                                          |
+| #   | Perubahan                                                                                                                                                                                                                                                                                                                                                            |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Lupa password admin** (FR-A-06): tautan "Lupa password?" di `/admin/login` mengirim link sekali pakai (30 menit) ke email akun lewat SMTP (env `SMTP_*`, `MAIL_FROM`). Respons selalu sama agar keberadaan akun tidak bocor. Endpoint publik `POST auth/forgot-password`, `POST auth/reset-password/verify`, `POST auth/reset-password`.                           |
+| 2   | **Akses admin** (FR-A-07): beberapa akun admin **setara, tanpa peran**. Menu Akun, bagian Akses admin (`/admin/akun/akses`): daftar akun, tambah akun (email + password sementara, disarankan diganti setelah masuk), atur password sementara, nonaktifkan/aktifkan. Akun tidak dihapus. Endpoint `GET/POST admins`, `PATCH admins/:id`, `POST admins/:id/password`. |
+| 3   | Sesi admin dicabut saat password direset/diatur ulang, akun dinonaktifkan, atau password sendiri diganti (perangkat lain keluar). Migrasi `007_admin_accounts_password_reset.sql`. Tanpa kode error baru.                                                                                                                                                            |
 
 ## Changelog v1.15 → v1.16
 
@@ -317,10 +343,9 @@ Penelitian perilaku konsumen marketplace memerlukan data dari dua sumber: **sika
 stateDiagram-v2
     [*] --> Landing
     Landing --> Registrasi: Mulai
-    Landing --> Resume: Punya kode lanjut
     Registrasi --> SURVEYING: Data lengkap & valid (respondent dibuat)
-    Resume --> SURVEYING: Status tersimpan SURVEYING
-    Resume --> SHOPPING: Status tersimpan SHOPPING
+    Landing --> SURVEYING: Sesi aktif, status SURVEYING
+    Landing --> SHOPPING: Sesi aktif, status SHOPPING
     SURVEYING --> SURVEYING: Autosave tiap jawaban
     SURVEYING --> SHOPPING: Semua soal wajib terisi (validasi server)
     SHOPPING --> SHOPPING: Ubah keranjang (validasi saldo server)
@@ -346,11 +371,11 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 - **FR-R-01** Usia dihitung otomatis dari tanggal lahir berdasarkan tanggal server (`Asia/Jakarta`) dan disimpan di kolom `usia`.
 - **FR-R-02** _Lengkapi yang kosong:_ jika responden menekan "Lanjut" saat ada field kosong/invalid, sistem **tidak mengirim**, menandai field yang kurang (border merah + pesan), dan fokus ke field kosong pertama. Draft isian disimpan di `localStorage` (hanya nama, tgl lahir, jenis kelamin, pendapatan, PayLater; kunci `survei.registrationDraft.v2`; tanpa token) sehingga refresh tidak menghapus isian.
-- **FR-R-03** Respondent dibuat di server **hanya setelah** semua field valid. Server mengembalikan cookie sesi `rid` (HttpOnly, Secure di produksi, SameSite=Lax, 14 hari) dan **kode lanjut** 8 karakter (`A–Z` tanpa karakter ambigu `0 O 1 I`, format `ABCD-2345`).
+- **FR-R-03** Respondent dibuat di server **hanya setelah** semua field valid. Server mengembalikan cookie sesi `rid` (HttpOnly, Secure di produksi, SameSite=Lax, 12 jam, diperpanjang setiap aktivitas; lihat §5.5).
 - **FR-R-04** Tombol "Lanjut ke Survei" aktif setelah kelima field terisi; pesan validasi spesifik (mis. tanggal di masa depan) tampil saat menekan tombol (validasi klien + validasi server).
 - **FR-R-07** Jenis kelamin, pendapatan, dan PayLater adalah data pribadi: tidak dikembalikan di respons registrasi dan disamarkan di log server.
 - **FR-R-05** Jika survei ditutup admin (`surveyOpen = false`), landing menampilkan halaman "Survei sedang ditutup" dan registrasi baru ditolak (HTTP 403 kode `SURVEY_CLOSED`). Responden yang sudah berjalan tetap boleh menyelesaikan.
-- **FR-R-06** _Landing_ memiliki tombol sekunder "Lanjutkan dengan kode" → input kode lanjut → memulihkan sesi (lihat §5.5).
+- **FR-R-06** Setelah data diri tersimpan tampil animasi karcis "Data diri lengkap" yang sobek sendiri ke halaman Petunjuk (`/petunjuk`). Tidak ada kode atau langkah yang harus disimpan responden.
 
 ### 5.3 Tahap 2 — Survei (Likert 1–6 dan pilihan ganda)
 
@@ -396,19 +421,19 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 - **FR-B-03** Operasi keranjang (`PUT /api/shop/cart/items/:productId`) divalidasi server: produk harus ada di katalog responden, `0 ≤ qty ≤ maxQtyPerProduct`, dan **total keranjang ≤ saldoAwal**. Jika melanggar → HTTP 422 kode `INSUFFICIENT_BALANCE`; klien menampilkan toast _"Maaf, sisa uang dummy Anda tidak mencukupi"_, produk **tidak** masuk keranjang, dan event `INSUFFICIENT_BALANCE` dicatat.
 - **FR-B-04** Harga yang dipakai = `hargaDiskon` jika ada, selain itu `hargaNormal`. Harga dihitung di server dari data produk, **tidak pernah** dari input klien.
 - **FR-B-05** Menambah/mengurangi/menghapus item memperbarui saldo secara real-time (optimistic UI dengan rollback bila server menolak).
-- **FR-B-06** Keranjang tersimpan di server (`CartItem`), sehingga refresh/ganti perangkat dengan kode lanjut memulihkan keranjang.
+- **FR-B-06** Keranjang tersimpan di server (`CartItem`), sehingga refresh atau membuka lagi di browser yang sama memulihkan keranjang.
 - **FR-B-07** Checkout (`POST /api/shop/checkout`): keranjang minimal 1 item; ada dialog konfirmasi "Selesaikan pembelian? Setelah ini tidak bisa diubah." Operasi **idempoten** (pemanggilan ulang mengembalikan order yang sama) dan atomik dalam satu transaksi DB.
 - **FR-B-08** Setelah checkout status menjadi `COMPLETED`; keranjang tidak bisa diubah lagi.
 - **FR-B-09** _(P1)_ Filter kategori (chip) tanpa sorting; penggunaan filter dicatat sebagai event.
 - **FR-B-10** Peringatan keluar halaman (`beforeunload`) aktif di tahap SURVEYING dan SHOPPING. Catatan: data sudah tersimpan di server; peringatan hanya UX tambahan dan bersifat _best-effort_ (teks ditentukan browser).
 
-### 5.5 Kode lanjut & sesi
+### 5.5 Sesi responden
 
-- **FR-X-01** Kode lanjut ditampilkan di header kecil pada Tahap 2–3 dengan tombol salin ("Simpan kode ini jika ingin melanjutkan di perangkat lain").
-- **FR-X-02** `POST /api/respondents/resume` menerima kode, memverifikasi, mengeluarkan cookie sesi baru. Rate limit ketat (5 percobaan/menit **per perangkat**, plafon per IP `RATE_LIMIT_RESUME_PER_IP`) untuk mencegah tebak kode.
-- **FR-X-03** Sesi `COMPLETED` yang dibuka lagi langsung menampilkan halaman struk (read-only).
+- **FR-X-01** Membuka `/`, `/mulai`, atau `/ditutup` di browser yang masih punya sesi aktif dan belum selesai langsung mengalihkan ke tahap terakhir (`nextRoute` dari server). Sesi `COMPLETED` melihat beranda biasa dan boleh mendaftar lagi.
+- **FR-X-02** Sesi berlaku **12 jam sejak aktivitas terakhir** (`respondents.last_active_at`), ditegakkan di server. Setiap request yang sah memperpanjang cookie `rid`. Sesi yang kedaluwarsa dijawab 401 dan responden mulai dari data diri. Tidak ada pemulihan lintas perangkat.
+- **FR-X-03** Sesi `COMPLETED` yang membuka halaman tahap survei atau belanja diarahkan ke halaman struk (read-only).
 - **FR-X-04** _Deteksi pengisian ganda:_ simpan `ipHash`, `uaHash`, dan `deviceHash` (SHA-256 + salt dari env). Jika **perangkat yang sama** (`deviceHash`) dipakai oleh lebih dari 1 respondent asli, set `dupFlag = true` pada semuanya (tidak memblokir; hanya penanda untuk admin). IP + User-Agent **tidak** dipakai untuk flag karena satu kantor berbagi IP dan browser seragam. Batasan: orang yang sama dengan perangkat berbeda tidak terdeteksi; satu komputer bersama yang dipakai bergantian akan tertandai.
-- **FR-X-05** _Penanda perangkat:_ registrasi dan resume memastikan cookie `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun). Nilai hilang/rusak diganti baru. DB hanya menyimpan hash ber-salt-nya.
+- **FR-X-05** _Penanda perangkat:_ registrasi memastikan cookie `sv_device` (16 byte CSPRNG, hex 32, HttpOnly, SameSite=Lax, Secure di produksi, 1 tahun). Nilai hilang/rusak diganti baru. DB hanya menyimpan hash ber-salt-nya.
 
 ### 5.6 Tahap 4 — Selesai (Thank You + Struk)
 
@@ -424,7 +449,7 @@ Status respondent di DB: `REGISTERED` (internal, singkat) → `SURVEYING` → `S
 
 - **FR-A-01** Semua rute `/admin/**` dan `/api/admin/**` (kecuali login) dilindungi middleware; tanpa sesi valid → redirect `/admin/login` (halaman) atau 401 (API).
 - **FR-A-02** Login email + password. Setelah 5 kegagalan beruntun akun terkunci 15 menit (`lockedUntil`). Rate limit per IP.
-- **FR-A-03** **Admin seeder:** akun awal dibuat dari env `ADMIN_EMAIL` dan `ADMIN_PASSWORD` saat `pnpm db:seed`. **Dilarang** hardcode password default di repo. `mustChangePassword = true` memaksa ganti password pada login pertama.
+- **FR-A-03** **Admin seeder:** akun awal dibuat dari env `ADMIN_EMAIL` dan `ADMIN_PASSWORD` saat `pnpm db:seed`. **Dilarang** hardcode password default di repo. Akun dengan password awal atau sementara ditandai `mustChangePassword = true`; penggantian disarankan dan **tidak dipaksakan** (akun langsung masuk ke Dashboard). Penanda menjadi `false` setelah admin mengganti password.
 - **FR-A-04** Menu ganti password (minimal 10 karakter, validasi password lama).
 - **FR-A-05** Cookie sesi admin HttpOnly, Secure (produksi), SameSite=Lax, kedaluwarsa 8 jam. Semua request mutasi memverifikasi header `Origin` (proteksi CSRF). v1.17: JWT memuat `ver` = `admin_users.session_version`; versi dinaikkan untuk mencabut semua sesi akun (reset password, password sementara, nonaktif, ganti password sendiri; perangkat yang mengganti menerima cookie baru).
 - **FR-A-06** (v1.17) **Lupa password:** tautan "Lupa password?" di halaman login → `/admin/lupa-password` (isi email) → server membuat token 32 byte CSPRNG, menyimpan **hash SHA-256** saja, berlaku **30 menit**, sekali pakai; token lama akun itu dibatalkan. Link `APP_URL/admin/reset-password?token=…` dikirim lewat SMTP. Respons selalu sama (email terdaftar atau tidak, akun nonaktif tidak dikirimi). Rate limit 3 per 15 menit per IP dan per email; verifikasi/reset 10 per 15 menit per IP. Halaman reset memindahkan token dari URL ke `sessionStorage`, meminta password baru (min. 10) dua kali; sukses → semua sesi akun dicabut, `mustChangePassword = false`, kunci login dihapus, audit `ADMIN_RESET_PASSWORD`. Tanpa SMTP: di luar produksi link dicetak ke log server; di produksi dicatat sebagai error.
@@ -444,15 +469,16 @@ v1.15, panel tambahan (semua tanpa responden pratinjau, tanpa nama/tanggal lahir
 
 ### 6.3 Pengaturan (`Setting`, satu baris)
 
-| Pengaturan               | Default | Keterangan                               |
-| ------------------------ | ------- | ---------------------------------------- |
-| `saldoAwal`              | 500000  | Rp, integer ≥ 0                          |
-| `maxQtyPerProduct`       | 5       | Batas kuantitas per produk               |
-| `surveyOpen`             | true    | Tombol buka/tutup survei                 |
-| `randomizeQuestionOrder` | false   | Acak urutan soal per responden           |
-| `randomizeCatalogOrder`  | true    | Acak urutan tampil katalog per responden |
-| `paginationMode`         | SECTION | `SECTION` (per bagian) / `FIXED` (v1.9)  |
-| `questionsPerPage`       | 10      | Maks soal per halaman: 5, 10, atau 15    |
+| Pengaturan               | Default | Keterangan                                          |
+| ------------------------ | ------- | --------------------------------------------------- |
+| `saldoAwal`              | 500000  | Rp, integer ≥ 0                                     |
+| `maxQtyPerProduct`       | 5       | Batas kuantitas per produk                          |
+| `surveyOpen`             | true    | Tombol buka/tutup survei                            |
+| `randomizeQuestionOrder` | false   | Acak urutan soal per responden                      |
+| `randomizeCatalogOrder`  | true    | Acak urutan tampil katalog per responden            |
+| `paginationMode`         | SECTION | `SECTION` (per bagian) / `FIXED` (v1.9)             |
+| `questionsPerPage`       | 10      | Maks soal per halaman: 5, 10, atau 15               |
+| `autoCloseDays`          | 2       | Hari tidak aktif sebelum dianggap selesai; 0 = mati |
 
 Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Setiap perubahan dicatat (audit sederhana: siapa, kapan, nilai lama → baru) di `AuditLog`.
 
@@ -464,7 +490,7 @@ Ukuran katalog tidak lagi diatur: katalog = semua produk aktif (§10, v1.7). Set
 - **FR-A-19a** (v1.10) **Gambar soal:** di form edit soal, admin mengunggah, mengganti, atau melepas satu gambar (jpg/png/webp, maks 2 MB, divalidasi magic bytes, dinormalisasi sisi terpanjang ≤ 1200 px, nama file acak) dan mengisi teks alternatif (maks 200). Gambar baru bisa diunggah setelah soal disimpan. Unggah/lepas langsung diproses server; pada soal berjawaban menghasilkan versi baru (FR-A-12) dan form berpindah ke versi itu. File lama dihapus hanya bila tidak dipakai baris soal lain. Endpoint `POST/DELETE /api/admin/questions/:id/image`; audit `ADMIN_UPLOAD_QUESTION_IMAGE` / `ADMIN_DELETE_QUESTION_IMAGE`.
 - **FR-A-19b** (v1.10) **Unggah gambar massal** (`/admin/soal/gambar-massal`): nama file tanpa ekstensi = kode soal (huruf besar/kecil sama). Pratinjau menampilkan cocok / kode tidak ada / gagal validasi (termasuk kode ganda dalam satu unggahan) tanpa menyimpan apa pun; konfirmasi menyimpan dalam satu transaksi, soal dicari ulang lewat kode saat commit, opsi "timpa" mati secara bawaan. Maks 100 file × 2 MB. Endpoint `POST questions/images/preview`, `POST questions/images/commit`, `GET questions/images/file`; audit `ADMIN_IMPORT_QUESTION_IMAGES`.
 - **FR-A-13** Soal yang sudah punya jawaban **tidak pernah dihapus permanen** (hanya soft delete / nonaktif). Peringatan jelas ditampilkan sebelum nonaktif.
-- **FR-A-14** Perubahan soal dikunci saat ada responden berstatus `SURVEYING`/`SHOPPING`? **Tidak dikunci**, tetapi tampilkan peringatan; rekomendasi: tutup survei lebih dulu.
+- **FR-A-14** Perubahan soal **tidak dikunci**. Selama ada responden asli berstatus `SURVEYING` yang belum dianggap selesai, halaman Soal menampilkan peringatan berisi jumlahnya dan bahwa mereka tetap mengisi versi lama (urutan soal beku). (v1.29) Responden yang belum `COMPLETED` **dianggap selesai** bila tidak aktif lebih dari `autoCloseDays` hari (0 = mati) atau bila admin menekan "Selesaikan semua" (konfirmasi dulu; `closed_at`). Ini tidak mengubah status, data, filter, atau ekspor, dan batal sendiri begitu responden aktif lagi.
 
 **Impor massal soal (Excel `.xlsx` / CSV)**
 
@@ -532,7 +558,7 @@ Kolom template impor:
 
 ### 6.6 Responden & Ekspor
 
-- **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail.
+- **FR-A-40** Tabel responden (v1.26): No (urutan tampil, berlanjut antar halaman), ID, nama, usia, status, kecenderungan tertinggi dan terendah beserta skornya (skor sama dengan detail; `-` bila belum cukup data), kriteria dominan produk yang dibeli (`-` bila belum checkout). Klik baris membuka detail (jawaban, katalog tampil, keranjang/transaksi, timeline event). Waktu, durasi, dan flag (`dupFlag`, `attentionPassed = false`) hanya di detail. (v1.29) Di bawah status yang belum selesai tampil sampai mana pengerjaannya: "23 dari 60 soal", "Belum menjawab", atau "Survei lengkap, belum checkout".
 - **FR-A-41** Filter status/tanggal, pencarian nama, sortir, pagination server-side.
 - **FR-A-42a** (v1.23, v1.27) **Ekspor rangkuman** Excel ringkas: tombol di panel Kecenderungan belanja (mengikuti filter panel, tanpa nama), di menu Data & Ekspor (mengikuti filter menu; angka progres, kualitas, dan tipe pembeli dihitung dari responden yang cocok, ditambah sheet `Daftar_Responden`: No, ID, nama, usia, status, kecenderungan belanja, kecenderungan tertinggi dan terendah beserta skor, kriteria dominan dibeli), dan "Ekspor rangkuman" di detail responden. Tanggal lahir tidak pernah ada di rangkuman.
 - **FR-A-42** (v1.27) Menu **Data & Ekspor**: tombol **Ekspor Excel** (`.xlsx`, 8 sheet, §11) dan **CSV per sheet** (`?format=csv&sheet=...`), keduanya hanya berisi responden yang cocok dengan filter FR-A-46. `Kamus_Soal` dan `Kamus_Produk` tidak disaring. Tombol nonaktif bila tidak ada responden yang cocok.
@@ -577,21 +603,21 @@ Kolom template impor:
 
 Skema awal ada di `backend/db/migrations/001_init.sql`; `002_registration_v2_catalog_uniform.sql` menghapus kolom gender/`gender_tag`/`is_dominant`, setting `catalog_size`/`dominant_ratio`, dan menambah `respondents.pendapatan` + `respondents.paylater` (TEXT dengan CHECK enam kode, NULL untuk data lama); `008_respondent_gender.sql` menambah kembali `respondents.gender` (TEXT dengan CHECK dua kode, NULL untuk data lama; v1.18); `003_respondent_device.sql` menambah `respondents.device_hash`; `004_question_types_sections.sql` menambah `questions.type` (`LIKERT`/`CHOICE`), `section`, `options` JSONB (2–6 teks), `other_option` (CHECK konsisten dengan jenis), `answers.other_text` VARCHAR(200), serta `settings.pagination_mode` dan `settings.questions_per_page`. Perubahan skema hanya lewat file migrasi bernomor baru; file lama tidak diedit.
 
-| Model (nama domain)  | Tabel                   | Catatan                                                                                                                                                        |
-| -------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AdminUser`          | `admin_users`           | email unik, `must_change_password`, `failed_login_count`, `locked_until`; v1.17: `is_active`, `session_version`, `created_by`, `last_login_at`                 |
-| `AdminPasswordReset` | `admin_password_resets` | v1.17: `token_hash` (SHA-256, unik), `expires_at`, `used_at`                                                                                                   |
-| `Setting`            | `settings`              | satu baris (`id = 1`), default §15.1                                                                                                                           |
-| `AuditLog`           | `audit_logs`            | `id` BIGINT identity, `detail` JSONB                                                                                                                           |
-| `Question`           | `questions`             | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10) |
-| `Respondent`         | `respondents`           | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`            |
-| `Answer`             | `answers`               | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                   |
-| `Product`            | `products`              | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK), `ongkir >= 0` (v1.14)                                              |
-| `ProductDisplay`     | `product_displays`      | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                       |
-| `CartItem`           | `cart_items`            | unik (`respondent_id`, `product_id`), `add_seq`                                                                                                                |
-| `Order`              | `orders`                | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`, `total_ongkir` ≤ `total_belanja` (v1.14)                                        |
-| `OrderItem`          | `order_items`           | snapshot harga, ongkir & atribut produk saat checkout                                                                                                          |
-| `BehaviorEvent`      | `behavior_events`       | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                                                                    |
+| Model (nama domain)  | Tabel                   | Catatan                                                                                                                                                                  |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AdminUser`          | `admin_users`           | email unik, `must_change_password`, `failed_login_count`, `locked_until`; v1.17: `is_active`, `session_version`, `created_by`, `last_login_at`                           |
+| `AdminPasswordReset` | `admin_password_resets` | v1.17: `token_hash` (SHA-256, unik), `expires_at`, `used_at`                                                                                                             |
+| `Setting`            | `settings`              | satu baris (`id = 1`), default §15.1                                                                                                                                     |
+| `AuditLog`           | `audit_logs`            | `id` BIGINT identity, `detail` JSONB                                                                                                                                     |
+| `Question`           | `questions`             | unik (`code`, `version`); urutan di kolom `sort_order` (domain: `order`); `type`, `section`, `options`, `other_option` (v1.9), `image_url`/`image_alt` (v1.10)           |
+| `Respondent`         | `respondents`           | `id` UUID, `seq` identity (ID_Responden `R-00042`), `token_hash`/`resume_code` unik, `question_order` JSONB, `is_preview`, `pendapatan`, `paylater`, `closed_at` (v1.29) |
+| `Answer`             | `answers`               | unik (`respondent_id`, `question_id`), `value` 1–6 (CHECK), `other_text` (isian opsi "lain")                                                                             |
+| `Product`            | `products`              | `kode` unik (case-sensitive), `rating` NUMERIC(2,1), `harga_diskon < harga_normal` (CHECK), `ongkir >= 0` (v1.14)                                                        |
+| `ProductDisplay`     | `product_displays`      | unik (`respondent_id`, `product_id`) dan (`respondent_id`, `position`), `snapshot` JSONB                                                                                 |
+| `CartItem`           | `cart_items`            | unik (`respondent_id`, `product_id`), `add_seq`                                                                                                                          |
+| `Order`              | `orders`                | `respondent_id` unik (BR-05), CHECK `sisa_saldo = saldo_awal - total_belanja`, `total_ongkir` ≤ `total_belanja` (v1.14)                                                  |
+| `OrderItem`          | `order_items`           | snapshot harga, ongkir & atribut produk saat checkout                                                                                                                    |
+| `BehaviorEvent`      | `behavior_events`       | `id` BIGINT identity, indeks (`respondent_id`, `server_ts`)                                                                                                              |
 
 Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain **camelCase** (`saldo_awal` → `saldoAwal`) sehingga nama di PRD ini tetap berlaku. Semua waktu `TIMESTAMPTZ` (UTC), uang `INTEGER` Rupiah, `ON DELETE CASCADE` dari `respondents` ke seluruh data turunannya.
 
@@ -619,8 +645,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 
 | Method & Path                         | Fungsi                                                | Catatan                                                                                                                                                                                                                                                                                               |
 | ------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `gender`, `pendapatan`, `paylater` (strict; field lain ditolak). Respon: profil (`id`, `nama`, `usia`, `status`) + `resumeCode`; set cookie `rid` (+ `sv_device` bila belum ada). 403 `SURVEY_CLOSED`. Rate limit 10/menit/perangkat + plafon per IP (env) |
-| `POST /api/respondents/resume`        | Pulihkan sesi                                         | Body: `resumeCode`. 404 `INVALID_CODE`. Rate limit 5/menit/perangkat + plafon per IP (env)                                                                                                                                                                                                            |
+| `POST /api/respondents`               | Registrasi                                            | Body: `nama`, `tanggalLahir (YYYY-MM-DD)`, `gender`, `pendapatan`, `paylater` (strict; field lain ditolak). Respon: profil (`id`, `nama`, `usia`, `status`); set cookie `rid` (+ `sv_device` bila belum ada). 403 `SURVEY_CLOSED`. Rate limit 10/menit/perangkat + plafon per IP (env) |
 | `GET /api/me`                         | Profil, status, `nextRoute`, progres                  | Dipakai guard halaman                                                                                                                                                                                                                                                                                 |
 | `GET /api/survey/questions`           | Soal (urutan responden) + jawaban tersimpan + progres | Hanya status `SURVEYING`; mencatat `surveyStartedAt` pertama kali. Soal memuat `type`, `section`, `options`, `otherOption`; jawaban `{value, otherText}`; `pagination {mode, perPage}`                                                                                                                |
 | `PUT /api/survey/answers/:questionId` | Simpan/ubah jawaban                                   | Body `{value:1..6, otherText?}`; idempoten; hanya `SURVEYING`. 400 `VALIDATION_ERROR` bila nilai > jumlah opsi atau `otherText` untuk opsi bukan "lain"                                                                                                                                               |
@@ -642,6 +667,7 @@ Konvensi: nama tabel/kolom **snake_case**; repository memetakan ke nama domain *
 | `GET/PUT settings`                                                                         | Baca/ubah pengaturan (+ audit)                                                                 |
 | `GET stats?days=14\|30`                                                                    | Statistik dashboard (+ `daily`, `funnel`, `quality`, v1.15)                                    |
 | `GET stats/shopping`                                                                       | Ringkasan hasil belanja (v1.15); tidak lagi dipakai dashboard sejak v1.22                      |
+| `POST respondents/close-unfinished`                                                        | Anggap selesai semua responden yang belum selesai (FR-A-14, audit; v1.29)                      |
 | `POST respondents/delete`                                                                  | Hapus responden terpilih + turunannya (HAPUS + password, audit; v1.20)                         |
 | `GET stats/profile`                                                                        | Kecenderungan belanja per kelompok untuk dashboard (v1.19)                                     |
 | `GET/POST questions`, `PUT/DELETE questions/:id`, `POST questions/reorder`                 | CRUD soal + versi + reorder                                                                    |
@@ -707,16 +733,16 @@ File (v1.27): `Data Survei Lengkap - <filter> (DD-MM-YYYY HH.mm).xlsx`, CSV `<sh
 
 - **Mobile-first** (target utama layar 360–430 px), lalu tablet/desktop. Semua area sentuh ≥ 44 px.
 - Bahasa santai-sopan, singkat. Tidak ada jargon.
-- Desain modern: kartu `rounded-2xl`, bayangan lembut, ruang putih lega, satu warna aksen utama + warna semantik (sukses/peringatan/bahaya). **Halaman responden: mode terang saja** (mode gelap responden = backlog).
+- **Halaman responden memakai tema "Stempel"** (v1.30): latar navy, kertas putih dengan garis navy tegas, sudut siku, aksen emas, font Plus Jakarta Sans, warna semantik untuk sukses/peringatan/bahaya. Satu tampilan tetap, tanpa mode gelap. Stempel: "SAH" per kolom data diri yang terisi, "Data diri lengkap" setelah mendaftar, "BERES" satu kali di tengah survei (dihitung dari jumlah halaman aktif, tidak diputar ulang saat kembali), "TUNTAS" setelah survei terkirim, "LUNAS" di struk. Stempel hanya hiasan: tidak menahan penyimpanan jawaban, bisa dilewati, dan diam saat `prefers-reduced-motion`.
 - **Halaman admin (`/admin/**`) memakai tema "kertas & tinta"** (v1.13, menggantikan RetroWave v1.4): mode **terang (default) dan gelap**, diganti lewat tombol di header admin, tersimpan di cookie `admin_theme` (tanpa cookie: ikut pengaturan OS). Latar kertas hangat, sidebar tinta gelap, satu aksen hijau-teal tua, font Plus Jakarta Sans, panel datar tanpa glow/gradien. Header admin memuat tombol tema dan tombol **Keluar**. Kedua mode lolos WCAG 2.1 AA (dicek otomatis oleh `e2e/theme.spec.js` @360/@1280). Tema admin tidak boleh bocor ke halaman responden agar tampilan tidak membiaskan perilaku belanja.
-- Animasi halus (150–300 ms), dihormati `prefers-reduced-motion`.
+- Animasi halus (150–300 ms), dihormati `prefers-reduced-motion`. Pengecualian (v1.31): animasi pembuka beranda ±2,25 detik, hanya sekali per tab di `/`, bisa dilewati dengan ketukan atau Escape, dan tidak dirender saat `prefers-reduced-motion`.
 - Aksesibilitas WCAG 2.1 AA: kontras, fokus terlihat, label form, `aria-live` untuk toast & saldo, urutan tab logis. Dipindai otomatis dengan axe-core di e2e (360 & 1280 px) (v1.11).
 
 ### 12.2 Halaman responden
 
 | Rute        | Konten                                                                                                                                               |
 | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`         | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai", tautan "Lanjutkan dengan kode"                                  |
+| `/`         | Landing: judul, deskripsi singkat estimasi waktu (mis. "±10 menit"), tombol "Mulai"                                  |
 | `/mulai`    | Form data diri (kartu tunggal: nama, tanggal lahir, tiga dropdown: jenis kelamin, pendapatan & PayLater)                                             |
 | `/petunjuk` | Petunjuk pengisian (3 paragraf), tombol Lanjut ke survei; status REGISTERED/SURVEYING                                                                |
 | `/simulasi` | Pengantar simulasi belanja dengan saldo awal responden, tombol Mulai belanja; status SHOPPING                                                        |
@@ -747,7 +773,7 @@ Guard: akses rute yang tidak sesuai status → redirect ke `nextRoute` dari `/ap
 1. Semua endpoint admin dilindungi sesi admin; uji otomatis memastikan 401 tanpa sesi.
 2. Validasi input Zod di setiap endpoint; tolak field tak dikenal (`strict`).
 3. Token sesi responden: 32 byte acak (CSPRNG); di DB hanya disimpan **hash SHA-256**. Cookie HttpOnly.
-4. Rate limiting: registrasi, resume, login admin, ekspor (maks 5/menit), impor. Endpoint responden dibatasi **berlapis**: ketat per perangkat/sesi, plus plafon per IP yang longgar dan dapat diatur env, karena banyak responden bisa berbagi satu IP (NAT kantor). Endpoint tulis responden (autosave, submit, keranjang, checkout) dibatasi 300/menit per responden (v1.11).
+4. Rate limiting: registrasi, login admin, ekspor (maks 5/menit), impor. Endpoint responden dibatasi **berlapis**: ketat per perangkat/sesi, plus plafon per IP yang longgar dan dapat diatur env, karena banyak responden bisa berbagi satu IP (NAT kantor). Endpoint tulis responden (autosave, submit, keranjang, checkout) dibatasi 300/menit per responden (v1.11).
 5. Header keamanan: CSP ketat, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options/ frame-ancestors`, HSTS (produksi).
 6. Upload: cek magic bytes, batas ukuran, nama acak, tidak mengeksekusi/menyajikan tipe selain gambar.
 7. Impor Excel: batas ukuran/baris, tanpa mengeksekusi makro/formula; nilai sel dibaca sebagai teks/angka.
@@ -823,7 +849,6 @@ UPLOAD_DIR="backend/uploads"
 TRUST_PROXY=false
 # PG_POOL_MAX=20
 # RATE_LIMIT_REGISTER_PER_IP=300
-# RATE_LIMIT_RESUME_PER_IP=60
 # RATE_LIMIT_EVENTS_PER_IP=5000
 # SMTP_HOST="smtp.gmail.com"                    # v1.17: email lupa password admin
 # SMTP_PORT=587
@@ -843,7 +868,7 @@ Skrip root wajib: `dev`, `dev:lan`, `build`, `start`, `lint`, `test`, `test:e2e`
 
 ### 15.1 Setting awal
 
-`saldoAwal 500000`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`, `paginationMode SECTION`, `questionsPerPage 10`.
+`saldoAwal 500000`, `maxQtyPerProduct 5`, `surveyOpen true`, `randomizeQuestionOrder false`, `randomizeCatalogOrder true`, `paginationMode SECTION`, `questionsPerPage 10`, `autoCloseDays 2`.
 
 ### 15.2 Soal seed: instrumen 60 soal (v1.9)
 
@@ -927,13 +952,13 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 
 ### M2 — Autentikasi & kerangka Admin
 
-- Login/logout, middleware, lockout, rate limit, ganti password, paksa ganti saat pertama login, layout admin, halaman dashboard (statistik dasar), halaman Pengaturan (+ AuditLog).
+- Login/logout, middleware, lockout, rate limit, ganti password, layout admin, halaman dashboard (statistik dasar), halaman Pengaturan (+ AuditLog).
 - **DoD:** Tanpa sesi → 401/redirect; 5 login gagal mengunci akun; perubahan setting tersimpan dan tercatat di audit.
 
 ### M3 — Alur Responden: Registrasi & Sesi
 
-- Landing, form data diri (validasi, draft `localStorage`, fokus ke field kosong), `POST /api/respondents`, cookie sesi, kode lanjut, `GET /api/me`, resume, guard rute, halaman `/ditutup`.
-- **DoD:** Field kosong tidak mengirim & menandai field; usia benar (uji unit termasuk ulang tahun di hari ini/besok); resume dengan kode memulihkan sesi; survei ditutup → registrasi ditolak.
+- Landing, form data diri (validasi, draft `localStorage`, fokus ke field kosong), `POST /api/respondents`, cookie sesi, `GET /api/me`, guard rute, halaman `/ditutup`.
+- **DoD:** Field kosong tidak mengirim & menandai field; usia benar (uji unit termasuk ulang tahun di hari ini/besok); sesi di browser yang sama memulihkan tahap terakhir; survei ditutup → registrasi ditolak.
 
 ### M4 — Survei Likert
 
@@ -977,7 +1002,7 @@ Beberapa produk memiliki `deskripsi` terisi dan sebagian dikosongkan sengaja unt
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Unit (Vitest)                    | `age.ts`, `money.ts`, PRNG & algoritma katalog, penghitung dominan (BR-10), validator Zod, parser/validator impor, formula-injection escaper                                         |
 | Integrasi API (Vitest + DB test) | Guard status, registrasi, autosave, submit tidak lengkap, saldo & kuantitas, checkout idempoten, konkurensi keranjang, 401 admin, rate limit                                         |
-| E2E (Playwright)                 | Jalur bahagia penuh (viewport mobile & desktop), refresh di tiap tahap, resume dengan kode, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
+| E2E (Playwright)                 | Jalur bahagia penuh (viewport mobile & desktop), refresh di tiap tahap, buka lagi link di browser yang sama, sesi kedaluwarsa, soal terlewat, saldo kurang, ekspor admin (unduh & verifikasi sheet), impor dengan error |
 
 ### 17.2 Checklist Penerimaan
 
@@ -1024,7 +1049,7 @@ _Prompt awal yang disarankan untuk agen:_
 
 | Risiko                                                      | Dampak                  | Mitigasi                                                       |
 | ----------------------------------------------------------- | ----------------------- | -------------------------------------------------------------- |
-| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, kode lanjut, keranjang di server              |
+| Responden menutup tab di tengah jalan                       | Data hilang             | Autosave server, sesi 12 jam di browser, keranjang di server              |
 | Manipulasi saldo/harga dari client                          | Data tidak valid        | Validasi & hitung harga di server, transaksi + penguncian      |
 | Admin mengubah soal/produk di tengah pengumpulan data       | Data tidak konsisten    | Versi soal, snapshot, soft delete, tombol tutup survei         |
 | Bias posisi produk di katalog                               | Hasil analisis bias     | Randomisasi seed, simpan posisi, tidak ada sorting             |
@@ -1056,7 +1081,7 @@ flowchart TD
     A([Mulai]) --> B[Isi data diri: nama, tgl lahir, jenis kelamin, pendapatan, PayLater]
     B --> C{Data lengkap & valid?}
     C -- Belum --> B
-    C -- Ya --> D[Buat sesi + kode lanjut]
+    C -- Ya --> D[Buat sesi]
     D --> E[Survei Likert 1-6 + autosave]
     E --> F{Semua soal terisi?}
     F -- Belum --> E
@@ -1078,7 +1103,6 @@ flowchart TD
 | `FORBIDDEN_STAGE`        |  403 | Aksi tidak sesuai status responden                                          |
 | `SURVEY_CLOSED`          |  403 | Survei ditutup admin                                                        |
 | `NOT_FOUND`              |  404 | Sumber daya tidak ada                                                       |
-| `INVALID_CODE`           |  404 | Kode lanjut tidak valid                                                     |
 | `INCOMPLETE_SURVEY`      |  422 | Ada soal belum terjawab                                                     |
 | `INSUFFICIENT_BALANCE`   |  422 | Saldo dummy tidak cukup                                                     |
 | `QTY_EXCEEDS_LIMIT`      |  422 | Melebihi batas qty per produk                                               |

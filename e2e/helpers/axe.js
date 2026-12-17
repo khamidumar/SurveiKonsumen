@@ -11,12 +11,15 @@ async function waitForPageTransition(page) {
   await page.waitForFunction(() => {
     if (document.querySelector('.admin-page-enter-active, .admin-page-leave-active')) return false;
     const root = document.querySelector('#admin-root');
-    // Penanda menu yang sedang meluncur juga ikut ditunggu.
+    // Penanda menu yang meluncur dan animasi masuk sekali jalan (stagger login, .rise) ikut
+    // ditunggu; animasi berulang tanpa akhir (skeleton) tidak, karena tidak pernah selesai.
     return (
       !root ||
-      !root
-        .getAnimations({ subtree: true })
-        .some((a) => a instanceof CSSTransition && a.playState === 'running')
+      !root.getAnimations({ subtree: true }).some((a) => {
+        if (a.playState !== 'running') return false;
+        if (a instanceof CSSTransition) return true;
+        return a instanceof CSSAnimation && a.effect?.getTiming().iterations !== Infinity;
+      })
     );
   });
 }

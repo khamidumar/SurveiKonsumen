@@ -4,6 +4,8 @@ import { ref } from 'vue';
 
 import { cn } from '@/lib/utils.js';
 
+import FieldStamp from './FieldStamp.vue';
+
 /**
  * Dropdown native untuk form data diri. Native `<select>` dipilih karena pemilih bawaan HP
  * paling mudah dipakai untuk opsi berteks panjang dan otomatis aksesibel.
@@ -15,6 +17,7 @@ const props = defineProps({
   options: { type: Array, required: true }, // [{ value, label }]
   error: { type: String, default: '' },
   placeholder: { type: String, default: 'Pilih salah satu' },
+  stamped: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:modelValue']);
 
@@ -24,7 +27,7 @@ defineExpose({ focus: () => selectRef.value?.focus() });
 
 <template>
   <div>
-    <label :for="props.id" class="mb-1.5 block text-sm font-semibold leading-snug">
+    <label :for="props.id" class="mb-3.5 block text-sm font-extrabold leading-snug">
       {{ props.label }} <span class="text-destructive" aria-hidden="true">*</span>
     </label>
     <div class="relative">
@@ -38,7 +41,8 @@ defineExpose({ focus: () => selectRef.value?.focus() });
         :aria-describedby="props.error ? `${props.id}-error` : undefined"
         :class="
           cn(
-            'flex min-h-12 w-full cursor-pointer appearance-none rounded-md border bg-background py-2 pl-3.5 pr-10 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'flex min-h-[3.25rem] w-full cursor-pointer appearance-none border-[3px] py-2 pl-3 pr-10 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            props.stamped ? 'bg-surface' : 'bg-background',
             props.error ? 'border-destructive' : 'border-input',
             props.modelValue ? 'text-foreground' : 'text-muted-foreground',
           )
@@ -55,8 +59,9 @@ defineExpose({ focus: () => selectRef.value?.focus() });
           {{ opt.label }}
         </option>
       </select>
+      <FieldStamp :show="props.stamped" />
       <ChevronDown
-        class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        class="pointer-events-none absolute right-3 top-1/2 size-5 -translate-y-1/2 text-foreground"
         aria-hidden="true"
       />
     </div>

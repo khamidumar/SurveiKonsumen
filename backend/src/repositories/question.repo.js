@@ -203,10 +203,12 @@ export async function retireVersion(db, id) {
   await db.query('UPDATE questions SET is_current = false, is_active = false WHERE id = $1', [id]);
 }
 
-export async function softDelete(db, id) {
+/** Soft delete semua versi satu kode: versi lama masih bisa tampil lewat urutan soal yang beku. */
+export async function softDeleteByCode(db, code) {
   await db.query(
-    `UPDATE questions SET deleted_at = now(), is_active = false, is_current = false WHERE id = $1`,
-    [id],
+    `UPDATE questions SET deleted_at = now(), is_active = false, is_current = false
+      WHERE code = $1 AND deleted_at IS NULL`,
+    [code],
   );
 }
 
@@ -253,6 +255,15 @@ export async function maxCurrentOrder(db) {
   const { rows } = await db.query(
     `SELECT COALESCE(max(sort_order), 0)::int AS n FROM questions
       WHERE is_current = true AND deleted_at IS NULL`,
+  );
+  return rows[0].n;
+}
+
+/** Versi terbesar kode ini, termasuk soal terhapus (UNIQUE (code, version)); 0 bila belum ada. */
+export async function maxVersionOfCode(db, code) {
+  const { rows } = await db.query(
+    'SELECT COALESCE(max(version), 0)::int AS n FROM questions WHERE code = $1',
+    [code],
   );
   return rows[0].n;
 }

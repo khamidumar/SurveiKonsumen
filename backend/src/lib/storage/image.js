@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import sharp from 'sharp';
@@ -89,6 +89,17 @@ export async function saveImageToUploads(buffer, filename) {
   return { publicUrl: `/uploads/${filename}`, filePath };
 }
 
+/** true bila `publicUrl` (`/uploads/x.webp`) masih punya file di folder upload. */
+export async function uploadFileExists(publicUrl) {
+  const file = path.resolve(uploadsDir(), path.basename(publicUrl));
+  try {
+    await access(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Hapus file upload (`/uploads/x.jpg` atau path absolut). Tidak pernah keluar folder upload. */
 export async function deleteUploadFile(publicOrFilePath) {
   const dir = path.resolve(uploadsDir());
@@ -96,8 +107,14 @@ export async function deleteUploadFile(publicOrFilePath) {
     ? path.resolve(dir, path.basename(publicOrFilePath))
     : path.resolve(publicOrFilePath);
   if (!resolved.startsWith(dir + path.sep)) return;
+  // File jpg/png lama bisa punya varian WebP buatan `pnpm uploads:optimize`.
+  const variant = resolved.replace(/\.(jpg|png)$/, '.webp');
+  await Promise.all([...new Set([resolved, variant])].map(unlinkIfExists));
+}
+
+async function unlinkIfExists(file) {
   try {
-    await unlink(resolved);
+    await unlink(file);
   } catch {
     // file sudah tidak ada
   }

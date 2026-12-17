@@ -1,7 +1,7 @@
 # AGENTS.md — Panduan Kerja AI Agent
 
 Dokumen ini dibaca otomatis oleh AI coding agent (OpenCode, Codex, dan sejenisnya) di setiap sesi.
-Sumber kebenaran produk adalah **`PRD.md` (v1.18)**. Dokumen ini hanya mengatur **cara bekerja**.
+Sumber kebenaran produk adalah **`PRD.md` (v1.32)**. Dokumen ini hanya mengatur **cara bekerja**.
 
 > **Prioritas aturan:** instruksi eksplisit dari pemilik repo di sesi berjalan > `AGENTS.md` > `PRD.md` > kebiasaan umum.
 > Jika `AGENTS.md` dan `PRD.md` bertentangan soal perilaku produk, **`PRD.md` menang**. Soal cara kerja, **`AGENTS.md` menang**.
@@ -153,7 +153,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 - Gunakan komponen shadcn-vue (`frontend/src/components/ui/`) dan token tema; jangan menulis warna/ukuran acak di banyak tempat. Ubah hanya kelas/varian komponen, bukan struktur Reka UI (atribut aksesibilitas).
 - Tangani tiga keadaan di setiap layar data: **loading, kosong, error**.
 - **Setiap tugas UI wajib diverifikasi pada 360 px dan 1280 px (tes e2e viewport); tugas tidak boleh dicentang sebelum lulus.**
-- **Setiap tugas UI/UX wajib memuat skill `antislop` (`.claude/skills/`) beserta `antislop-ui`, `antislop-layoutmobile`, dan `antislop-human` sebelum menulis atau mengubah komponen; `antislop-copywriting` untuk teks antarmuka.** Arah desain sudah ditetapkan: token tema yang ada (admin "kertas & tinta" terang/gelap di `admin-theme.css`, responden terang). Skill ini filter, bukan pengganti aturan di dokumen ini; bila bertentangan, `AGENTS.md` menang.
+- **Setiap tugas UI/UX wajib memuat skill `antislop` (`.claude/skills/`) beserta `antislop-ui`, `antislop-layoutmobile`, dan `antislop-human` sebelum menulis atau mengubah komponen; `antislop-copywriting` untuk teks antarmuka.** Arah desain sudah ditetapkan: token tema yang ada (admin "kertas & tinta" terang/gelap di `admin-theme.css`, responden "Stempel" navy & emas di `respondent-theme.css`). Skill ini filter, bukan pengganti aturan di dokumen ini; bila bertentangan, `AGENTS.md` menang.
 
 ---
 
@@ -164,7 +164,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 - Hash password: `bcryptjs` cost 12. Token sesi responden: 32 byte CSPRNG, **simpan hash SHA-256** di DB, cookie `HttpOnly` + `SameSite=Lax` (+ `Secure` di produksi).
 - Seluruh `/api/admin/**` dilindungi middleware `requireAdmin` (401) dan halaman `/admin/**` oleh guard router (redirect ke login). Ada tes yang memastikan 401 tanpa sesi untuk setiap route admin.
 - Verifikasi header `Origin` pada semua request mutasi (CSRF).
-- Rate limit: registrasi, resume, login admin, ekspor, impor.
+- Rate limit: registrasi, login admin, ekspor, impor.
 - Upload gambar: verifikasi **magic bytes**, batas 2 MB, nama file diacak, hanya jpg/png/webp.
 - Impor Excel: batas 5 MB / 2.000 baris, baca sebagai data (bukan eksekusi), gunakan **exceljs** (bukan `xlsx`/SheetJS untuk file tak tepercaya).
 - **Jangan mencatat PII** (nama, tanggal lahir) di log. Gunakan `ID_Responden`/`id`.
@@ -178,7 +178,7 @@ Aturan ini adalah inti integritas data penelitian. Pelanggaran dianggap bug krit
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Unit** (Vitest)                             | `age.js` (termasuk hari ulang tahun), `money.js`, PRNG & algoritma katalog, penentuan kategori/kriteria dominan (BR-10), validator Zod, validator baris impor, escaper formula injection                                                    |
 | **Integrasi API** (Supertest → `createApp()`) | Guard status, registrasi, autosave, submit tidak lengkap (`INCOMPLETE_SURVEY`), saldo/qty/produk di luar katalog, checkout idempoten, **konkurensi keranjang**, 401 admin, rate limit                                                       |
-| **E2E** (Playwright)                          | Jalur penuh laki-laki dan perempuan (viewport mobile + desktop), refresh di tiap tahap, resume dengan kode lanjut, soal terlewat → scroll ke soal kosong, saldo kurang, ekspor admin (unduh + verifikasi 8 sheet), impor dengan baris error |
+| **E2E** (Playwright)                          | Jalur penuh laki-laki dan perempuan (viewport mobile + desktop), refresh di tiap tahap, buka lagi link di browser yang sama (sesi 12 jam), soal terlewat → scroll ke soal kosong, saldo kurang, ekspor admin (unduh + verifikasi 8 sheet), impor dengan baris error |
 
 Aturan tes:
 

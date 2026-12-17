@@ -5,6 +5,7 @@ import { withTestDb } from './helpers/db.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
+  fillRegistration,
   GENDER_FIELD_LABEL,
   INCOME_LABEL,
   PAYLATER_LABEL_TEXT,
@@ -12,8 +13,6 @@ import {
   setRespondentStatus,
   setSurveyOpen,
 } from './helpers/respondent.js';
-
-const CODE = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/;
 
 test.describe('Registrasi & sesi responden', () => {
   test.beforeEach(async () => {
@@ -28,9 +27,7 @@ test.describe('Registrasi & sesi responden', () => {
   for (const vp of VIEWPORTS) {
     test(`landing → mulai: field kosong, draft saat refresh, daftar @ ${vp.name}`, async ({
       page,
-      context,
     }) => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/');
       await page.getByRole('link', { name: 'Mulai' }).click();
@@ -88,7 +85,12 @@ test.describe('Registrasi & sesi responden', () => {
       await tanggal.fill('1998-04-12');
       await expect(tanggal).toHaveAttribute('aria-invalid', 'false');
       await submit.click();
-      await expect(page.getByText('Data tersimpan')).toBeVisible();
+      // Karcis "Data diri lengkap" tampil, lalu sobek sendiri ke Petunjuk tanpa diklik.
+      const ticket = page.getByTestId('ticket-transition');
+      await expect(ticket).toBeVisible();
+      await assertNoHorizontalScroll(page, vp.width);
+      await expect(page).toHaveURL(/\/petunjuk$/);
+      await expect(ticket).toHaveCount(0);
       const stored = await withTestDb(async (db) => {
         const { rows } = await db.query(
           'SELECT gender, pendapatan, paylater FROM respondents WHERE nama = $1',
@@ -101,48 +103,78 @@ test.describe('Registrasi & sesi responden', () => {
         pendapatan: '1_3JT',
         paylater: 'TIDAK_TAHU',
       });
-      const code = (await page.locator('p.font-mono').textContent()).trim();
-      expect(code).toMatch(CODE);
-
-      // Tombol salin: kode masuk ke clipboard dan pengguna diberi tahu.
-      await page.getByRole('button', { name: 'Salin kode lanjut' }).click();
-      await expect(page.getByText('Kode disalin.')).toBeVisible();
-      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
       expect(await page.evaluate(() => localStorage.getItem('survei.registrationDraft.v2'))).toBe(
         null,
       );
 
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
-      await expect(page).toHaveURL(/\/petunjuk$/);
-      await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
       await expect(page).toHaveURL(/\/survei$/);
       await expect(page.getByRole('heading', { name: /^Halo, /, level: 1 })).toBeVisible();
-      await expect(page.getByText(code)).toBeVisible();
+      await expect(page.locator('header')).not.toContainText(/kode/i);
       await assertNoHorizontalScroll(page, vp.width);
     });
   }
 
-  test('resume dengan kode lanjut di perangkat lain (kode huruf kecil tanpa tanda hubung)', async ({
-    browser,
-    page,
-  }) => {
-    const r = await registerViaApi(browser, { nama: 'Uji Daftar Resume' });
-    await setRespondentStatus(r.id, 'SHOPPING');
+  for (const vp of VIEWPORTS) {
+    test(`buka link lagi di browser yang sama langsung melanjutkan @ ${vp.name}`, async ({
+      browser,
+      page,
+    }) => {
+      const r = await registerViaApi(browser, { nama: 'Uji Daftar Kembali' });
+      try {
+        await page.context().addCookies(r.cookies);
+        await page.setViewportSize({ width: vp.width, height: vp.height });
+        await page.goto('/');
+        await expect(page).toHaveURL(/\/survei$/);
+        await page.goto('/mulai');
+        await expect(page).toHaveURL(/\/survei$/);
 
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Lanjutkan dengan kode' }).click();
-    await page.getByLabel(/Kode/).fill('ZZZZ9999');
-    await page.getByRole('button', { name: /Lanjutkan/ }).click();
-    await expect(page.getByRole('alert')).toHaveText(
-      'Kode lanjut tidak valid. Periksa kembali kode Anda.',
-    );
+        await setRespondentStatus(r.id, 'SHOPPING');
+        await page.goto('/');
+        await expect(page).toHaveURL(/\/belanja$/);
 
-    await page.getByLabel(/Kode/).fill(r.resumeCode.replace('-', '').toLowerCase());
-    await page.getByRole('button', { name: /Lanjutkan/ }).click();
-    await expect(page).toHaveURL(/\/belanja$/);
-    await expect(page.getByText(r.resumeCode)).toBeVisible();
-    await deleteRespondent(r.id);
+        // Sudah selesai: beranda biasa.
+        await setRespondentStatus(r.id, 'COMPLETED');
+        await page.goto('/');
+        await expect(page.getByRole('link', { name: 'Mulai isi survei' })).toBeVisible();
+        await expect(page.getByText(/dengan kode/i)).toHaveCount(0);
+      } finally {
+        await deleteRespondent(r.id);
+      }
+    });
+  }
+
+  test('diam lebih dari 12 jam: mulai dari awal lagi', async ({ browser, page }) => {
+    const r = await registerViaApi(browser, { nama: 'Uji Daftar Kedaluwarsa' });
+    try {
+      await withTestDb((db) =>
+        db.query(
+          `UPDATE respondents SET last_active_at = now() - interval '13 hours' WHERE id = $1`,
+          [r.id],
+        ),
+      );
+      await page.context().addCookies(r.cookies);
+      await page.goto('/');
+      await expect(page.getByRole('link', { name: 'Mulai isi survei' })).toBeVisible();
+      await expect(page).toHaveURL(/\/$/);
+      await page.goto('/survei');
+      await expect(page).toHaveURL(/\/$/);
+    } finally {
+      await deleteRespondent(r.id);
+    }
+  });
+
+  test('karcis bisa dilewati dengan Escape; link lama /lanjutkan ke beranda', async ({ page }) => {
+    await page.goto('/lanjutkan');
+    await expect(page).toHaveURL(/\/$/);
+
+    await page.goto('/mulai');
+    await fillRegistration(page, { nama: 'Uji Daftar Lewati' });
+    await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
+    await expect(page.getByTestId('ticket-transition')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('ticket-transition')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/petunjuk$/);
   });
 
   test('guard status: tanpa sesi → beranda; status salah → halaman tahapnya; refresh tetap', async ({
@@ -174,6 +206,6 @@ test.describe('Registrasi & sesi responden', () => {
     await page.goto('/mulai');
     await expect(page).toHaveURL(/\/ditutup$/);
     await expect(page.getByRole('heading', { name: 'Survei sedang ditutup' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Lanjutkan dengan kode' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /kode/i })).toHaveCount(0);
   });
 });

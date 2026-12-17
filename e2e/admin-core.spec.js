@@ -57,6 +57,13 @@ test.describe('Admin: login, pengaturan, ganti password', () => {
 
     await page.reload();
     await expect(page.getByLabel('Maks qty per produk')).toHaveValue('7');
+
+    // Kolom angka yang dikosongkan tidak boleh tersimpan sebagai 0.
+    const saldoBefore = await readSetting('saldo_awal');
+    await page.getByLabel('Saldo awal (Rp)').fill('');
+    await page.getByRole('button', { name: 'Simpan' }).click();
+    await expect(page.getByRole('alert')).toContainText('Saldo awal (Rp) belum diisi.');
+    expect(await readSetting('saldo_awal')).toBe(saldoBefore);
   });
 
   test('@ 1280: akun password awal masuk ke Dashboard, ganti password lewat menu profil, lalu login ulang', async ({

@@ -70,6 +70,31 @@ test.describe('Admin: produk & impor', () => {
   });
 
   for (const vp of VIEWPORTS) {
+    test(`form produk memfokuskan kolom pertama setelah terbuka @ ${vp.width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.goto('/admin/produk');
+      await page.getByRole('button', { name: 'Tambah produk' }).click();
+      await expect(page.getByLabel('Kode produk')).toBeFocused();
+    });
+
+    test(`form produk tidak merebut fokus dari kolom yang sedang diisi @ ${vp.width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(vp);
+      await page.goto('/admin/produk');
+      await page.getByRole('button', { name: 'Tambah produk' }).click();
+      const harga = page.getByLabel('Harga normal (Rp)');
+      await harga.focus();
+      // Gaya inline transisi dihapus tepat sebelum event `opened`: itu tanda animasi selesai.
+      const panel = page.locator(
+        'div:has(> div.pt-6 > div > h2:text-is("Tambah produk"))',
+      );
+      await expect(panel).not.toHaveAttribute('style', /height/);
+      await expect(harga).toBeFocused();
+    });
+
     test(`CRUD produk @ ${vp.width}`, async ({ page }) => {
       const kode = `E2EP${vp.tag}`;
       await page.setViewportSize(vp);

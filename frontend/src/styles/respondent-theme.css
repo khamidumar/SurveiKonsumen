@@ -1,0 +1,274 @@
+/*
+ * Tema responden "Stempel" (PRD v1.30 §12.1): kertas putih di atas latar navy, garis tegas,
+ * bayangan emas, stempel biru di momen selesai. Kelas `theme-stamp` dipasang di <html> hanya
+ * pada rute non-admin, sehingga dialog dan sheet yang di-portal ke <body> ikut memakainya.
+ */
+html.theme-stamp {
+  --stamp-gold: 45 100% 58%; /* #FFC928 */
+  --stamp-ink: 220 75% 36%; /* #1746A2, 8,6:1 di atas putih */
+
+  --background: 0 0% 100%;
+  --surface: 49 100% 92%; /* #FFF6D6 */
+  --foreground: 222 75% 17%; /* #0B1F4D */
+
+  --card: 0 0% 100%;
+  --card-foreground: 222 75% 17%;
+
+  --primary: 222 75% 17%;
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 49 100% 92%;
+  --secondary-foreground: 222 75% 17%;
+
+  --muted: 220 24% 94%;
+  --muted-foreground: 221 24% 25%;
+
+  --accent: 49 100% 92%;
+  --accent-foreground: 222 75% 17%;
+
+  --destructive: 358 83% 34%; /* #9F1015 */
+  --destructive-foreground: 0 0% 100%;
+
+  --border: 222 75% 17%;
+  --input: 222 75% 17%;
+  --ring: 224 76% 48%;
+
+  --radius: 0px;
+}
+
+/* Latar halaman responden. */
+.stamp-page {
+  min-height: 100dvh;
+  background-color: hsl(var(--primary));
+}
+
+/* Kertas: wadah utama tiap halaman. */
+.stamp-paper {
+  position: relative;
+  margin-right: 0.5rem;
+  border: 4px solid hsl(var(--primary));
+  background-color: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 8px 8px 0 hsl(var(--stamp-gold));
+  padding: 1.375rem 1rem 1.5rem;
+}
+
+@media (min-width: 600px) {
+  .stamp-paper {
+    padding: 1.75rem;
+  }
+}
+
+.stamp-title {
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  line-height: 1.05;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+/* Cap stempel: dipakai overlay, data diri, dan struk. */
+.stamp-mark {
+  display: inline-block;
+  width: fit-content;
+  border: max(3px, 0.12em) double hsl(var(--stamp-ink));
+  border-radius: 0.2em;
+  background-color: #fff;
+  color: hsl(var(--stamp-ink));
+  padding: 0.12em 0.2em;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(-10deg);
+}
+
+.stamp-slam {
+  animation: stamp-slam 0.3s cubic-bezier(0.6, 0, 1, 1) both;
+}
+
+.stamp-fade {
+  animation: stamp-fade 0.2s both;
+}
+
+@keyframes stamp-slam {
+  from {
+    opacity: 0;
+    scale: 4;
+  }
+}
+
+@keyframes stamp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-slam,
+  .stamp-fade {
+    animation: none;
+  }
+}
+
+/* Karcis setelah data diri tersimpan (v1.32). Waktu jatuhnya mengikuti useTicketTransition.js. */
+.ticket-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 1.5rem;
+}
+
+.ticket-layer:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.ticket-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: hsl(var(--primary));
+  animation: ticket-fade-in 180ms both;
+}
+
+.ticket {
+  position: relative;
+  display: block;
+  width: min(100%, 18.125rem);
+  filter: drop-shadow(8px 8px 0 hsl(var(--stamp-gold)));
+  rotate: -3deg;
+  animation: ticket-in 380ms 60ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+.ticket-half {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+  background-color: #fff;
+  color: hsl(var(--primary));
+  padding: 1.625rem 1rem;
+  text-align: center;
+}
+
+.ticket-top {
+  height: 8.5rem;
+  justify-content: center;
+  border-bottom: 3px dashed hsl(var(--primary));
+}
+
+.ticket-title {
+  font-size: clamp(1.875rem, 9vw, 2.375rem);
+  font-weight: 900;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.ticket-cut {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(8.5rem - 4px);
+  z-index: 1;
+  height: 5px;
+  background-color: hsl(var(--stamp-ink));
+  transform-origin: left;
+  animation: ticket-cut 400ms 540ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.ticket-bars {
+  display: block;
+  width: min(100%, 11.875rem);
+  height: 2.875rem;
+  background: repeating-linear-gradient(
+    90deg,
+    hsl(var(--primary)) 0 3px,
+    transparent 3px 7px,
+    hsl(var(--primary)) 7px 12px,
+    transparent 12px 15px,
+    hsl(var(--primary)) 15px 17px,
+    transparent 17px 23px
+  );
+}
+
+.ticket-layer.is-tearing .ticket-backdrop {
+  animation: ticket-fade-out 450ms 120ms both;
+}
+
+.ticket-layer.is-tearing .ticket-cut {
+  animation: none;
+  opacity: 0;
+}
+
+.ticket-layer.is-tearing .ticket-top {
+  animation: ticket-fall-up 620ms cubic-bezier(0.5, 0, 1, 1) both;
+}
+
+.ticket-layer.is-tearing .ticket-bottom {
+  animation: ticket-fall-down 620ms cubic-bezier(0.5, 0, 1, 1) both;
+}
+
+@keyframes ticket-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ticket-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ticket-in {
+  from {
+    opacity: 0;
+    translate: 0 60px;
+    rotate: 3deg;
+  }
+  to {
+    rotate: -3deg;
+  }
+}
+
+@keyframes ticket-cut {
+  from {
+    transform: scaleX(0);
+  }
+  80% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes ticket-fall-up {
+  25% {
+    translate: -10px -14px;
+    rotate: -5deg;
+  }
+  to {
+    translate: -90px -100vh;
+    rotate: -24deg;
+  }
+}
+
+@keyframes ticket-fall-down {
+  25% {
+    translate: 10px 14px;
+    rotate: 5deg;
+  }
+  to {
+    translate: 100px 100vh;
+    rotate: 26deg;
+  }
+}

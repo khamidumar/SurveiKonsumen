@@ -171,16 +171,34 @@ export async function findByKodes(db, kodes) {
   return rows.map(mapProduct);
 }
 
+/** Kolom opsional impor: kolom DB → header file yang mengisinya. */
+const OPTIONAL_IMPORT_COLUMNS = {
+  harga_diskon: 'harga_diskon',
+  ongkir: 'ongkir',
+  deskripsi: 'deskripsi',
+  is_active: 'aktif',
+};
+
+function importedAssignment(column, headers) {
+  const header = OPTIONAL_IMPORT_COLUMNS[column];
+  if (!header || headers.includes(header)) return `${column} = EXCLUDED.${column}`;
+  if (column === 'is_active') {
+    return 'is_active = CASE WHEN products.deleted_at IS NOT NULL THEN true ELSE products.is_active END';
+  }
+  return `${column} = products.${column}`;
+}
+
 /**
  * Upsert satu baris impor berdasarkan `kode`. Produk terhapus diaktifkan kembali.
+ * Kolom opsional yang tidak ada di header file tidak menimpa nilai lama.
  * `foto_url` impor hanya dipakai bila produk belum punya foto upload.
  * Hasil `{ inserted }` (true bila baris baru).
  */
-export async function upsertImported(db, p) {
+export async function upsertImported(db, p, headers) {
   const cols = ['kode', ...PRODUCT_WRITE_FIELDS.map(([c]) => c)];
   const values = [p.kode, ...PRODUCT_WRITE_FIELDS.map(([, k]) => p[k] ?? null)];
   const updates = PRODUCT_WRITE_FIELDS.filter(([c]) => c !== 'foto_url')
-    .map(([c]) => `${c} = EXCLUDED.${c}`)
+    .map(([c]) => importedAssignment(c, headers))
     .join(', ');
   const { rows } = await db.query(
     `INSERT INTO products (${cols.join(', ')})
@@ -215,4 +233,14 @@ export async function lockFotoByIds(db, ids) {
     [valid],
   );
   return rows.map(mapProduct);
+}
+
+/** File foto masih dipakai produk mana pun atau snapshot katalog responden. */
+export async function isPhotoReferenced(db, fotoUrl) {
+  const { rows } = await db.query(
+    `SELECT EXISTS (SELECT 1 FROM products WHERE foto_url = $1)
+         OR EXISTS (SELECT 1 FROM product_displays WHERE snapshot->>'fotoUrl' = $1) AS used`,
+    [fotoUrl],
+  );
+  return rows[0].used;
 }

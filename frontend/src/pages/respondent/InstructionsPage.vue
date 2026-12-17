@@ -16,13 +16,8 @@ onMounted(async () => {
 
 <template>
   <main class="mx-auto flex w-full max-w-2xl flex-col px-4 pb-10 pt-6 sm:px-6">
-    <section class="rounded-lg border bg-card p-4 sm:p-6" aria-labelledby="petunjuk-title">
-      <h1
-        id="petunjuk-title"
-        ref="heading"
-        tabindex="-1"
-        class="text-2xl font-bold tracking-tight outline-none"
-      >
+    <section class="stamp-paper" aria-labelledby="petunjuk-title">
+      <h1 id="petunjuk-title" ref="heading" tabindex="-1" class="stamp-title outline-none">
         Petunjuk pengisian
       </h1>
       <div class="mt-4 space-y-3 text-base leading-relaxed">

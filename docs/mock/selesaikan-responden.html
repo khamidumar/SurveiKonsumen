@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: pengerjaan responden + Selesaikan semua</title>
+<style>
+  :root {
+    --bg: #e0e5ec; --fg: #1e2533; --muted-fg: #4a5568; --muted: #d3d9e3; --border: #c5cdd9;
+    --input: #6b7a94; --ring: #4a68e0; --primary: #2f46c0; --on-primary: #fff;
+    --warn: #7a4200; --ok: #166534; --l: #fff; --d: #a3b1c6;
+  }
+  :root[data-theme="dark"] {
+    --bg: #252b3a; --fg: #e6eaf5; --muted-fg: #a9b3c9; --muted: #2f3748; --border: #3a4356;
+    --input: #8793ad; --ring: #94abff; --primary: #94abff; --on-primary: #14183a;
+    --warn: #fbbf24; --ok: #4ade80; --l: #30384b; --d: #171b25;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.5 'Plus Jakarta Sans', system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 96px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .note { color: var(--muted-fg); font-size: 14px; margin: 6px 0 0; }
+  section { margin-top: 48px; }
+  .label { font-size: 13px; font-weight: 600; color: var(--muted-fg); margin: 0 0 12px; }
+  .panel { background: var(--bg); border-radius: 18px; padding: 20px;
+           box-shadow: -5px -5px 10px var(--l), 5px 5px 10px var(--d); }
+  button, select, input { font: inherit; color: inherit; }
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 14px; border: 1px solid transparent;
+         background: var(--bg); cursor: pointer; font-weight: 600;
+         box-shadow: -3px -3px 6px var(--l), 3px 3px 6px var(--d); }
+  .btn:hover { border-color: var(--primary); }
+  .btn:active { box-shadow: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); }
+  .btn.primary { background: var(--primary); color: var(--on-primary); }
+  .btn:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; border-color: var(--border); }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .head { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .scroll { overflow-x: auto; margin-top: 18px; }
+  table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 12px; vertical-align: top; }
+  th { font-weight: 600; background: var(--muted); }
+  td { border-top: 1px solid var(--border); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  .b-survey { color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); }
+  .b-shop { color: var(--primary); background: color-mix(in srgb, var(--primary) 15%, transparent); }
+  .b-done { color: var(--ok); background: color-mix(in srgb, var(--ok) 15%, transparent); }
+  .prog { display: block; margin-top: 6px; font-size: 12px; color: var(--muted-fg);
+          font-variant-numeric: tabular-nums; max-width: 18ch; }
+  .new { outline: 2px dashed var(--primary); outline-offset: 3px; }
+  body.clean .new { outline: none; }
+  dialog { border: 0; border-radius: 18px; padding: 24px; width: min(460px, calc(100vw - 32px));
+           background: var(--bg); color: var(--fg); box-shadow: 0 10px 30px rgb(0 0 0 / .25); }
+  dialog::backdrop { background: rgb(24 30 44 / .55); }
+  dialog h3 { margin: 0 0 8px; font-size: 18px; }
+  dialog ul { margin: 12px 0 0; padding-left: 20px; }
+  dialog li { margin-top: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .field label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .field input { width: 100%; height: 44px; padding: 0 12px; border-radius: 12px;
+                 border: 1px solid var(--input); background: var(--bg);
+                 box-shadow: inset 2px 2px 5px var(--d), inset -2px -2px 5px var(--l); }
+  .field small { display: block; margin-top: 8px; color: var(--muted-fg); font-size: 12px; }
+  .alert { border-radius: 14px; padding: 16px; font-size: 14px; color: var(--warn);
+           border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+           background: color-mix(in srgb, var(--warn) 10%, transparent); }
+  .pair { display: grid; gap: 14px; }
+  .cap { font-size: 12px; color: var(--muted-fg); margin: 8px 0 0; }
+  .empty { border: 1px dashed var(--border); border-radius: 14px; padding: 16px; font-size: 14px; color: var(--muted-fg); }
+  [hidden] { display: none !important; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+           width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 14px;
+           background: var(--fg); color: var(--bg); font-size: 14px; }
+</style>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Mock: sampai mana + tombol Selesaikan semua</h1>
+      <p class="note">Garis putus-putus biru = bagian yang baru. Nama dan angka hanya contoh. Tombol bisa diklik.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="marks" type="button">Sembunyikan garis</button>
+      <button class="btn" id="theme" type="button">Mode gelap</button>
+      <button class="btn" id="reset" type="button">Ulangi</button>
+    </div>
+  </header>
+
+  <section>
+    <p class="label">1. Menu Responden</p>
+    <div class="panel">
+      <div class="head">
+        <div>
+          <h2>Data Responden</h2>
+          <p class="note">Pantau progres responden dan buka detail jawaban, katalog, transaksi, serta log perilaku.</p>
+        </div>
+        <button class="btn new" id="open" type="button">Selesaikan semua (36)</button>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>No</th><th>ID</th><th>Nama</th><th>Usia</th><th>Status</th><th>Kriteria dominan dibeli</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>R-00145</td><td>Contoh A</td><td>22</td>
+              <td><span class="badge b-survey">Mengisi survei</span><span class="prog new">23 dari 60 soal</span></td><td>-</td></tr>
+            <tr><td>2</td><td>R-00144</td><td>Contoh B</td><td>31</td>
+              <td><span class="badge b-survey">Mengisi survei</span><span class="prog new">Belum menjawab</span></td><td>-</td></tr>
+            <tr><td>3</td><td>R-00143</td><td>Contoh C</td><td>27</td>
+              <td><span class="badge b-shop">Belanja</span><span class="prog new">Survei lengkap, belum checkout</span></td><td>-</td></tr>
+            <tr><td>4</td><td>R-00142</td><td>Contoh D</td><td>19</td>
+              <td><span class="badge b-done">Selesai</span></td><td>Diskon besar</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="cap">Label status dan filter tetap yang sekarang. Yang sudah Selesai tidak diberi keterangan tambahan.</p>
+  </section>
+
+  <section>
+    <p class="label">2. Pengaturan</p>
+    <div class="panel">
+      <div class="grid">
+        <div class="field"><label for="f1">Saldo awal (Rp)</label><input id="f1" type="number" value="500000"></div>
+        <div class="field"><label for="f2">Maks qty per produk</label><input id="f2" type="number" value="5"></div>
+        <div class="field new" style="border-radius:12px">
+          <label for="f3">Anggap selesai setelah tidak aktif (hari)</label>
+          <input id="f3" type="number" min="0" max="365" value="2">
+          <small>Isi 0 kalau tidak mau otomatis.</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="label">3. Kotak kuning di halaman Soal</p>
+    <div class="panel pair">
+      <div>
+        <div class="alert">Ada 36 responden berstatus SURVEYING/SHOPPING. Perubahan soal tidak dikunci, tetapi disarankan menutup survei dulu sebelum mengubah soal aktif.</div>
+        <p class="cap">Sekarang</p>
+      </div>
+      <div>
+        <div class="alert new" id="after">3 orang masih mengisi survei. Soal tetap bisa diedit. Mereka akan tetap mengisi soal versi lama, versi baru muncul untuk responden berikutnya.</div>
+        <div class="empty new" id="after-empty" hidden>(kotak kuning tidak muncul)</div>
+        <p class="cap" id="after-cap">Sesudah, kalau ada 3 orang yang aktif dalam 2 hari terakhir. Klik "Selesaikan semua" di atas untuk melihat kotak ini hilang.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <h3 id="dlg-title">Anggap 36 responden selesai?</h3>
+  <p style="margin:0">Mereka belum sampai checkout. Setelah ini:</p>
+  <ul>
+    <li>Kotak kuning di halaman Soal akan hilang.</li>
+    <li>Status mereka tetap. Mereka tetap muncul di filter "Mengisi survei" atau "Belanja", termasuk di Data &amp; Ekspor.</li>
+    <li>Jawaban mereka tidak dihapus.</li>
+    <li>Kalau ada yang kembali, dia tetap bisa melanjutkan.</li>
+  </ul>
+  <div class="actions">
+    <button class="btn" id="cancel" type="button">Batal</button>
+    <button class="btn primary" id="ok" type="button">Selesaikan 36 responden</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden>36 responden dianggap selesai.</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  let timer;
+  function setDone(done) {
+    $('open').disabled = done;
+    $('open').textContent = done ? 'Tidak ada yang perlu diselesaikan' : 'Selesaikan semua (36)';
+    $('after').hidden = done;
+    $('after-empty').hidden = !done;
+    $('after-cap').textContent = done
+      ? 'Sesudah tombol diklik. Kotak muncul lagi kalau ada yang kembali mengisi.'
+      : 'Sesudah, kalau ada 3 orang yang aktif dalam 2 hari terakhir. Klik "Selesaikan semua" di atas untuk melihat kotak ini hilang.';
+  }
+  $('open').onclick = () => $('dlg').showModal();
+  $('cancel').onclick = () => $('dlg').close();
+  $('ok').onclick = () => {
+    $('dlg').close(); setDone(true);
+    $('toast').hidden = false;
+    clearTimeout(timer); timer = setTimeout(() => ($('toast').hidden = true), 3500);
+  };
+  $('reset').onclick = () => { setDone(false); $('toast').hidden = true; };
+  $('marks').onclick = (e) => {
+    e.target.textContent = document.body.classList.toggle('clean') ? 'Tampilkan garis' : 'Sembunyikan garis';
+  };
+  $('theme').onclick = (e) => {
+    const dark = root.dataset.theme !== 'dark';
+    root.dataset.theme = dark ? 'dark' : 'light';
+    e.target.textContent = dark ? 'Mode terang' : 'Mode gelap';
+  };
+</script>
+</body>
+</html>

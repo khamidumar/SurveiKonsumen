@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PRODUCT_CRITERIA_VALUES } from '../constants.js';
+import { MAX_DB_INT } from './product.js';
 
 export const PRODUCT_IMPORT_HEADERS = [
   'kode_produk',
@@ -88,12 +89,14 @@ export function validateProductImportRow(row) {
   const hargaNormal = parseIntStrict(row.harga_normal ?? '');
   if (hargaNormal === null || hargaNormal <= 0)
     messages.push('harga_normal harus bilangan bulat > 0.');
+  else if (hargaNormal > MAX_DB_INT) messages.push(`harga_normal maksimal ${MAX_DB_INT}.`);
 
   const hargaDiskonRaw = (row.harga_diskon ?? '').trim();
   let hargaDiskon = null;
   if (hargaDiskonRaw) {
     const d = parseIntStrict(hargaDiskonRaw);
     if (d === null || d <= 0) messages.push('harga_diskon harus bilangan bulat > 0.');
+    else if (d > MAX_DB_INT) messages.push(`harga_diskon maksimal ${MAX_DB_INT}.`);
     else hargaDiskon = d;
   }
   if (hargaNormal !== null && hargaDiskon !== null && hargaDiskon >= hargaNormal) {
@@ -107,6 +110,7 @@ export function validateProductImportRow(row) {
   const jumlahTerjual = parseIntStrict(row.jumlah_terjual ?? '');
   if (jumlahTerjual === null || jumlahTerjual < 0)
     messages.push('jumlah_terjual harus bilangan bulat >= 0.');
+  else if (jumlahTerjual > MAX_DB_INT) messages.push(`jumlah_terjual maksimal ${MAX_DB_INT}.`);
 
   // Opsional: kosong = 0 (gratis ongkir); ditagih sekali per produk di keranjang.
   const ongkirRaw = (row.ongkir ?? '').trim();

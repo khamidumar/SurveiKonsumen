@@ -29,14 +29,6 @@ export function register(
   return withDevice(req, device).send(body);
 }
 
-export function resume(code, { ip = nextIp(), device } = {}) {
-  const req = api()
-    .post('/api/respondents/resume')
-    .set('Origin', ORIGIN())
-    .set('X-Forwarded-For', ip);
-  return withDevice(req, device).send({ code });
-}
-
 export function ridCookie(res) {
   const cookie = (res.headers['set-cookie'] ?? []).find((c) => c.startsWith('rid='));
   return cookie?.split(';')[0] ?? '';

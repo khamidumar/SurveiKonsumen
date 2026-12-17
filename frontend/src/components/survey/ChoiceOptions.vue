@@ -59,11 +59,11 @@ function onKeydown(event) {
       :tabindex="isTabStop(index + 1) ? 0 : -1"
       :class="
         cn(
-          'flex min-h-12 w-full items-start gap-3 rounded-md border px-3 py-2.5 text-left text-[0.9375rem] leading-snug transition-colors',
+          'flex min-h-12 w-full items-start gap-2.5 border-[3px] p-1.5 pr-2 text-left text-[0.9375rem] font-semibold leading-snug transition-colors min-[480px]:gap-3',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           modelValue === index + 1
-            ? 'border-primary bg-accent text-foreground'
-            : 'border-border bg-background text-foreground hover:border-input hover:bg-surface active:bg-muted',
+            ? 'border-primary bg-primary text-primary-foreground'
+            : 'border-border bg-background text-foreground hover:bg-muted active:bg-muted',
         )
       "
       @click="emit('select', index + 1)"
@@ -72,16 +72,16 @@ function onKeydown(event) {
         aria-hidden="true"
         :class="
           cn(
-            'flex size-7 shrink-0 items-center justify-center rounded-md border text-xs font-semibold',
+            'flex size-8 shrink-0 items-center justify-center border-[3px] text-xs font-extrabold',
             modelValue === index + 1
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-background text-muted-foreground',
+              ? 'border-[hsl(var(--stamp-gold))] bg-[hsl(var(--stamp-gold))] text-primary'
+              : 'border-input bg-background text-foreground',
           )
         "
       >
         {{ CHOICE_LETTERS[index] }}
       </span>
-      <span class="pt-[3px]">
+      <span class="pt-[6px]">
         <span class="sr-only">{{ CHOICE_LETTERS[index] }}. </span>{{ text }}
       </span>
     </button>

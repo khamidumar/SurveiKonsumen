@@ -23,7 +23,7 @@ Stack: Node 22+ (ES Modules, tanpa TypeScript), pnpm workspace (`backend/`, `fro
    pnpm dev            # API di :3000, aplikasi di http://localhost:5173
    ```
 
-Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD`, lalu sistem meminta ganti password.
+Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/`ADMIN_PASSWORD`, Ganti password awal itu lewat menu profil (disarankan, tidak dipaksakan).
 
 ### Admin lain dan lupa password
 
@@ -33,21 +33,22 @@ Admin ada di `http://localhost:5173/admin`. Login pertama memakai `ADMIN_EMAIL`/
 
 ## Perintah
 
-| Tujuan                                           | Perintah              |
-| ------------------------------------------------ | --------------------- |
-| Dev server                                       | `pnpm dev`            |
-| Dev server yang bisa dibuka dari HP (Wi-Fi sama) | `pnpm dev:lan`        |
-| Migrasi database                                 | `pnpm db:migrate`     |
-| Data awal (idempoten)                            | `pnpm db:seed`        |
-| Data demo (13 responden `[DEMO]`)                | `pnpm db:seed:demo`   |
-| Reset database dev/tes saja                      | `pnpm db:reset`       |
-| Lint                                             | `pnpm lint`           |
-| Tes unit & integrasi                             | `pnpm test`           |
-| Tes end-to-end (Playwright, 360 & 1280 px)       | `pnpm test:e2e`       |
-| Uji beban lokal (500 responden dari satu IP)     | `pnpm loadtest`       |
-| Bangun ulang dokumen instrumen 60 soal           | `pnpm instrumen:docs` |
-| Build produksi                                   | `pnpm build`          |
-| Jalankan produksi                                | `pnpm start`          |
+| Tujuan                                           | Perintah                |
+| ------------------------------------------------ | ----------------------- |
+| Dev server                                       | `pnpm dev`              |
+| Dev server yang bisa dibuka dari HP (Wi-Fi sama) | `pnpm dev:lan`          |
+| Migrasi database                                 | `pnpm db:migrate`       |
+| Data awal (idempoten)                            | `pnpm db:seed`          |
+| Data demo (13 responden `[DEMO]`)                | `pnpm db:seed:demo`     |
+| Reset database dev/tes saja                      | `pnpm db:reset`         |
+| Lint                                             | `pnpm lint`             |
+| Tes unit & integrasi                             | `pnpm test`             |
+| Tes end-to-end (Playwright, 360 & 1280 px)       | `pnpm test:e2e`         |
+| Buat varian WebP untuk foto unggahan lama        | `pnpm uploads:optimize` |
+| Uji beban lokal (500 responden dari satu IP)     | `pnpm loadtest`         |
+| Bangun ulang dokumen instrumen 60 soal           | `pnpm instrumen:docs`   |
+| Build produksi                                   | `pnpm build`            |
+| Jalankan produksi                                | `pnpm start`            |
 
 Sebelum menyatakan pekerjaan selesai: `pnpm lint && pnpm test && pnpm test:e2e` harus hijau.
 

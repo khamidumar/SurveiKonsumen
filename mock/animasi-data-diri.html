@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="id">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mock: pilihan animasi data diri</title>
+  <style>
+    :root {
+      --navy: #0b1f4d;
+      --gold: #ffc928;
+      --ink: #1746a2;
+      --surface: #fff6d6;
+      --muted: #313e4f;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    body {
+      background: #e9ebf0;
+      color: var(--navy);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      padding: 20px 12px 40px;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    button:focus-visible {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+    header.doc {
+      text-align: center;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    header.doc h1 {
+      font-size: 20px;
+    }
+    header.doc p {
+      font-size: 14px;
+      margin: 6px 0 14px;
+      color: var(--muted);
+      min-height: 42px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+    .tabs button {
+      min-height: 44px;
+      padding: 6px 8px;
+      border: 3px solid var(--navy);
+      background: #fff;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .tabs button:hover {
+      background: var(--surface);
+    }
+    .tabs button[aria-pressed='true'] {
+      background: var(--gold);
+    }
+    .tabs .again {
+      background: var(--navy);
+      color: #fff;
+    }
+    .tabs .again:hover {
+      background: #17336f;
+    }
+    .phone {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      height: 700px;
+      margin: 16px auto 0;
+      overflow: hidden;
+      background: var(--navy);
+      border: 1px solid #c4c9d4;
+      isolation: isolate;
+    }
+    .screen {
+      position: absolute;
+      inset: 56px 0 0;
+    }
+    .head {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 56px;
+      z-index: 5;
+      background: #fff;
+      border-bottom: 4px solid var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+    }
+    .logo {
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .step {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--navy);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      transition: background-color 0.2s;
+    }
+    .step.on {
+      background: var(--gold);
+    }
+    .label {
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .body {
+      padding: 20px 16px;
+    }
+    .paper {
+      background: #fff;
+      border: 4px solid var(--navy);
+      box-shadow: 8px 8px 0 var(--gold);
+      padding: 20px 16px;
+      margin-right: 8px;
+    }
+    .title {
+      font-size: 28px;
+      line-height: 1.05;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    .text p {
+      font-size: 16px;
+      line-height: 1.6;
+      margin-top: 12px;
+    }
+    .btn {
+      display: grid;
+      place-items: center;
+      min-height: 50px;
+      width: 100%;
+      margin-top: 20px;
+      border: 3px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    button.btn:hover {
+      background: #17336f;
+    }
+    button.btn:active {
+      transform: translateY(1px);
+    }
+    .field {
+      margin-top: 14px;
+    }
+    .field b {
+      display: block;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .field span {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      border: 3px solid var(--navy);
+      background: var(--surface);
+      padding: 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    #fx {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      width: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      overflow: hidden;
+      color: inherit;
+    }
+    #fx:focus-visible {
+      outline: none;
+      box-shadow: inset 0 0 0 3px #fff;
+    }
+    .layer {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .navy {
+      background: var(--navy);
+    }
+    .stamp {
+      display: block;
+      border: 6px double var(--ink);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--ink);
+      padding: 6px 10px;
+      font-size: 44px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-align: center;
+      rotate: -10deg;
+    }
+    .note {
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 34px;
+    }
+
+    .ticket {
+      display: block;
+      position: relative;
+      width: 290px;
+      filter: drop-shadow(8px 8px 0 var(--gold));
+    }
+    .half {
+      display: block;
+      background: #fff;
+      color: var(--navy);
+      text-align: center;
+      padding: 26px 16px;
+    }
+    .half.top {
+      border-bottom: 3px dashed var(--navy);
+    }
+    .half.top b {
+      display: block;
+      font-size: 38px;
+      font-weight: 900;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+    .half.bot {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+    }
+    .half.bot span {
+      font-size: 15px;
+      font-weight: 800;
+      color: #065f46;
+    }
+    .bars {
+      display: block;
+      width: 190px;
+      height: 46px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--navy) 0 3px,
+        transparent 3px 7px,
+        var(--navy) 7px 12px,
+        transparent 12px 15px,
+        var(--navy) 15px 17px,
+        transparent 17px 23px
+      );
+    }
+    .cut {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 5px;
+      margin-top: -4px;
+      background: var(--ink);
+      transform-origin: left;
+      transform: scaleX(0);
+      z-index: 2;
+    }
+
+    .flaps {
+      display: grid;
+      gap: 14px;
+      justify-items: center;
+    }
+    .row {
+      display: flex;
+      gap: 4px;
+      perspective: 500px;
+    }
+    .cell {
+      width: 33px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      background: #fff;
+      color: var(--navy);
+      font:
+        900 28px ui-monospace,
+        'Cascadia Mono',
+        monospace;
+      border-radius: 3px;
+      background-image: linear-gradient(
+        transparent calc(50% - 1px),
+        rgb(11 31 77 / 0.35) calc(50% - 1px) calc(50% + 1px),
+        transparent calc(50% + 1px)
+      );
+    }
+    .cell.space {
+      background: transparent;
+      width: 16px;
+    }
+    .cell.done {
+      background-color: var(--gold);
+    }
+    .slats {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-rows: repeat(9, 1fr);
+      perspective: 900px;
+    }
+    .slat {
+      background: var(--navy);
+      box-shadow: 0 0 0 0.5px var(--navy);
+    }
+
+    .third {
+      position: absolute;
+      margin: 0 !important;
+      backface-visibility: visible;
+    }
+  </style>
+
+  <header class="doc">
+    <h1>Pilih animasinya, lalu tekan "Simpan dan lanjut"</h1>
+    <p id="desc" aria-live="polite"></p>
+  </header>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="phone" id="phone">
+    <div class="head">
+      <span class="logo">[LOGO]</span><span class="step on" id="s1">1</span
+      ><span class="label" id="l1">DATA DIRI</span><span class="step" id="s2">2</span
+      ><span class="label" id="l2" hidden>SURVEI</span><span class="step">3</span>
+    </div>
+
+    <div class="screen" id="guide" hidden>
+      <div class="body">
+        <div class="paper" id="guidePaper">
+          <h2 class="title">Petunjuk pengisian</h2>
+          <div class="text">
+            <p>
+              Bacalah setiap pernyataan dengan teliti. Berikan jawaban berdasarkan pengalaman,
+              pendapat, atau kebiasaan Anda saat berbelanja online.
+            </p>
+            <p>
+              Jika pernyataan berkaitan dengan siaran langsung belanja online (live shopping),
+              jawablah berdasarkan pengalaman Anda ketika menonton siaran tersebut.
+            </p>
+            <p>
+              Pilih angka 1&ndash;6 sesuai tingkat persetujuan Anda, dari sangat tidak setuju hingga
+              sangat setuju.
+            </p>
+          </div>
+          <div class="btn">Lanjut ke survei</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="screen" id="form">
+      <div class="body">
+        <div class="paper" id="formPaper">
+          <h2 class="title">Data diri</h2>
+          <div class="field"><b>Nama lengkap</b><span>[Nama responden]</span></div>
+          <div class="field"><b>Tanggal lahir</b><span>[Tanggal lahir]</span></div>
+          <div class="field"><b>Jenis kelamin</b><span>[Pilihan]</span></div>
+          <div class="field"><b>Pendapatan / uang saku</b><span>[Pilihan]</span></div>
+          <div class="field"><b>PayLater</b><span>[Pilihan]</span></div>
+          <button type="button" class="btn" id="save">Simpan dan lanjut</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" id="fx" aria-label="Lewati animasi" hidden></button>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fx = $('fx');
+    let timers = [],
+      anims = [],
+      selected = 1;
+
+    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const move = (el, frames, opts) => {
+      const a = el.animate(frames, { fill: 'both', ...opts });
+      anims.push(a);
+      return a;
+    };
+    const make = (cls, parent = fx, text) => {
+      const el = document.createElement('span');
+      el.className = cls;
+      if (text) el.textContent = text;
+      parent.append(el);
+      return el;
+    };
+    const stopAll = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      anims.forEach((a) => a.cancel());
+      anims = [];
+      fx.replaceChildren();
+    };
+    const header = (step) => {
+      $('s1').textContent = step === 2 ? '✓' : '1';
+      $('s1').classList.toggle('on', step === 1);
+      $('s2').classList.toggle('on', step === 2);
+      $('l1').hidden = step === 2;
+      $('l2').hidden = step !== 2;
+    };
+    const showGuide = () => {
+      $('form').hidden = true;
+      $('guide').hidden = false;
+      header(2);
+    };
+    const finish = () => {
+      stopAll();
+      fx.hidden = true;
+      showGuide();
+    };
+    const reset = () => {
+      stopAll();
+      fx.hidden = true;
+      $('guide').hidden = true;
+      $('form').hidden = false;
+      header(1);
+    };
+
+    const OUT = 'cubic-bezier(.05,.7,.1,1)',
+      IN = 'cubic-bezier(.5,0,1,1)';
+    const slam = (el) =>
+      move(
+        el,
+        [
+          { opacity: 0, scale: 4 },
+          { opacity: 1, scale: 1 },
+        ],
+        { duration: 300, easing: 'cubic-bezier(.6,0,1,1)' },
+      );
+
+    const stamp = () => {
+      const layer = make('layer navy');
+      move(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+      slam(make('stamp', layer, 'Data diri lengkap')).effect.target.style.width = '290px';
+      make('note', layer, 'Data tersimpan');
+      later(1600, finish);
+    };
+
+    const ticket = () => {
+      const bg = make('layer navy');
+      const stage = make('layer');
+      const t = make('ticket', stage);
+      const top = make('half top', t);
+      make('', top).outerHTML = '<b>Data diri<br>lengkap</b>';
+      const cut = make('cut', t);
+      const bot = make('half bot', t);
+      make('', bot, '✓ Data tersimpan');
+      make('bars', bot);
+      cut.style.top = top.offsetHeight + 'px';
+      move(bg, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+      move(
+        t,
+        [
+          { opacity: 0, translate: '0 60px', rotate: '3deg' },
+          { opacity: 1, translate: '0 0', rotate: '-3deg' },
+        ],
+        { duration: 380, delay: 60, easing: OUT },
+      );
+      move(
+        cut,
+        [
+          { transform: 'scaleX(0)', opacity: 1 },
+          { transform: 'scaleX(1)', opacity: 1, offset: 0.8 },
+          { transform: 'scaleX(1)', opacity: 0 },
+        ],
+        { duration: 400, delay: 540, easing: 'cubic-bezier(.4,0,.2,1)' },
+      );
+      later(880, () => {
+        showGuide();
+        move(
+          top,
+          [
+            { translate: '0 0', rotate: '0deg' },
+            { translate: '-10px -14px', rotate: '-5deg', offset: 0.25 },
+            { translate: '-90px -620px', rotate: '-24deg' },
+          ],
+          { duration: 620, easing: IN },
+        );
+        move(
+          bot,
+          [
+            { translate: '0 0', rotate: '0deg' },
+            { translate: '10px 14px', rotate: '5deg', offset: 0.25 },
+            { translate: '100px 620px', rotate: '26deg' },
+          ],
+          { duration: 620, easing: IN },
+        );
+        move(bg, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: 120 });
+      });
+      later(1500, finish);
+    };
+
+    const flap = () => {
+      const slats = make('slats');
+      const cover = Array.from({ length: 9 }, () => make('slat', slats));
+      const stage = make('layer');
+      const board = make('flaps', stage);
+      move(stage, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+      move(slats, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+      const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      let i = 0;
+      for (const word of ['DATA DIRI', 'LENGKAP']) {
+        const row = make('row', board);
+        for (const ch of word) {
+          if (ch === ' ') {
+            make('cell space', row);
+            continue;
+          }
+          const cell = make('cell', row, ABC[(i * 7) % 26]);
+          const turns = 5 + i;
+          for (let n = 1; n <= turns; n++) {
+            later(n * 58, () => {
+              cell.textContent = n === turns ? ch : ABC[(i * 7 + n * 5) % 26];
+              cell.classList.toggle('done', n === turns);
+              move(cell, [{ transform: 'rotateX(-70deg)' }, { transform: 'rotateX(0)' }], {
+                duration: 55,
+                easing: 'ease-out',
+              });
+            });
+          }
+          i++;
+        }
+      }
+      later(1220, () => {
+        showGuide();
+        move(stage, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: IN });
+        cover.forEach((s, n) =>
+          move(
+            s,
+            [
+              { transform: 'rotateX(0)', opacity: 1 },
+              { transform: 'rotateX(90deg)', opacity: 0 },
+            ],
+            { duration: 300, delay: 60 + n * 25, easing: IN },
+          ),
+        );
+      });
+      later(1780, finish);
+    };
+
+    const through = () => {
+      const layer = make('layer navy');
+      const s = make('stamp', layer, 'Data diri lengkap');
+      s.style.width = '290px';
+      const note = make('note', layer, 'Data tersimpan');
+      move(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
+      slam(s);
+      later(780, () => {
+        move(note, [{ opacity: 1 }, { opacity: 0 }], { duration: 120 });
+        move(
+          s,
+          [
+            { scale: 1, rotate: '-10deg' },
+            { scale: 0.9, rotate: '-12deg', offset: 0.28 },
+            { scale: 26, rotate: '0deg' },
+          ],
+          { duration: 520, easing: 'cubic-bezier(.6,0,.9,.4)' },
+        );
+        const white = make('layer');
+        white.style.background = '#fff';
+        move(white, [{ opacity: 0 }, { opacity: 0, offset: 0.65 }, { opacity: 1 }], {
+          duration: 520,
+        });
+        later(520, () => {
+          showGuide();
+          layer.remove();
+          move(white, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-out' });
+        });
+      });
+      later(1620, finish);
+    };
+
+    const fold = () => {
+      const paper = $('formPaper');
+      const p = paper.getBoundingClientRect(),
+        box = $('phone').getBoundingClientRect(),
+        one = $('s1').getBoundingClientRect();
+      const x = p.left - box.left - 1,
+        y = p.top - box.top - 1;
+      const stage = make('layer');
+      stage.style.perspective = '1400px';
+      const group = make('layer', stage);
+      group.style.transformStyle = 'preserve-3d';
+      group.style.transformOrigin = `${x + p.width / 2}px ${y + p.height / 2}px`;
+      const parts = [0, 1, 2].map((n) => {
+        const c = paper.cloneNode(true);
+        c.removeAttribute('id');
+        c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+        const btn = c.querySelector('button');
+        btn.outerHTML = '<div class="btn">Simpan dan lanjut</div>';
+        c.classList.add('third');
+        Object.assign(c.style, {
+          left: x + 'px',
+          top: y + 'px',
+          width: p.width + 'px',
+          height: p.height + 'px',
+          boxShadow: 'none',
+          clipPath: `inset(${n * 33.33}% 0 ${(2 - n) * 33.33}% 0)`,
+        });
+        group.append(c);
+        return c;
+      });
+      paper.style.visibility = 'hidden';
+      const E = 'cubic-bezier(.4,0,.2,1)';
+      parts[2].style.transformOrigin = '50% 66.66%';
+      parts[0].style.transformOrigin = '50% 33.33%';
+      move(
+        parts[2],
+        [
+          { transform: 'rotateX(0)' },
+          { transform: 'translateZ(2px) rotateX(179deg)', background: '#fff6d6' },
+        ],
+        { duration: 420, easing: E },
+      );
+      move(
+        parts[0],
+        [
+          { transform: 'rotateX(0)' },
+          { transform: 'translateZ(4px) rotateX(-179deg)', background: '#ffc928' },
+        ],
+        { duration: 420, delay: 300, easing: E },
+      );
+      parts.forEach((c, n) => {
+        if (n !== 1)
+          [...c.children].forEach((k) =>
+            move(k, [{ opacity: 1 }, { opacity: 0 }], { duration: 80, delay: n === 2 ? 190 : 490 }),
+          );
+      });
+      const dx = one.left + one.width / 2 - box.left - (x + p.width / 2);
+      const dy = one.top + one.height / 2 - box.top - (y + p.height / 2);
+      move(
+        group,
+        [
+          { transform: 'none', opacity: 1 },
+          {
+            transform: `translate(${dx * 0.35}px, ${dy * 0.55}px) scale(.38) rotate(-8deg)`,
+            opacity: 1,
+            offset: 0.55,
+          },
+          { transform: `translate(${dx}px, ${dy}px) scale(.06) rotate(-18deg)`, opacity: 0.2 },
+        ],
+        { duration: 520, delay: 730, easing: E },
+      );
+      later(1250, () => {
+        stage.remove();
+        paper.style.visibility = '';
+        showGuide();
+        move($('s1'), [{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], {
+          duration: 300,
+          easing: 'ease-out',
+        });
+        move(
+          $('guidePaper'),
+          [
+            { opacity: 0, translate: '0 70px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          { duration: 380, easing: OUT },
+        );
+      });
+      later(1660, finish);
+    };
+
+    const LIST = [
+      ['0. Stempel', stamp, 'Versi yang sekarang, sebagai pembanding.'],
+      [
+        '1. Karcis disobek',
+        ticket,
+        'Jadi karcis, digunting di garis putus-putus, sobek, dan Petunjuk sudah ada di baliknya. Saran saya.',
+      ],
+      [
+        '2. Papan bandara',
+        flap,
+        'Huruf berputar seperti papan keberangkatan, lalu bilah-bilahnya membuka Petunjuk.',
+      ],
+      [
+        '3. Tembus stempel',
+        through,
+        'Stempel menghantam, lalu membesar sampai kita menembusnya ke Petunjuk.',
+      ],
+      [
+        '4. Dilipat ke langkah 1',
+        fold,
+        'Kertasnya melipat tiga, terbang masuk ke kotak 1, kotak jadi centang.',
+      ],
+    ];
+
+    const tabs = $('tabs');
+    const select = (n) => {
+      selected = n;
+      reset();
+      $('formPaper').style.visibility = '';
+      $('desc').textContent = LIST[n][2];
+      [...tabs.querySelectorAll('[aria-pressed]')].forEach((b, i) =>
+        b.setAttribute('aria-pressed', i === n),
+      );
+    };
+    LIST.forEach(([name], n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => select(n);
+      tabs.append(b);
+    });
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'again';
+    again.textContent = 'Ulangi dari form';
+    again.onclick = () => select(selected);
+    tabs.append(again);
+
+    $('save').onclick = () => {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+      fx.hidden = false;
+      fx.focus({ preventScroll: true });
+      LIST[selected][1]();
+    };
+    const skip = () => {
+      $('formPaper').style.visibility = '';
+      finish();
+    };
+    fx.onclick = skip;
+    addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !fx.hidden) skip();
+    });
+    select(1);
+  </script>
+</html>

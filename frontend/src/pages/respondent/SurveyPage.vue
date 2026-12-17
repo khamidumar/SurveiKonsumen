@@ -6,11 +6,13 @@ import { useRouter } from 'vue-router';
 
 import { getMe } from '@/api/respondent.js';
 import { getSurveyQuestions, submitSurvey } from '@/api/survey.js';
+import StampOverlay from '@/components/respondent/StampOverlay.vue';
 import QuestionCard from '@/components/survey/QuestionCard.vue';
 import SurveyPager from '@/components/survey/SurveyPager.vue';
 import SurveyProgress from '@/components/survey/SurveyProgress.vue';
 import { useAnswerAutosave } from '@/composables/useAnswerAutosave.js';
 import { useSurveyPages } from '@/composables/useSurveyPages.js';
+import { useSurveyStamp } from '@/composables/useSurveyStamp.js';
 import { prefersReducedMotion } from '@/lib/likert.js';
 
 const OTHER_TEXT_DEBOUNCE_MS = 600;
@@ -36,11 +38,12 @@ let advanceTimer = null;
 const {
   states: saveStates,
   save,
-  idle,
+  settle,
 } = useAnswerAutosave({
   onForbidden: (nextRoute) => router.replace(nextRoute),
 });
 const survey = useSurveyPages(questions, pagination, answers);
+const { stamp, dismiss, pageFinished, submitted } = useSurveyStamp();
 
 /** Error status dari server: 401 → beranda, 403 → halaman tahap yang benar. */
 function redirectForStatus(error) {
@@ -175,7 +178,12 @@ async function changePage(index) {
 }
 
 function onNext() {
-  if (pageReady()) changePage(survey.pageIndex.value + 1);
+  if (!pageReady()) return;
+  const from = survey.pageIndex.value;
+  // Stempel hanya bila tidak ada jawaban di halaman ini yang gagal tersimpan.
+  const failed = survey.pageQuestions.value.some((q) => saveStates[q.id] === 'error');
+  changePage(from + 1);
+  if (!failed) pageFinished(from, survey.pageCount.value, me.value?.respondent.id ?? '');
 }
 
 async function onSubmit() {
@@ -183,11 +191,18 @@ async function onSubmit() {
   submitting.value = true;
   toast.value = null;
   Object.keys(textTimers).forEach(flushOtherText);
-  await idle();
+  const unsaved = await settle();
+  if (unsaved.length > 0) {
+    submitting.value = false;
+    const target = survey.pageOf(unsaved[0]);
+    if (target !== -1 && target !== survey.pageIndex.value) await changePage(target);
+    toast.value = 'Ada jawaban yang belum tersimpan. Periksa koneksi, lalu tekan tombolnya lagi.';
+    return;
+  }
   try {
     await submitSurvey();
     queryClient.removeQueries({ queryKey: ['me'] });
-    await router.push('/simulasi');
+    submitted(() => router.push('/simulasi'));
   } catch (error) {
     submitting.value = false;
     if (error.status === 422 && error.code === 'INCOMPLETE_SURVEY') {
@@ -208,78 +223,83 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main class="mx-auto flex w-full max-w-2xl flex-col px-4 sm:px-6">
-    <SurveyProgress
-      v-if="!loading && !loadError && questions.length > 0"
-      :page-number="survey.pageIndex.value + 1"
-      :page-count="survey.pageCount.value"
-      :answered="survey.answeredCount.value"
-      :total="questions.length"
-    />
-
-    <div class="pt-5">
-      <h1 class="text-2xl font-bold tracking-tight">
-        {{ firstName ? `Halo, ${firstName}` : 'Survei' }}
-      </h1>
-      <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-        Pilih jawaban yang paling sesuai dengan kebiasaan Anda. Jawaban tersimpan otomatis.
-      </p>
-    </div>
-
-    <p v-if="loading" class="mt-6 text-sm text-muted-foreground" role="status">Memuat soal...</p>
-
+  <main class="mx-auto w-full max-w-2xl px-2 pb-8 pt-4 min-[480px]:px-4 min-[480px]:pt-6 sm:px-6">
     <div
-      v-else-if="loadError"
-      class="mt-6 rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
-      role="alert"
+      class="stamp-paper flex flex-col max-[479px]:!mr-[5px] max-[479px]:!px-1.5 max-[479px]:!shadow-[5px_5px_0_hsl(var(--stamp-gold))]"
     >
-      {{ loadError }}
-    </div>
+      <div class="max-[479px]:px-1.5">
+        <h1 class="stamp-title">
+          {{ firstName ? `Halo, ${firstName}` : 'Survei' }}
+        </h1>
+        <p class="mt-3 text-[0.9375rem] text-muted-foreground">
+          Pilih jawaban yang paling sesuai dengan kebiasaan Anda. Jawaban tersimpan otomatis.
+        </p>
+      </div>
 
-    <p
-      v-else-if="questions.length === 0"
-      class="mt-6 rounded-lg border border-dashed bg-card p-6 text-center text-sm text-muted-foreground"
-    >
-      Belum ada soal yang aktif. Hubungi penyelenggara survei.
-    </p>
+      <SurveyProgress
+        v-if="!loading && !loadError && questions.length > 0"
+        :page-number="survey.pageIndex.value + 1"
+        :page-count="survey.pageCount.value"
+        :answered="survey.answeredCount.value"
+        :total="questions.length"
+      />
 
-    <template v-else>
-      <!-- Judul bagian sengaja tidak ditampilkan (PRD v1.12 FR-S-01). Heading tak terlihat ini
-           jadi target fokus setelah ganti halaman: pengguna keyboard/pembaca layar mulai dari soal
-           pertama; nomor halaman sudah diumumkan oleh aria-live di SurveyProgress. -->
-      <h2 ref="pageHeading" tabindex="-1" class="sr-only">Soal di halaman ini</h2>
+      <p v-if="loading" class="mt-6 text-sm text-muted-foreground" role="status">Memuat soal...</p>
 
       <div
-        v-if="toast"
-        class="mt-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+        v-else-if="loadError"
+        class="mt-6 border-[3px] border-destructive p-4 text-sm font-semibold text-destructive"
         role="alert"
       >
-        {{ toast }}
+        {{ loadError }}
       </div>
 
-      <div class="mt-4 space-y-3">
-        <QuestionCard
-          v-for="q in survey.pageQuestions.value"
-          :key="q.id"
-          :question="q"
-          :answer="answers[q.id]"
-          :missing="missingIds.has(q.id)"
-          :shaking="shakeId === q.id"
-          :save-state="saveStates[q.id]"
-          @select="onSelect(q, $event)"
-          @other-text="onOtherText(q.id, $event)"
-          @other-blur="flushOtherText(q.id)"
+      <p
+        v-else-if="questions.length === 0"
+        class="mt-6 border-[3px] border-dashed p-6 text-center text-sm text-muted-foreground"
+      >
+        Belum ada soal yang aktif. Hubungi penyelenggara survei.
+      </p>
+
+      <template v-else>
+        <!-- Judul bagian sengaja tidak ditampilkan (PRD v1.12 FR-S-01). Heading tak terlihat ini
+           jadi target fokus setelah ganti halaman: pengguna keyboard/pembaca layar mulai dari soal
+           pertama; nomor halaman sudah diumumkan oleh aria-live di SurveyProgress. -->
+        <h2 ref="pageHeading" tabindex="-1" class="sr-only">Soal di halaman ini</h2>
+
+        <div
+          v-if="toast"
+          class="mt-4 border-[3px] border-destructive p-3 text-sm font-semibold text-destructive"
+          role="alert"
+        >
+          {{ toast }}
+        </div>
+
+        <div class="mt-4 space-y-3">
+          <QuestionCard
+            v-for="q in survey.pageQuestions.value"
+            :key="q.id"
+            :question="q"
+            :answer="answers[q.id]"
+            :missing="missingIds.has(q.id)"
+            :shaking="shakeId === q.id"
+            :save-state="saveStates[q.id]"
+            @select="onSelect(q, $event)"
+            @other-text="onOtherText(q.id, $event)"
+            @other-blur="flushOtherText(q.id)"
+          />
+        </div>
+
+        <SurveyPager
+          :can-go-back="survey.pageIndex.value > 0"
+          :is-last="survey.isLastPage.value"
+          :submitting="submitting"
+          @back="changePage(survey.pageIndex.value - 1)"
+          @next="onNext"
+          @submit="onSubmit"
         />
-      </div>
-
-      <SurveyPager
-        :can-go-back="survey.pageIndex.value > 0"
-        :is-last="survey.isLastPage.value"
-        :submitting="submitting"
-        @back="changePage(survey.pageIndex.value - 1)"
-        @next="onNext"
-        @submit="onSubmit"
-      />
-    </template>
+      </template>
+    </div>
+    <StampOverlay v-if="stamp" :key="stamp.word" v-bind="stamp" @done="dismiss" />
   </main>
 </template>

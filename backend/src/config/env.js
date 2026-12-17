@@ -60,7 +60,6 @@ const envSchema = z.object({
   // sengaja longgar karena satu kantor berbagi satu IP; batas ketat dipasang per perangkat.
   PG_POOL_MAX: z.coerce.number().int().min(2).max(200).default(20),
   RATE_LIMIT_REGISTER_PER_IP: z.coerce.number().int().min(1).default(300),
-  RATE_LIMIT_RESUME_PER_IP: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_EVENTS_PER_IP: z.coerce.number().int().min(1).default(5000),
   // SMTP untuk email lupa password admin (PRD v1.17 FR-A-06). Tanpa SMTP_HOST, link reset
   // hanya dicetak ke log server di luar produksi.
