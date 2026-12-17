@@ -151,3 +151,49 @@ export function validateQuestionImportRow(row) {
     },
   };
 }
+
+function mergedLabels(data, existing, headers) {
+  const labels = { ...(existing.labels ?? {}) };
+  for (let i = 1; i <= 6; i++) {
+    if (!headers.includes(`label_${i}`)) continue;
+    const value = data.labels?.[String(i)];
+    if (value) labels[String(i)] = value;
+    else delete labels[String(i)];
+  }
+  return Object.keys(labels).length > 0 ? labels : null;
+}
+
+function mergedChoice(data, existing, headers, type) {
+  if (type !== 'CHOICE') return { options: null, otherOption: null };
+  if (!headers.includes('jenis'))
+    return { options: existing.options, otherOption: existing.otherOption ?? null };
+  if (headers.includes('opsi_lain'))
+    return { options: data.options, otherOption: data.otherOption };
+  const kept = existing.otherOption ?? null;
+  return { options: data.options, otherOption: kept <= data.options.length ? kept : null };
+}
+
+/**
+ * Baris impor untuk soal yang sudah ada: field yang kolomnya tidak ada di header file
+ * mempertahankan nilai lama, bukan diisi default baris baru.
+ */
+export function mergeWithExistingQuestion(data, existing, headers) {
+  if (!existing) return data;
+  const has = (header) => headers.includes(header);
+  const type = has('jenis') ? data.type : (existing.type ?? 'LIKERT');
+  const isLikert = type === 'LIKERT';
+  const attention =
+    isLikert && (has('attention_check') ? data.isAttentionCheck : existing.isAttentionCheck);
+  return {
+    ...data,
+    type,
+    ...mergedChoice(data, existing, headers, type),
+    section: has('bagian') ? data.section : (existing.section ?? null),
+    labels: isLikert ? mergedLabels(data, existing, headers) : null,
+    isActive: has('aktif') ? data.isActive : existing.isActive,
+    isReverseCoded:
+      isLikert && (has('reverse_coded') ? data.isReverseCoded : existing.isReverseCoded),
+    isAttentionCheck: attention,
+    expectedValue: has('nilai_diharapkan') ? data.expectedValue : (existing.expectedValue ?? null),
+  };
+}

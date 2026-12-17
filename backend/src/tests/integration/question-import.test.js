@@ -295,3 +295,79 @@ describe('Impor soal: urutan dan kode terhapus', () => {
     ]);
   });
 });
+
+async function xlsxWith(headers, ...rows) {
+  const wb = new ExcelJS.Workbook();
+  const sheet = wb.addWorksheet('Soal');
+  sheet.addRow(headers);
+  for (const r of rows) sheet.addRow(r);
+  return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+describe('Impor soal: kolom yang tidak ada di file', () => {
+  async function seedChoice() {
+    const { rows } = await q(
+      `INSERT INTO questions (code, version, text, sort_order, is_active, type, section, options, other_option)
+       VALUES ('CH9', 1, 'Di mana Anda belanja?', 99, false, 'CHOICE', 'Kebiasaan', $1::jsonb, 3)
+       RETURNING id`,
+      [JSON.stringify(['Toko A', 'Toko B', 'Lainnya'])],
+    );
+    return rows[0].id;
+  }
+
+  it('jenis, opsi, bagian, dan status aktif soal lama dipertahankan', async () => {
+    await seedChoice();
+    const prev = await preview(
+      await xlsxWith(['kode_soal', 'teks_soal'], ['CH9', 'Di mana Anda belanja online?']),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    const versions = await questionsByCode('CH9');
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toMatchObject({
+      text: 'Di mana Anda belanja online?',
+      type: 'CHOICE',
+      section: 'Kebiasaan',
+      options: ['Toko A', 'Toko B', 'Lainnya'],
+      other_option: 3,
+      is_active: false,
+    });
+  });
+
+  it('teks sama pada soal berjawaban tidak membuat versi baru', async () => {
+    const id = await seedChoice();
+    const r = await insertRespondent();
+    await q(
+      `INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 1, 'x')`,
+      [r.id, id],
+    );
+    const prev = await preview(
+      await xlsxWith(['kode_soal', 'teks_soal'], ['CH9', 'Di mana Anda belanja?']),
+    );
+    expect(prev.body.summary).toMatchObject({ updateCount: 1, versionBumpCount: 0 });
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    expect(await questionsByCode('CH9')).toHaveLength(1);
+  });
+
+  it('label, reverse, dan attention soal Likert dipertahankan; label yang ada di file diperbarui', async () => {
+    await q(
+      `UPDATE questions SET labels = $1::jsonb, is_reverse_coded = true,
+              is_attention_check = true, expected_value = 2 WHERE code = 'Q03'`,
+      [JSON.stringify({ 1: 'Tidak pernah', 6: 'Selalu' })],
+    );
+    const prev = await preview(
+      await xlsxWith(
+        ['kode_soal', 'teks_soal', 'label_6'],
+        ['Q03', 'Teks Q03 baru', 'Sangat sering'],
+      ),
+    );
+    expect((await commit(prev.body.importToken)).status).toBe(200);
+    const [q03] = await questionsByCode('Q03');
+    expect(q03).toMatchObject({
+      text: 'Teks Q03 baru',
+      labels: { 1: 'Tidak pernah', 6: 'Sangat sering' },
+      is_reverse_coded: true,
+      is_attention_check: true,
+      expected_value: 2,
+    });
+  });
+});

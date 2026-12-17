@@ -1,5 +1,6 @@
 import { questionContentChanged } from '@survei/shared/question-version.js';
 import {
+  mergeWithExistingQuestion,
   QUESTION_IMPORT_REQUIRED_HEADERS,
   validateQuestionImportRow,
 } from '@survei/shared/validators/question-import.js';
@@ -83,9 +84,10 @@ export async function previewQuestionImport(admin, file) {
   const byCode = new Map(current.map((q) => [q.code.toUpperCase(), q]));
   const items = validRows.map((r, idx) => {
     const existing = r.kode ? byCode.get(r.kode.toUpperCase()) : null;
+    const merged = mergeWithExistingQuestion(r, existing, parsed.headers);
     return {
-      ...r,
-      action: actionFor(r, existing),
+      ...merged,
+      action: actionFor(merged, existing),
       targetQuestionId: existing?.id ?? null,
       order: idx + 1,
     };
