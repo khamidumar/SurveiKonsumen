@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router';
 
 import { getPublicStatus } from '@/api/respondent.js';
 import BrandLogo from '@/components/BrandLogo.vue';
+import IntroBox from '@/components/respondent/IntroBox.vue';
 import { Button } from '@/components/ui/button';
 
 const { data: status } = useQuery({ queryKey: ['public-status'], queryFn: getPublicStatus });
@@ -24,6 +25,7 @@ const FLOW = [
 
 <template>
   <div class="stamp-page">
+    <IntroBox />
     <main class="mx-auto w-full max-w-xl px-4 py-8 sm:py-16">
       <div class="stamp-paper">
         <BrandLogo show-name class="mb-6 uppercase" />

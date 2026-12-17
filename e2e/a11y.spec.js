@@ -45,6 +45,8 @@ async function scan(page, vp, route) {
   await page.goto(route);
   await page.waitForLoadState('networkidle');
   await expect(page.locator('h1').first()).toBeVisible();
+  // Animasi pembuka beranda: pindai keadaan diam, bukan bingkai yang sedang memudar.
+  await expect(page.getByTestId('intro-box')).toHaveCount(0, { timeout: 5_000 });
   await expectNoAxeViolations(page);
 }
 
