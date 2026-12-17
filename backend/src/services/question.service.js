@@ -132,9 +132,11 @@ export async function updateQuestion(admin, id, data) {
 export async function deleteQuestion(admin, id) {
   const db = getPool();
   const existing = await questions.findById(db, id);
-  if (!existing || existing.deletedAt) throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  if (!existing || existing.deletedAt || !existing.isCurrent) {
+    throw apiError('NOT_FOUND', 'Soal tidak ditemukan.');
+  }
   const answerCount = await questions.countAnswers(db, existing.id);
-  await questions.softDelete(db, existing.id);
+  await questions.softDeleteByCode(db, existing.code);
   await createAuditLog(admin.email, 'ADMIN_DELETE_QUESTION', {
     questionId: existing.id,
     code: existing.code,

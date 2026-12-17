@@ -203,10 +203,12 @@ export async function retireVersion(db, id) {
   await db.query('UPDATE questions SET is_current = false, is_active = false WHERE id = $1', [id]);
 }
 
-export async function softDelete(db, id) {
+/** Soft delete semua versi satu kode: versi lama masih bisa tampil lewat urutan soal yang beku. */
+export async function softDeleteByCode(db, code) {
   await db.query(
-    `UPDATE questions SET deleted_at = now(), is_active = false, is_current = false WHERE id = $1`,
-    [id],
+    `UPDATE questions SET deleted_at = now(), is_active = false, is_current = false
+      WHERE code = $1 AND deleted_at IS NULL`,
+    [code],
   );
 }
 
