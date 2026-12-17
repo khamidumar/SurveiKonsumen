@@ -317,3 +317,25 @@ describe('Admin soal: hapus soal berversi', () => {
     expect((await send('delete', `/api/admin/questions/${v1}`)).status).toBe(404);
   });
 });
+
+describe('Admin soal: kode yang pernah dihapus', () => {
+  it('bisa dipakai lagi lewat form, sebagai versi berikutnya', async () => {
+    const first = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQRE',
+      text: 'Lama',
+    });
+    expect(first.status).toBe(201);
+    expect((await send('delete', `/api/admin/questions/${first.body.question.id}`)).status).toBe(
+      200,
+    );
+
+    const again = await send('post', '/api/admin/questions', {
+      ...BASE,
+      code: 'TQRE',
+      text: 'Baru',
+    });
+    expect(again.status).toBe(201);
+    expect(again.body.question).toMatchObject({ code: 'TQRE', version: 2, isCurrent: true });
+  });
+});

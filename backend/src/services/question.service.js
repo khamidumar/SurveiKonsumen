@@ -66,11 +66,12 @@ export async function createQuestion(admin, data) {
   try {
     created = await questions.insertQuestion(db, {
       code: data.code,
-      version: 1,
+      // Kode bekas soal terhapus boleh dipakai lagi: UNIQUE (code, version) mencakup baris terhapus.
+      version: (await questions.maxVersionOfCode(db, data.code)) + 1,
       ...fieldsFrom(data),
     });
   } catch (error) {
-    // (code, version=1) bisa masih dipakai baris soal terhapus.
+    // Dua admin membuat kode yang sama bersamaan.
     if (error.code === '23505')
       throw apiError('CONFLICT', 'Kode soal sudah digunakan. Gunakan kode lain.');
     throw error;
