@@ -371,3 +371,53 @@ describe('Impor soal: kolom yang tidak ada di file', () => {
     });
   });
 });
+
+describe('Impor soal: perubahan di antara pratinjau dan commit', () => {
+  it('soal yang baru dijawab setelah pratinjau mendapat versi baru, bukan ditimpa', async () => {
+    const [before] = await questionsByCode('Q02');
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q02', teks_soal: 'Q02 versi impor' })]),
+    );
+    expect(prev.body.summary.updateCount).toBe(1);
+    const r = await insertRespondent();
+    await q(
+      'INSERT INTO answers (respondent_id, question_id, value, question_text_snap) VALUES ($1, $2, 4, $3)',
+      [r.id, before.id, before.text],
+    );
+
+    const res = await commit(prev.body.importToken);
+    expect(res.body).toMatchObject({ updatedCount: 0, versionedCount: 1 });
+    const versions = await questionsByCode('Q02');
+    expect(versions.map((v) => [v.version, v.text])).toEqual([
+      [1, before.text],
+      [2, 'Q02 versi impor'],
+    ]);
+  });
+
+  it('soal yang dipensiunkan setelah pratinjau -> 409, versi historis tidak disentuh', async () => {
+    const [before] = await questionsByCode('Q02');
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'Q02', teks_soal: 'Q02 versi impor' })]),
+    );
+    await q('UPDATE questions SET is_current = false, is_active = false WHERE id = $1', [
+      before.id,
+    ]);
+
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('CONFLICT');
+    expect((await questionsByCode('Q02')).map((v) => v.text)).toEqual([before.text]);
+  });
+
+  it('kode baru yang keburu dibuat admin lain setelah pratinjau -> 409', async () => {
+    const prev = await preview(
+      await questionXlsx([row({ kode_soal: 'NEW1', teks_soal: 'Dari file' })]),
+    );
+    await q(
+      `INSERT INTO questions (code, version, text, sort_order) VALUES ('NEW1', 1, 'Dari admin lain', 50)`,
+    );
+    const res = await commit(prev.body.importToken);
+    expect(res.status).toBe(409);
+    expect((await questionsByCode('NEW1')).map((v) => v.text)).toEqual(['Dari admin lain']);
+  });
+});

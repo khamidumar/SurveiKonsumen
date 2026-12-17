@@ -7,6 +7,7 @@ import {
 
 import { getPool } from '../db/pool.js';
 import { withTransaction } from '../db/transaction.js';
+import { apiError } from '../lib/api-error.js';
 import { consumeImportToken, createImportToken } from '../lib/excel/import-token.js';
 import * as questions from '../repositories/question.repo.js';
 import { createAuditLog } from './audit.service.js';
@@ -87,6 +88,7 @@ export async function previewQuestionImport(admin, file) {
     const merged = mergeWithExistingQuestion(r, existing, parsed.headers);
     return {
       ...merged,
+      row: r,
       action: actionFor(merged, existing),
       targetQuestionId: existing?.id ?? null,
       order: idx + 1,
@@ -96,6 +98,7 @@ export async function previewQuestionImport(admin, file) {
 
   const token = createImportToken('questions', admin.userId, {
     items,
+    headers: parsed.headers,
     totalRows: parsed.rows.length,
     errorCount: rowErrors.length,
   });
@@ -148,16 +151,30 @@ const fieldsOf = (item) => ({
   expectedValue: item.expectedValue,
 });
 
+const staleError = (code) =>
+  apiError('CONFLICT', `Soal ${code} sudah berubah sejak pratinjau. Unggah ulang filenya.`);
+
 /** Soal tujuan tiap baris (terkunci) + slot urutan yang saat ini mereka tempati, menaik. */
 async function lockTargets(client, items) {
   const targets = new Map();
   for (const item of items) {
     if (!item.targetQuestionId) continue;
     const found = await questions.findById(client, item.targetQuestionId, { forUpdate: true });
-    if (found) targets.set(item.targetQuestionId, found);
+    if (!found || !found.isCurrent || found.deletedAt) throw staleError(item.kode);
+    targets.set(item.targetQuestionId, found);
   }
   const slots = [...targets.values()].map((q) => q.order).sort((a, b) => a - b);
   return { targets, slots };
+}
+
+/**
+ * Pratinjau bisa berumur 15 menit: isi gabungan dan keputusan versi dihitung ulang dari baris
+ * yang sudah terkunci dan jumlah jawaban saat ini.
+ */
+async function resolveAgainst(client, item, existing, headers) {
+  const merged = mergeWithExistingQuestion(item.row, existing, headers);
+  const answerCount = await questions.countAnswers(client, existing.id);
+  return { ...item, ...merged, action: actionFor(merged, { ...existing, answerCount }) };
 }
 
 /**
@@ -165,15 +182,16 @@ async function lockTargets(client, items) {
  * jadi file sebagian tidak melompati soal lain. Soal baru ditambah setelah urutan terbesar;
  * soal yang tidak ada di file tidak diubah.
  */
-async function applyItems(client, items) {
+async function applyItems(client, items, headers) {
   const counts = { createdCount: 0, updatedCount: 0, versionedCount: 0 };
   const taken = new Set();
   const maxOrder = await questions.maxCurrentOrder(client);
   const { targets, slots } = await lockTargets(client, items);
   let slot = 0;
 
-  for (const item of items) {
-    const existing = targets.get(item.targetQuestionId) ?? null;
+  for (const previewed of items) {
+    const existing = targets.get(previewed.targetQuestionId) ?? null;
+    const item = existing ? await resolveAgainst(client, previewed, existing, headers) : previewed;
     if (item.action === 'version_bump' && existing) {
       await questions.retireVersion(client, existing.id);
       await questions.insertQuestion(client, {
@@ -193,6 +211,7 @@ async function applyItems(client, items) {
       counts.updatedCount += 1;
     } else if (item.action === 'new') {
       let code = item.kode;
+      if (code && (await questions.findCurrentByCode(client, code))) throw staleError(code);
       if (code) taken.add(code.toUpperCase());
       else code = nextAutoCode(await questions.listAllCodes(client), taken);
       await questions.insertQuestion(client, {
@@ -214,12 +233,12 @@ export async function commitQuestionImport(admin, { importToken, mode }) {
     admin.userId,
     'Token pratinjau impor tidak valid atau sudah kedaluwarsa.',
   );
-  const { items, totalRows, errorCount } = entry.data;
+  const { items, headers, totalRows, errorCount } = entry.data;
   assertCommittable(items, errorCount, mode);
 
   let counts;
   try {
-    counts = await withTransaction((client) => applyItems(client, items));
+    counts = await withTransaction((client) => applyItems(client, items, headers));
   } catch (error) {
     throw transactionFailed(error, 'questions', 'Gagal menyimpan data impor ke database.');
   }
