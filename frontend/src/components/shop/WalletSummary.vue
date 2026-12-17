@@ -21,7 +21,7 @@ const usedPct = computed(() =>
 <template>
   <div class="grid grid-cols-[1fr_auto] items-end gap-x-4 gap-y-1">
     <div class="min-w-0">
-      <p class="text-xs text-muted-foreground">Sisa saldo dummy</p>
+      <p class="text-[11px] font-extrabold uppercase">Sisa saldo dummy</p>
       <p
         class="text-[1.375rem] font-bold tabular-nums leading-tight tracking-tight sm:text-[1.625rem]"
         data-testid="sisa-saldo"
@@ -30,9 +30,9 @@ const usedPct = computed(() =>
       </p>
     </div>
     <slot name="action" />
-    <div class="col-span-2 mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+    <div class="col-span-2 mt-1 h-3 overflow-hidden border-[3px] bg-background" aria-hidden="true">
       <div
-        class="h-full rounded-full bg-foreground transition-[width] duration-300 motion-reduce:transition-none"
+        class="h-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
         :style="{ width: `${usedPct}%` }"
       />
     </div>

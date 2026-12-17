@@ -1,5 +1,5 @@
 <script setup>
-import { isOtherSelected } from '@survei/shared/survey-pages.js';
+import { isAnswerComplete, isOtherSelected } from '@survei/shared/survey-pages.js';
 import { computed } from 'vue';
 
 import { cn } from '@/lib/utils.js';
@@ -31,20 +31,25 @@ const otherMissing = computed(() => props.missing && otherOpen.value);
     :aria-labelledby="labelId"
     :class="
       cn(
-        'rounded-lg border bg-card p-4 transition-colors sm:px-6 sm:py-5',
-        missing ? 'border-destructive ring-1 ring-destructive' : 'border-border',
+        'border-[3px] px-2 py-3 transition-colors min-[480px]:p-4 sm:px-5',
+        isAnswerComplete(question, answer) ? 'bg-surface' : 'bg-card',
+        missing ? 'border-destructive shadow-[5px_5px_0_hsl(var(--destructive))]' : 'border-border',
         shaking && 'animate-[shake_0.35s_ease-in-out]',
       )
     "
   >
     <div class="flex items-start justify-between gap-3">
-      <p class="text-xs font-medium text-muted-foreground">
+      <p class="text-xs font-extrabold uppercase">
         Soal {{ question.number }}<span v-if="isChoice"> · pilih satu</span>
       </p>
       <div class="min-h-5 text-xs text-muted-foreground" aria-live="polite">
         <template v-if="saveState === 'saving'">Menyimpan...</template>
-        <span v-else-if="saveState === 'saved'" class="text-emerald-700">Tersimpan</span>
-        <span v-else-if="saveState === 'error'" class="text-destructive">Gagal menyimpan</span>
+        <span v-else-if="saveState === 'saved'" class="font-extrabold text-emerald-800"
+          >Tersimpan</span
+        >
+        <span v-else-if="saveState === 'error'" class="font-extrabold text-destructive"
+          >Gagal menyimpan</span
+        >
       </div>
     </div>
 

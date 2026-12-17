@@ -25,9 +25,9 @@ const page = computed(() => PAGE[route.path] ?? PAGE['/survei']);
 </script>
 
 <template>
-  <div class="min-h-dvh bg-surface">
+  <div class="stamp-page">
     <!-- Tinggi tetap 56 px (h-14): bilah progres survei menempel tepat di bawahnya (top-14). -->
-    <header class="sticky top-0 z-30 h-14 border-b bg-background">
+    <header class="sticky top-0 z-30 h-14 border-b-4 bg-background">
       <div
         :class="[
           'mx-auto flex h-full w-full items-center justify-between gap-3 px-4 sm:px-6',

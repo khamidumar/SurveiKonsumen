@@ -30,14 +30,16 @@ function onOpenChange(open) {
   <Dialog :open="product !== null" @update:open="onOpenChange">
     <DialogContent
       v-if="product"
-      class="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto rounded-2xl"
+      class="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto"
     >
       <DialogHeader class="pr-10 text-left">
         <DialogDescription>{{ product.kategori }}</DialogDescription>
-        <DialogTitle class="text-lg">{{ product.nama }}</DialogTitle>
+        <DialogTitle class="text-lg uppercase [overflow-wrap:anywhere]">{{
+          product.nama
+        }}</DialogTitle>
       </DialogHeader>
       <div class="grid gap-4 sm:grid-cols-2">
-        <div class="aspect-square overflow-hidden rounded-xl bg-muted">
+        <div class="aspect-square overflow-hidden border-[3px] bg-surface">
           <img
             v-if="product.fotoUrl"
             :src="product.fotoUrl"

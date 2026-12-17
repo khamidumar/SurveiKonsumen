@@ -75,5 +75,7 @@ export default {
     animate,
     // Varian `admin:` hanya aktif di dalam `.theme-admin`, jadi komponen bersama tidak bocor ke responden.
     plugin(({ addVariant }) => addVariant('admin', '.theme-admin &')),
+    // Varian `stamp:` hanya aktif di halaman responden (kelas `theme-stamp` pada <html>).
+    plugin(({ addVariant }) => addVariant('stamp', '.theme-stamp &')),
   ],
 };

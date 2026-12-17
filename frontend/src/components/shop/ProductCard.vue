@@ -16,12 +16,12 @@ const emit = defineEmits(['open', 'add']);
 
 <template>
   <article
-    class="flex flex-col overflow-hidden rounded-lg border bg-card"
+    class="flex min-w-0 flex-col overflow-hidden border-[3px] bg-card"
     :data-product-kode="product.kode"
   >
     <button
       type="button"
-      class="block aspect-square w-full border-b bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      class="block aspect-square w-full border-b-[3px] bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       :aria-label="`Lihat detail ${product.nama}`"
       @click="emit('open')"
     >
@@ -44,7 +44,7 @@ const emit = defineEmits(['open', 'add']);
     <div class="flex flex-1 flex-col gap-1 p-2.5 md:px-3.5 md:py-3">
       <button
         type="button"
-        class="line-clamp-2 min-h-[2.6em] text-left text-sm font-medium leading-[1.3] hover:underline"
+        class="line-clamp-2 min-h-[2.6em] text-left text-sm font-bold leading-[1.3] [overflow-wrap:anywhere] hover:underline"
         @click="emit('open')"
       >
         {{ product.nama }}
@@ -61,7 +61,7 @@ const emit = defineEmits(['open', 'add']);
         <Button
           type="button"
           :variant="qty > 0 ? 'outline' : 'default'"
-          :class="['w-full px-2', qty > 0 && 'border-primary text-primary']"
+          class="h-auto min-h-11 w-full whitespace-normal px-1 text-xs !tracking-normal"
           :disabled="qty >= maxQty"
           @click="emit('add')"
         >

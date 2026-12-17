@@ -1,5 +1,5 @@
 <script setup>
-import { Check, Copy, Loader2 } from '@lucide/vue';
+import { Loader2 } from '@lucide/vue';
 import {
   GENDER_LABEL,
   INCOME_RANGE_LABEL,
@@ -12,11 +12,12 @@ import { useRouter } from 'vue-router';
 
 import { getPublicStatus, registerRespondent } from '@/api/respondent.js';
 import BrandLogo from '@/components/BrandLogo.vue';
+import FieldStamp from '@/components/respondent/FieldStamp.vue';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
+import RegistrationDone from '@/components/respondent/RegistrationDone.vue';
 import RegistrationSelect from '@/components/respondent/RegistrationSelect.vue';
 import StepRail from '@/components/respondent/StepRail.vue';
 import { Button } from '@/components/ui/button';
-import { useClipboardCopy } from '@/composables/useClipboardCopy.js';
 import {
   clearDraft,
   EMPTY_DRAFT,
@@ -33,7 +34,8 @@ const GENDER_OPTIONS = toOptions(GENDER_LABEL);
 const INCOME_OPTIONS = toOptions(INCOME_RANGE_LABEL);
 const PAYLATER_OPTIONS = toOptions(PAYLATER_LABEL);
 const INPUT_CLASS =
-  'flex min-h-12 w-full rounded-md border bg-background px-3.5 py-2 text-base focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'flex min-h-[3.25rem] w-full min-w-0 border-[3px] px-3 py-2 text-base font-semibold transition-colors placeholder:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+const LABEL_CLASS = 'mb-3.5 block text-[0.8125rem] font-extrabold uppercase';
 
 const router = useRouter();
 const queryClient = useQueryClient();
@@ -44,7 +46,6 @@ const errors = reactive({});
 const submitError = ref(null);
 const loading = ref(false);
 const resumeCode = ref(null);
-const { copied, copy } = useClipboardCopy();
 const today = new Date().toISOString().slice(0, 10);
 
 const fieldRefs = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, ref(null)]));
@@ -61,6 +62,18 @@ onMounted(() => {
 watch(values, (v) => writeDraft(v), { deep: true });
 
 const isComplete = computed(() => isRegistrationComplete(values));
+
+// Cap "SAH" per kolom. Nama menunggu sampai selesai diketik.
+const typingNama = ref(false);
+const stamped = computed(() => {
+  const invalid = validateRegistration(values);
+  return Object.fromEntries(
+    REGISTRATION_FIELDS.map((key) => [
+      key,
+      !invalid[key] && !errors[key] && !(key === 'nama' && typingNama.value),
+    ]),
+  );
+});
 
 function setField(field, value) {
   values[field] = value;
@@ -105,8 +118,8 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-surface">
-    <header class="h-14 border-b bg-background">
+  <div class="stamp-page">
+    <header class="h-14 border-b-4 bg-background">
       <div class="mx-auto flex h-full w-full max-w-lg items-center gap-2.5 px-4">
         <BrandLogo img-class="size-7" />
         <StepRail :current="1" />
@@ -114,108 +127,84 @@ async function onSubmit() {
     </header>
 
     <main class="mx-auto w-full max-w-lg px-4 pb-10 pt-6">
-      <h1 class="text-2xl font-bold tracking-tight">Data diri</h1>
-      <p class="mt-1 text-[0.9375rem] text-muted-foreground">
-        Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.
-      </p>
+      <RegistrationDone v-if="resumeCode" :code="resumeCode" @continue="router.push('/petunjuk')" />
 
-      <section
-        v-if="resumeCode"
-        class="mt-5 rounded-lg border bg-card p-4 sm:p-6"
-        aria-labelledby="resume-title"
-      >
-        <p
-          class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-700"
-          role="status"
-          aria-live="polite"
-        >
-          <Check class="size-4" :stroke-width="2.5" aria-hidden="true" />
-          Data tersimpan
-        </p>
-        <h2 id="resume-title" class="text-[1.0625rem] font-semibold">Simpan kode lanjut Anda</h2>
-        <p class="mt-1 text-sm text-muted-foreground">
-          Pakai kode ini kalau ingin melanjutkan dari perangkat lain atau setelah halaman tertutup.
-        </p>
-        <div class="mt-4 flex items-center gap-2">
-          <p
-            class="flex min-h-12 flex-1 select-all items-center rounded-md border border-dashed border-input bg-surface px-4 font-mono text-xl font-semibold tracking-[0.12em]"
-          >
-            {{ resumeCode }}
+      <form v-else class="stamp-paper space-y-6" novalidate @submit.prevent="onSubmit">
+        <div>
+          <h1 class="stamp-title">Data diri</h1>
+          <p class="mt-3 text-[0.9375rem] text-muted-foreground">
+            Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.
           </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            class="size-12 shrink-0"
-            aria-label="Salin kode lanjut"
-            @click="copy(resumeCode)"
-          >
-            <Check v-if="copied" class="size-4" />
-            <Copy v-else class="size-4" />
-          </Button>
         </div>
-        <p class="mt-2 min-h-5 text-xs text-muted-foreground" aria-live="polite">
-          {{ copied ? 'Kode disalin.' : '' }}
-        </p>
-        <Button size="lg" class="mt-3 w-full" @click="router.push('/petunjuk')">
-          Lanjut ke survei
-        </Button>
-      </section>
 
-      <form
-        v-else
-        class="mt-5 space-y-5 rounded-lg border bg-card p-4 sm:p-6"
-        novalidate
-        @submit.prevent="onSubmit"
-      >
         <div
           v-if="submitError"
-          class="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+          class="border-[3px] border-destructive p-3 text-sm font-semibold text-destructive"
           role="alert"
         >
           {{ submitError }}
         </div>
 
         <div>
-          <label for="nama" class="mb-1.5 block text-sm font-semibold">
+          <label for="nama" :class="LABEL_CLASS">
             Nama lengkap <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input
-            id="nama"
-            ref="namaRef"
-            name="nama"
-            type="text"
-            autocomplete="name"
-            required
-            :value="values.nama"
-            :class="cn(INPUT_CLASS, errors.nama ? 'border-destructive' : 'border-input')"
-            placeholder="Nama Anda"
-            :aria-invalid="Boolean(errors.nama)"
-            :aria-describedby="errors.nama ? 'nama-error' : undefined"
-            @input="setField('nama', $event.target.value)"
-          />
+          <div class="relative">
+            <input
+              id="nama"
+              ref="namaRef"
+              name="nama"
+              type="text"
+              autocomplete="name"
+              required
+              :value="values.nama"
+              :class="
+                cn(
+                  INPUT_CLASS,
+                  stamped.nama ? 'bg-surface' : 'bg-background',
+                  errors.nama ? 'border-destructive' : 'border-input',
+                )
+              "
+              placeholder="Nama Anda"
+              :aria-invalid="Boolean(errors.nama)"
+              :aria-describedby="errors.nama ? 'nama-error' : undefined"
+              @focus="typingNama = true"
+              @blur="typingNama = false"
+              @input="setField('nama', $event.target.value)"
+            />
+            <FieldStamp :show="stamped.nama" />
+          </div>
           <p v-if="errors.nama" id="nama-error" class="mt-1.5 text-sm text-destructive">
             {{ errors.nama }}
           </p>
         </div>
 
         <div>
-          <label for="tanggalLahir" class="mb-1.5 block text-sm font-semibold">
+          <label for="tanggalLahir" :class="LABEL_CLASS">
             Tanggal lahir <span class="text-destructive" aria-hidden="true">*</span>
           </label>
-          <input
-            id="tanggalLahir"
-            ref="tanggalRef"
-            name="tanggalLahir"
-            type="date"
-            required
-            :value="values.tanggalLahir"
-            :class="cn(INPUT_CLASS, errors.tanggalLahir ? 'border-destructive' : 'border-input')"
-            :aria-invalid="Boolean(errors.tanggalLahir)"
-            :aria-describedby="errors.tanggalLahir ? 'tanggalLahir-error' : undefined"
-            :max="today"
-            @input="setField('tanggalLahir', $event.target.value)"
-          />
+          <div class="relative">
+            <input
+              id="tanggalLahir"
+              ref="tanggalRef"
+              name="tanggalLahir"
+              type="date"
+              required
+              :value="values.tanggalLahir"
+              :class="
+                cn(
+                  INPUT_CLASS,
+                  stamped.tanggalLahir ? 'bg-surface' : 'bg-background',
+                  errors.tanggalLahir ? 'border-destructive' : 'border-input',
+                )
+              "
+              :aria-invalid="Boolean(errors.tanggalLahir)"
+              :aria-describedby="errors.tanggalLahir ? 'tanggalLahir-error' : undefined"
+              :max="today"
+              @input="setField('tanggalLahir', $event.target.value)"
+            />
+            <FieldStamp :show="stamped.tanggalLahir" />
+          </div>
           <p
             v-if="errors.tanggalLahir"
             id="tanggalLahir-error"
@@ -233,6 +222,7 @@ async function onSubmit() {
           :model-value="values.gender"
           :options="GENDER_OPTIONS"
           :error="errors.gender"
+          :stamped="stamped.gender"
           @update:model-value="setField('gender', $event)"
         />
 
@@ -244,6 +234,7 @@ async function onSubmit() {
           :model-value="values.pendapatan"
           :options="INCOME_OPTIONS"
           :error="errors.pendapatan"
+          :stamped="stamped.pendapatan"
           @update:model-value="setField('pendapatan', $event)"
         />
 
@@ -255,6 +246,7 @@ async function onSubmit() {
           :model-value="values.paylater"
           :options="PAYLATER_OPTIONS"
           :error="errors.paylater"
+          :stamped="stamped.paylater"
           @update:model-value="setField('paylater', $event)"
         />
 

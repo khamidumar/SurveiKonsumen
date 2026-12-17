@@ -9,16 +9,16 @@ const { copied, copy } = useClipboardCopy();
 
 <template>
   <div
-    class="flex shrink-0 items-center rounded-full border bg-surface pl-3 text-xs text-muted-foreground"
+    class="flex shrink-0 items-center border-[3px] bg-surface pl-2 text-xs text-muted-foreground"
   >
     <span class="mr-1 hidden sm:inline">Kode lanjut</span>
-    <span class="select-all font-mono font-semibold tracking-wider text-foreground">{{
+    <span class="select-all font-mono font-extrabold tracking-wider text-foreground">{{
       props.code
     }}</span>
-    <!-- Ikon 16 px, tapi area sentuh 44 × 40 px. -->
+    <!-- Ikon 16 px, tapi area sentuh 44 × 44 px. -->
     <button
       type="button"
-      class="grid h-10 w-11 place-items-center rounded-full hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="grid size-11 place-items-center text-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       aria-label="Salin kode lanjut"
       @click="copy(props.code)"
     >
