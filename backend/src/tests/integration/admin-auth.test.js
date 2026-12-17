@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { getPool } from '../../db/pool.js';
 import { readAdminSessionToken } from '../../lib/auth.js';
 import { api, ensureAdmin, ORIGIN, resetLimits } from '../helpers/app.js';
 import { q } from '../helpers/db.js';
@@ -259,5 +260,31 @@ describe('POST /api/admin/auth/logout', () => {
       .set('Cookie', admin.cookie);
     expect(res.status).toBe(200);
     expect(res.headers['set-cookie'].some((c) => c.startsWith('admin_session=;'))).toBe(true);
+  });
+});
+
+describe('lockout login: percobaan paralel', () => {
+  it('setiap password salah terhitung walau request-nya berbarengan', async () => {
+    const client = await getPool().connect();
+    let pending;
+    try {
+      // Kunci baris: semua request sempat membaca hitungan lama, lalu antre saat menulis.
+      await client.query('BEGIN');
+      await client.query('SELECT 1 FROM admin_users WHERE email = $1 FOR UPDATE', [EMAIL]);
+      pending = Promise.all(
+        [1, 2, 3, 4, 5].map((n) =>
+          login(`203.0.113.${n}`, EMAIL, 'password-salah').then((res) => res.status),
+        ),
+      );
+      await new Promise((resolve) => {
+        setTimeout(resolve, 1500);
+      });
+      await client.query('COMMIT');
+    } finally {
+      client.release();
+    }
+
+    expect((await pending).sort()).toEqual([401, 401, 401, 401, 423]);
+    expect((await login('203.0.113.9')).status).toBe(423);
   });
 });

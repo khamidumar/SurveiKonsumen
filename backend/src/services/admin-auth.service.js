@@ -30,13 +30,11 @@ export async function getAdminSession(token) {
 }
 
 async function registerFailedLogin(db, admin) {
-  const failedLoginCount = admin.failedLoginCount + 1;
-  const shouldLock = failedLoginCount >= ADMIN_LOCKOUT_THRESHOLD;
-  await adminUsers.setLoginFailure(db, admin.id, {
-    failedLoginCount: shouldLock ? 0 : failedLoginCount,
-    lockedUntil: shouldLock ? new Date(Date.now() + ADMIN_LOCKOUT_MINUTES * 60 * 1000) : null,
+  const locked = await adminUsers.recordLoginFailure(db, admin.id, {
+    threshold: ADMIN_LOCKOUT_THRESHOLD,
+    lockUntil: new Date(Date.now() + ADMIN_LOCKOUT_MINUTES * 60 * 1000),
   });
-  if (shouldLock) {
+  if (locked) {
     throw apiError(
       'ACCOUNT_LOCKED',
       'Akun admin terkunci selama 15 menit karena terlalu banyak percobaan gagal.',

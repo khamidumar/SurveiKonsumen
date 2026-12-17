@@ -24,11 +24,23 @@ export async function insertIfMissing(db, { email, passwordHash, mustChangePassw
   return rowCount === 1;
 }
 
-export async function setLoginFailure(db, id, { failedLoginCount, lockedUntil }) {
-  await db.query(
-    'UPDATE admin_users SET failed_login_count = $2, locked_until = $3 WHERE id = $1',
-    [id, failedLoginCount, lockedUntil],
+/**
+ * Catat satu login gagal secara atomik (hitungan dinaikkan di DB, jadi request paralel tidak
+ * saling menimpa). Kegagalan ke-`threshold` mengunci akun sampai `lockUntil` dan mengembalikan
+ * hitungan ke 0. Mengembalikan true bila kegagalan ini yang mengunci.
+ */
+export async function recordLoginFailure(db, id, { threshold, lockUntil }) {
+  const { rows } = await db.query(
+    `UPDATE admin_users
+        SET failed_login_count =
+              CASE WHEN failed_login_count + 1 >= $2 THEN 0 ELSE failed_login_count + 1 END,
+            locked_until =
+              CASE WHEN failed_login_count + 1 >= $2 THEN $3::timestamptz ELSE locked_until END
+      WHERE id = $1
+      RETURNING failed_login_count`,
+    [id, threshold, lockUntil],
   );
+  return rows[0]?.failed_login_count === 0;
 }
 
 export async function resetLoginFailures(db, email) {
