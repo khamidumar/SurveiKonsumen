@@ -14,10 +14,10 @@ import { getPublicStatus, registerRespondent } from '@/api/respondent.js';
 import BrandLogo from '@/components/BrandLogo.vue';
 import FieldStamp from '@/components/respondent/FieldStamp.vue';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
-import RegistrationDone from '@/components/respondent/RegistrationDone.vue';
 import RegistrationSelect from '@/components/respondent/RegistrationSelect.vue';
 import StepRail from '@/components/respondent/StepRail.vue';
 import { Button } from '@/components/ui/button';
+import { useTicketTransition } from '@/composables/useTicketTransition.js';
 import {
   clearDraft,
   EMPTY_DRAFT,
@@ -39,13 +39,13 @@ const LABEL_CLASS = 'mb-3.5 block text-[0.8125rem] font-extrabold uppercase';
 
 const router = useRouter();
 const queryClient = useQueryClient();
+const { play } = useTicketTransition();
 // Guard /mulai sudah memuat status; di sini hanya membaca cache untuk penanda pratinjau.
 const { data: publicStatus } = useQuery({ queryKey: ['public-status'], queryFn: getPublicStatus });
 const values = reactive({ ...EMPTY_DRAFT });
 const errors = reactive({});
 const submitError = ref(null);
 const loading = ref(false);
-const resumeCode = ref(null);
 const today = new Date().toISOString().slice(0, 10);
 
 const fieldRefs = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, ref(null)]));
@@ -93,7 +93,7 @@ async function onSubmit() {
 
   loading.value = true;
   try {
-    const data = await registerRespondent({
+    await registerRespondent({
       nama: values.nama.trim(),
       tanggalLahir: values.tanggalLahir,
       gender: values.gender,
@@ -102,7 +102,6 @@ async function onSubmit() {
     });
     clearDraft();
     queryClient.removeQueries({ queryKey: ['me'] });
-    resumeCode.value = data.resumeCode;
   } catch (err) {
     if (err.code === 'SURVEY_CLOSED') {
       await router.push('/ditutup');
@@ -113,6 +112,14 @@ async function onSubmit() {
         ? 'Terjadi kesalahan jaringan. Coba lagi.'
         : (err.message ?? 'Data belum bisa disimpan. Coba periksa lagi.');
     loading.value = false;
+    return;
+  }
+  // `loading` tetap true: tombol simpan tidak boleh aktif lagi selama karcis tampil.
+  try {
+    await play(() => router.push('/petunjuk'));
+  } catch {
+    // Data sudah tersimpan; bila halaman gagal dimuat, muat ulang penuh ke tujuan.
+    window.location.assign('/petunjuk');
   }
 }
 </script>
@@ -127,13 +134,12 @@ async function onSubmit() {
     </header>
 
     <main class="mx-auto w-full max-w-lg px-4 pb-10 pt-6">
-      <RegistrationDone v-if="resumeCode" :code="resumeCode" @continue="router.push('/petunjuk')" />
-
-      <form v-else class="stamp-paper space-y-6" novalidate @submit.prevent="onSubmit">
+      <form class="stamp-paper space-y-6" novalidate @submit.prevent="onSubmit">
         <div>
           <h1 class="stamp-title">Data diri</h1>
           <p class="mt-3 text-[0.9375rem] text-muted-foreground">
-            Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.
+            Isi sebentar saja. Kalau terputus, buka lagi link ini di browser yang sama untuk
+            melanjutkan.
           </p>
         </div>
 

@@ -120,11 +120,7 @@ test.describe('Tema Stempel responden', () => {
     }
   });
 
-  test('label tahap Belanja tidak tertutup kode lanjut di HP', async ({
-    browser,
-    page,
-    context,
-  }) => {
+  test('header tahap Belanja muat di HP, tanpa kode lanjut', async ({ browser, page, context }) => {
     const r = await registerViaApi(browser, { nama: 'Stempel Kepala' });
     try {
       await setRespondentStatus(r.id, 'SHOPPING');
@@ -132,12 +128,11 @@ test.describe('Tema Stempel responden', () => {
       await page.setViewportSize({ width: 360, height: 800 });
       await page.goto('/simulasi');
       const label = page.locator('header li[aria-current="step"]');
-      const badge = page.getByRole('button', { name: 'Salin kode lanjut' }).locator('..');
       await expect(label).toContainText('Belanja');
       const labelBox = await label.boundingBox();
-      const badgeBox = await badge.boundingBox();
-      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(badgeBox.x);
-      expect(badgeBox.x + badgeBox.width).toBeLessThanOrEqual(360);
+      expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(360);
+      await expect(page.locator('header')).not.toContainText(/kode/i);
+      await assertNoHorizontalScroll(page, 360);
     } finally {
       await deleteRespondent(r.id);
     }

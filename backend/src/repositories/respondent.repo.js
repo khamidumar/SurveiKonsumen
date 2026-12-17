@@ -30,20 +30,14 @@ export async function dashboardStats(db) {
   return { ...camelRow(rows[0]), byStatus };
 }
 
-const SESSION_COLUMNS = 'id, nama, usia, status, resume_code, saldo_awal, is_preview';
+const SESSION_COLUMNS = 'id, nama, usia, status, saldo_awal, is_preview';
 
-export async function findByTokenHash(db, tokenHash) {
+export async function findByTokenHash(db, tokenHash, maxIdleSeconds) {
   const { rows } = await db.query(
-    `SELECT ${SESSION_COLUMNS} FROM respondents WHERE token_hash = $1`,
-    [tokenHash],
+    `SELECT ${SESSION_COLUMNS} FROM respondents
+      WHERE token_hash = $1 AND last_active_at > now() - $2 * interval '1 second'`,
+    [tokenHash, maxIdleSeconds],
   );
-  return camelRow(rows[0]);
-}
-
-export async function findByResumeCode(db, resumeCode) {
-  const { rows } = await db.query('SELECT id, status FROM respondents WHERE resume_code = $1', [
-    resumeCode,
-  ]);
   return camelRow(rows[0]);
 }
 
@@ -71,7 +65,7 @@ export async function insertRegistered(db, r) {
                               saldo_awal, resume_code, token_hash, ip_hash, ua_hash, dup_flag,
                               is_preview, device_hash, gender)
      VALUES ($1, $2, $3, $4, $13, 'SURVEYING', $12, $5, $6, $7, $8, $9, $10, $11, $14, $15)
-     RETURNING id, nama, usia, status, resume_code`,
+     RETURNING id, nama, usia, status`,
     [
       r.nama,
       r.tanggalLahir,
@@ -91,13 +85,6 @@ export async function insertRegistered(db, r) {
     ],
   );
   return camelRow(rows[0]);
-}
-
-export async function replaceToken(db, id, tokenHash) {
-  await db.query('UPDATE respondents SET token_hash = $2, last_active_at = now() WHERE id = $1', [
-    id,
-    tokenHash,
-  ]);
 }
 
 /**
@@ -179,9 +166,7 @@ export async function countActive(db) {
 
 /** Jumlah yang akan terkena tombol "Selesaikan semua" (survei maupun belanja). */
 export async function countUnfinished(db) {
-  const { rows } = await db.query(
-    `SELECT count(*)::int AS n FROM respondents WHERE ${STILL_OPEN}`,
-  );
+  const { rows } = await db.query(`SELECT count(*)::int AS n FROM respondents WHERE ${STILL_OPEN}`);
   return rows[0].n;
 }
 

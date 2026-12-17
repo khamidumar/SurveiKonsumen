@@ -77,9 +77,8 @@ test.describe('Pratinjau responden (R10)', () => {
       await expectPillCoversNothing(page);
       await fillRegistration(page, { nama });
       await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
-      await expect(page.getByText('Data tersimpan')).toBeVisible();
-      await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
       await page.waitForURL('**/petunjuk');
+      await expect(page.getByTestId('ticket-transition')).toHaveCount(0);
       await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
 
       // Survei.

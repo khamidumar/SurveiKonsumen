@@ -34,8 +34,3 @@ export const registrationSchema = z.strictObject({
   pendapatan: z.enum(INCOME_RANGE_VALUES, { message: 'Pilih rentang pendapatan.' }),
   paylater: z.enum(PAYLATER_VALUES, { message: 'Pilih salah satu jawaban PayLater.' }),
 });
-
-/** Form lanjutkan (frontend). Server menormalkan `code` dan menjawab 404 INVALID_CODE bila salah. */
-export const resumeSchema = z.strictObject({
-  code: z.string().trim().min(1, 'Masukkan kode lanjut Anda.').max(20),
-});

@@ -18,7 +18,6 @@ import {
 const PUBLIC_ROUTES = [
   '/',
   '/mulai',
-  '/lanjutkan',
   '/ditutup',
   '/admin/login',
   '/admin/lupa-password',

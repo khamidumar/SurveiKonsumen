@@ -49,7 +49,7 @@ test.describe('Jaringan kantor: banyak responden, satu IP', () => {
         await fillRegistration(page, { nama });
         await assertNoHorizontalScroll(page, vp.width);
         await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
-        await expect(page.getByText('Data tersimpan')).toBeVisible();
+        await expect(page).toHaveURL(/\/petunjuk$/);
         const device = (await context.cookies()).find((c) => c.name === 'sv_device');
         expect(device?.value).toMatch(/^[a-f0-9]{32}$/);
         expect(device?.httpOnly).toBe(true);

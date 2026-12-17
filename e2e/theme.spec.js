@@ -20,7 +20,7 @@ const ADMIN_ROUTES = [
   '/admin/akun/akses',
   '/admin/pratinjau',
 ];
-const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/lanjutkan', '/ditutup'];
+const RESPONDENT_PUBLIC_ROUTES = ['/', '/mulai', '/ditutup'];
 
 // Latar tema (neumorphism): terang #E0E5EC, gelap #252B3A (toleransi pembulatan HSL ±2).
 const LIGHT_BG = /^rgb\((22[2-6]), (22[7-9]|23[01]), (23[4-8])\)$/;

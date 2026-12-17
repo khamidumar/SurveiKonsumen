@@ -6,7 +6,6 @@ import { useRoute } from 'vue-router';
 import { getMe } from '@/api/respondent.js';
 import BrandLogo from '@/components/BrandLogo.vue';
 import PreviewPill from '@/components/respondent/PreviewPill.vue';
-import ResumeCodeBadge from '@/components/respondent/ResumeCodeBadge.vue';
 import StepRail from '@/components/respondent/StepRail.vue';
 
 /** Tahap dan lebar konten per halaman; header memakai lebar yang sama agar sejajar. */
@@ -38,7 +37,6 @@ const page = computed(() => PAGE[route.path] ?? PAGE['/survei']);
           <BrandLogo img-class="size-7" />
           <StepRail :current="page.step" />
         </div>
-        <ResumeCodeBadge v-if="me && page.step < 4" :code="me.resumeCode" />
       </div>
     </header>
     <RouterView />

@@ -27,12 +27,6 @@ export async function register(req, res) {
   res.status(201).json(result.body);
 }
 
-export async function resume(req, res) {
-  const result = await service.resume(req.body?.code);
-  res.cookie(RESPONDENT_COOKIE_NAME, result.sessionToken, respondentCookieOptions());
-  res.json(result.body);
-}
-
 export async function me(req, res) {
   res.set('Cache-Control', 'no-store');
   res.json(await service.getMe(req.respondent));

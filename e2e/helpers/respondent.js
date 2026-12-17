@@ -9,7 +9,7 @@ export function uniqueIp() {
   return `203.0.113.${ipCounter % 250}`;
 }
 
-/** Daftarkan responden lewat API; kembalikan { id, resumeCode, cookies }. */
+/** Daftarkan responden lewat API; kembalikan { id, cookies }. */
 export async function registerViaApi(browser, person) {
   const context = await browser.newContext({ baseURL: E2E_BASE_URL });
   const res = await context.request.post('/api/respondents', {
@@ -31,7 +31,7 @@ export async function registerViaApi(browser, person) {
     path,
   }));
   await context.close();
-  return { id: body.respondent.id, resumeCode: body.resumeCode, cookies };
+  return { id: body.respondent.id, cookies };
 }
 
 export async function setRespondentStatus(id, status) {

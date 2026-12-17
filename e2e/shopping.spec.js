@@ -51,9 +51,8 @@ async function registerThroughUi(page, nama, profile) {
   await page.goto('/mulai');
   await fillRegistration(page, { nama, ...profile });
   await page.getByRole('button', { name: /Simpan dan lanjut/ }).click();
-  await expect(page.getByText('Data tersimpan')).toBeVisible();
-  await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
   await expect(page).toHaveURL(/\/petunjuk$/);
+  await expect(page.getByTestId('ticket-transition')).toHaveCount(0);
   await page.getByRole('button', { name: 'Lanjut ke survei' }).click();
   await expect(page).toHaveURL(/\/survei$/);
 }

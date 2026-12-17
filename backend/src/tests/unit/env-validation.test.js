@@ -105,7 +105,6 @@ describe('validateEnv', () => {
     expect(validateEnv(validEnv)).toMatchObject({
       PG_POOL_MAX: 20,
       RATE_LIMIT_REGISTER_PER_IP: 300,
-      RATE_LIMIT_RESUME_PER_IP: 60,
       RATE_LIMIT_EVENTS_PER_IP: 5000,
     });
     expect(

@@ -18,16 +18,12 @@ import { Button } from '@/components/ui/button';
         <div class="space-y-2">
           <h1 class="stamp-title">Survei sedang ditutup</h1>
           <p class="text-muted-foreground">
-            Pendaftaran responden baru sedang tidak dibuka saat ini. Jika Anda sudah memiliki kode
-            lanjut, Anda masih bisa melanjutkan sesi yang sudah berjalan.
+            Pendaftaran responden baru sedang tidak dibuka saat ini.
           </p>
         </div>
 
         <div class="flex flex-col gap-3">
           <Button as-child size="lg" variant="outline" class="min-h-11">
-            <RouterLink to="/lanjutkan">Lanjutkan dengan kode</RouterLink>
-          </Button>
-          <Button as-child variant="ghost" class="min-h-11">
             <RouterLink to="/">Kembali ke beranda</RouterLink>
           </Button>
         </div>

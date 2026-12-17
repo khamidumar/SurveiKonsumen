@@ -61,9 +61,6 @@ const FLOW = [
           <Button v-else as-child size="lg" variant="secondary">
             <RouterLink to="/ditutup">Survei ditutup</RouterLink>
           </Button>
-          <Button as-child size="lg" variant="outline">
-            <RouterLink to="/lanjutkan">Lanjutkan dengan kode</RouterLink>
-          </Button>
         </div>
 
         <p class="mt-5 text-xs text-muted-foreground">

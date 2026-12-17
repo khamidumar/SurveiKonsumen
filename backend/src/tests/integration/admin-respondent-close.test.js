@@ -1,10 +1,10 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getPool } from '../../db/pool.js';
 import * as repo from '../../repositories/respondent.repo.js';
-import { resume } from '../../services/respondent.service.js';
+import { hashSessionToken } from '../../lib/respondent-session.js';
 import { api, ensureAdmin, ORIGIN } from '../helpers/app.js';
-import { clearRespondents, insertRespondent, q, randomResumeCode } from '../helpers/db.js';
+import { clearRespondents, insertRespondent, q } from '../helpers/db.js';
 import { resetQuestionsToSeed } from '../helpers/questions.js';
 
 let admin;
@@ -117,13 +117,14 @@ describe('POST /api/admin/respondents/close-unfinished', () => {
 });
 
 describe('responden kembali', () => {
-  it('lewat kode lanjut: terhitung aktif lagi', async () => {
-    const code = randomResumeCode();
-    await idleFor(1, { resume_code: code });
+  it('membuka lagi link di browser yang sama: terhitung aktif lagi', async () => {
+    const token = 'token-responden-kembali';
+    await idleFor(1, { token_hash: hashSessionToken(token) });
     await close();
     expect(await activeCount()).toBe(0);
-    await resume(code);
-    expect(await activeCount()).toBe(1);
+    const res = await api().get('/api/me').set('Cookie', `rid=${token}`);
+    expect(res.status).toBe(200);
+    await vi.waitFor(async () => expect(await activeCount()).toBe(1));
   });
 
   it('aktivitas sesaat setelah tombol diklik tidak tertahan throttle 1 menit', async () => {

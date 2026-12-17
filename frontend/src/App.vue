@@ -4,6 +4,7 @@ import 'vue-sonner/style.css';
 import { computed, watchEffect } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 
+import TicketTransition from '@/components/respondent/TicketTransition.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
 
@@ -26,6 +27,7 @@ const MOBILE_OFFSET = { bottom: '104px', left: '16px', right: '16px' };
 
 <template>
   <RouterView />
+  <TicketTransition v-if="!isAdmin" />
   <div :class="isAdmin && 'theme-admin'" :data-theme="isAdmin ? ui.theme : undefined">
     <Toaster
       :position="isAdmin ? 'bottom-right' : 'top-center'"

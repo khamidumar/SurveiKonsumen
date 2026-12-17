@@ -27,7 +27,7 @@ const stateOf = (index) => {
       class="flex items-center gap-1.5 whitespace-nowrap"
       :aria-current="stateOf(i) === 'now' ? 'step' : undefined"
     >
-      <!-- Di bawah 400 px garis disembunyikan: label "Belanja" butuh tempat di samping kode lanjut. -->
+      <!-- Di bawah 400 px garis disembunyikan agar label tahap aktif muat di layar sempit. -->
       <span
         v-if="i > 0"
         class="hidden h-[3px] w-2 bg-primary min-[400px]:block sm:w-4"

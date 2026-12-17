@@ -16,8 +16,6 @@ function limits() {
     adminReset: { points: 10, duration: 15 * 60 },
     respondentRegistration: { points: 10, duration: 60 },
     respondentRegistrationIp: { points: env.RATE_LIMIT_REGISTER_PER_IP, duration: 60 },
-    respondentResume: { points: 5, duration: 60 },
-    respondentResumeIp: { points: env.RATE_LIMIT_RESUME_PER_IP, duration: 60 },
     adminUpload: { points: 120, duration: 60 },
     respondentEvents: { points: 60, duration: 60 },
     respondentEventsIp: { points: env.RATE_LIMIT_EVENTS_PER_IP, duration: 60 },
