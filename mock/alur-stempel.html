@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mock Survei Konsumen, tema Stempel</title>
+<style>
+:root {
+  --navy: #0B1F4D; --gold: #FFC928; --ink: #1746A2; --cream: #FFF6D6;
+  --danger: #9f1015; --muted: #44506b; --line: 3px solid var(--navy);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--navy); color: var(--navy); font-family: system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .4; }
+:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+svg.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: square; }
+
+/* header */
+header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; background: #fff; border-bottom: 4px solid var(--navy); padding: 0 10px; }
+header.split { justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 900; text-transform: uppercase; font-size: 14px; letter-spacing: .5px; }
+.brand img { width: 30px; height: 30px; }
+.kode { display: flex; align-items: center; border: var(--line); background: var(--cream); padding-left: 8px; }
+.kode b { font: 800 12px ui-monospace, Consolas, monospace; letter-spacing: 1px; user-select: all; }
+.kode button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; padding: 0; }
+.rail { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+.rail li { display: flex; align-items: center; gap: 6px; }
+.rail b { display: grid; place-items: center; width: 26px; height: 26px; border: var(--line); background: #fff; }
+.rail li.now b { background: var(--gold); }
+.rail li.done b { background: var(--navy); color: #fff; }
+@media (max-width: 640px) { .rail li:not(.now) span, header .brand.flow { display: none; } header .brand.flow + .rail:only-of-type { margin: 0 auto; } }
+
+/* kerangka */
+main { max-width: 572px; margin: auto; padding: 24px 16px 40px; }
+main.wide { max-width: 1072px; }
+main.wide.has-cart { padding-bottom: 110px; }
+.paper { position: relative; background: #fff; border: 4px solid var(--navy); box-shadow: 8px 8px 0 var(--gold); padding: 22px 16px 24px; margin-right: 8px; }
+@media (min-width: 600px) { .paper { padding: 28px 28px 30px; } }
+h1 { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1; font-weight: 900; letter-spacing: -.025em; text-transform: uppercase; }
+h1:focus { outline: none; }
+.sub { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.prose { margin-top: 18px; display: grid; gap: 12px; font-size: 16px; line-height: 1.6; }
+.prose p { margin: 0; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; padding: 8px 14px; border: 4px solid var(--navy); border-radius: 0; background: var(--navy); color: #fff; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; line-height: 1.25; transition: transform .1s; }
+.btn:not(:disabled):active { transform: translate(3px, 3px); }
+.btn.ghost { background: #fff; color: var(--navy); }
+.btn.quiet { background: none; border-color: transparent; color: var(--navy); text-decoration: underline; letter-spacing: .5px; }
+.actions { display: flex; gap: 10px; margin-top: 24px; }
+.actions.col { flex-direction: column; }
+.fine { margin: 18px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.alert { margin-top: 18px; padding: 12px; border: 3px solid var(--danger); color: var(--danger); font-size: 14px; font-weight: 700; }
+
+/* beranda */
+.flowlist { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; }
+.flowlist li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+.flowlist b { display: grid; place-items: center; width: 40px; height: 40px; border: var(--line); background: var(--cream); font-size: 17px; }
+.flowlist h2 { margin: 1px 0 2px; font-size: 15px; font-weight: 800; text-transform: uppercase; }
+.flowlist p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+/* kolom isian */
+.row { display: grid; gap: 14px; margin-top: 26px; font-size: 13px; font-weight: 800; text-transform: uppercase; }
+.row > .lab { line-height: 1.35; }
+.row > .lab.ask { text-transform: none; font-size: 15px; font-weight: 700; line-height: 1.45; }
+.box { position: relative; display: grid; }
+.fld { min-height: 52px; width: 100%; min-width: 0; border: var(--line); border-radius: 0; background: #fff; font-size: 17px; font-weight: 600; padding: 8px 12px; text-transform: none; transition: background .3s; }
+.fld::placeholder { color: #5b657d; font-weight: 500; }
+.row.on .fld { background: var(--cream); }
+.sel { position: relative; display: flex; align-items: center; gap: 10px; line-height: 1.35; }
+.sel::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border: solid var(--navy); border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); }
+.sel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.sel:focus-within { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.stamp { position: absolute; right: 12px; top: -13px; z-index: 1; pointer-events: none; padding: 2px 8px; border: 4px double var(--ink); border-radius: 7px; color: var(--ink); background: #fff; font-size: 13px; line-height: 1.2; font-weight: 900; letter-spacing: 3px; font-style: normal; opacity: 0; transform: rotate(-6deg) scale(3); }
+.row.on .stamp { opacity: 1; transform: rotate(-6deg) scale(1); transition: transform .28s cubic-bezier(.6,0,1,1), opacity .15s; }
+.err:empty { display: none; }
+.err { color: var(--danger); font-size: 13px; font-weight: 700; text-transform: none; }
+.hint { font-size: 12px; font-weight: 500; text-transform: none; color: var(--muted); }
+.fld.code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 4px; text-transform: uppercase; }
+.thud { animation: thud .28s .25s; }
+@keyframes thud { 30% { transform: translate(-5px,6px); } 60% { transform: translate(4px,-3px); } }
+
+/* stempel besar */
+#big { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; background: #0B1F4Df2; color: #fff; text-align: center; overflow-y: auto; animation: fade .2s; }
+@keyframes fade { from { opacity: 0; } }
+#big .mark { padding: 14px 22px; border: 10px double var(--ink); border-radius: 20px; color: var(--ink); background: #fff; font-size: clamp(46px, 14vw, 110px); font-weight: 900; letter-spacing: 6px; transform: rotate(-13deg); animation: slam .42s cubic-bezier(.6,0,1,1) both; }
+#big .mark.long { font-size: clamp(34px, 10.5vw, 76px); letter-spacing: 3px; line-height: 1.05; }
+@keyframes slam { from { opacity: 0; transform: rotate(-13deg) scale(6); } }
+#big.hit { animation: thud .28s; }
+#big .more { max-width: 340px; width: 100%; display: grid; gap: 14px; animation: fade .3s .55s both; }
+#big .codebox { color: var(--navy); background: #fff; border: 4px solid var(--navy); box-shadow: 6px 6px 0 var(--gold); padding: 14px; }
+#big .codebox span { font-size: 12px; letter-spacing: 3px; font-weight: 700; }
+#big .codebox b { display: block; margin-top: 4px; font: 900 32px ui-monospace, Consolas, monospace; user-select: all; }
+#big p { margin: 0; font-weight: 700; line-height: 1.5; }
+#big small { font-weight: 600; }
+#big .btn { background: #fff; color: var(--navy); border-color: #fff; }
+
+/* survei */
+.meter { margin-top: 18px; height: 16px; border: var(--line); background: #fff; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--navy); transform-origin: left; transition: transform .3s; }
+.count { margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+.q { margin-top: 20px; border: var(--line); background: #fff; padding: 14px; transition: background .2s; scroll-margin: 90px; }
+.q.on { background: var(--cream); }
+.q.miss { border-color: var(--danger); box-shadow: 5px 5px 0 var(--danger); }
+.q .no { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+.q .save { color: var(--muted); text-transform: none; text-align: right; }
+.q .save[data-s=saved] { color: #14603a; }
+.q .save[data-s=failed] { color: var(--danger); }
+.q .retry { width: auto; min-height: 44px; margin-top: 12px; border-width: 3px; border-color: var(--danger); background: #fff; color: var(--danger); font-size: 13px; }
+.pick { margin: 8px 0 0; min-height: 1.4em; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.pick b { color: var(--navy); }
+.prog { position: sticky; top: 56px; z-index: 5; margin: 18px -16px 0; padding: 10px 16px 12px; background: #fff; border-bottom: var(--line); }
+.prog .count { margin: 0; text-transform: none; font-size: 13px; }
+.prog .count span:last-child { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.prog .meter { margin-top: 7px; height: 12px; }
+.pager { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; margin: 22px -16px -24px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: var(--line); }
+.pager .btn { min-height: 48px; border-width: 3px; font-size: 13px; letter-spacing: .5px; }
+.pager .btn.ghost { width: auto; flex: none; }
+.turn { animation: fade .22s; }
+.state { display: grid; gap: 14px; margin-top: 22px; }
+.state p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.state .skel { height: 96px; border: var(--line); background: var(--cream); }
+@media (min-width: 600px) { .prog { margin-inline: -28px; padding-inline: 28px; } .pager { margin: 22px -28px -30px; padding-inline: 28px; } }
+@media (max-width: 479px) {
+  main.survey { padding: 16px 8px 32px; }
+  main.survey .paper { padding: 18px 6px 24px; margin-right: 5px; box-shadow: 5px 5px 0 var(--gold); }
+  main.survey h1, main.survey .sub { padding-inline: 6px; }
+  main.survey .q { padding: 12px 8px; }
+  main.survey .likert { gap: 4px; }
+  main.survey .prog { margin-inline: -6px; padding-inline: 10px; }
+  main.survey .pager { margin-inline: -6px; padding-inline: 8px; gap: 8px; }
+  main.survey .pager .btn { padding-inline: 10px; }
+}
+.q > p.text { margin: 6px 0 14px; font-size: 16px; font-weight: 650; line-height: 1.45; }
+.q .msg { margin: 12px 0 0; color: var(--danger); font-size: 13px; font-weight: 700; }
+.q .msg:empty { display: none; }
+.qimg { margin: 0 0 14px; aspect-ratio: 4 / 3; border: var(--line); background: #fff; overflow: hidden; }
+.qimg svg { display: block; width: 100%; height: 100%; }
+.likert { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.likert button { min-height: 48px; border: var(--line); background: #fff; font-weight: 900; font-size: 17px; padding: 0; transition: background .15s, color .15s; }
+.likert button[aria-checked=true] { background: var(--navy); color: #fff; }
+.ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.choices { display: grid; gap: 8px; }
+.choices button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 10px 6px 6px; border: var(--line); background: #fff; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.35; transition: background .15s; }
+.choices button i { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: var(--line); background: #fff; font-style: normal; font-weight: 900; transition: background .15s, color .15s; }
+.choices button[aria-checked=true] { background: var(--navy); color: #fff; }
+.choices button[aria-checked=true] i { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+.other { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 800; }
+.other textarea { width: 100%; min-height: 76px; resize: vertical; border: var(--line); border-radius: 0; background: #fff; padding: 10px 12px; font-size: 16px; font-weight: 500; line-height: 1.45; }
+.other .hint { display: flex; justify-content: space-between; gap: 10px; }
+
+/* belanja: sengaja tenang, tanpa efek */
+.wallet { position: sticky; top: 56px; z-index: 5; padding: 10px 12px 12px; background: #fff; border: var(--line); display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: end; }
+.wallet small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.wallet b { font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.wallet .btn { width: auto; min-height: 46px; padding: 6px 12px; font-size: 13px; }
+.wallet .meter { grid-column: 1 / -1; margin: 0; height: 12px; }
+.wallet .meter i { transition: none; }
+.wallet .used { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cats { display: flex; gap: 8px; overflow-x: auto; padding: 14px 0; scrollbar-width: none; }
+.cats button { min-height: 44px; flex: none; padding: 6px 16px; border: var(--line); background: #fff; font-size: 13px; font-weight: 800; }
+.cats button[aria-pressed=true] { background: var(--gold); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 720px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1000px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.prod { background: #fff; border: var(--line); display: flex; flex-direction: column; min-width: 0; }
+.prod .pic { display: block; padding: 0; border: 0; border-bottom: var(--line); }
+.pic svg, .art svg { width: 100%; aspect-ratio: 1; display: block; }
+.prod .body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.prod .name { padding: 0; border: 0; background: none; text-align: left; font-size: 14px; font-weight: 700; line-height: 1.3; min-height: 2.6em; }
+.prod .btn { min-height: 44px; border-width: 3px; font-size: 12px; letter-spacing: .5px; padding: 6px; margin-top: auto; }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-variant-numeric: tabular-nums; }
+.price b { font-size: 15px; }
+.price s { font-size: 12px; color: var(--muted); }
+.ship { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.ship svg.ic { width: 15px; height: 15px; }
+.ship.free { color: #14603a; font-weight: 700; }
+.rate { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.rate svg { width: 14px; height: 14px; fill: var(--gold); stroke: var(--navy); stroke-width: 1.8; }
+.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 4px solid var(--navy); }
+.cartbar .btn { justify-content: space-between; letter-spacing: .5px; }
+@media (min-width: 768px) { .cartbar { display: none; } main.wide.has-cart { padding-bottom: 40px; } }
+.stepper { display: inline-grid; grid-template-columns: 44px 44px 44px; align-items: center; text-align: center; font-weight: 800; border: var(--line); }
+.stepper button { height: 44px; border: 0; background: #fff; font-size: 20px; font-weight: 900; }
+.stepper button:first-child { border-right: var(--line); }
+.stepper button:last-child { border-left: var(--line); }
+
+/* dialog */
+dialog { border: 4px solid var(--navy); border-radius: 0; padding: 0; color: var(--navy); background: #fff; width: min(420px, calc(100% - 28px)); max-height: 90dvh; }
+dialog::backdrop { background: #06102ab3; }
+dialog .dhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-bottom: var(--line); position: sticky; top: 0; background: #fff; z-index: 1; }
+dialog h2 { margin: 0; font-size: 18px; line-height: 1.25; text-transform: uppercase; }
+dialog .x { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: var(--line); background: #fff; }
+dialog .dbody { padding: 16px; }
+dialog .dbody > .actions:first-child { margin-top: 0; }
+#detail { width: min(680px, calc(100% - 28px)); }
+.detail { display: grid; gap: 16px; }
+@media (min-width: 600px) { .detail { grid-template-columns: 1fr 1fr; } }
+.detail .art { border: var(--line); align-self: start; }
+.detail .info { display: grid; gap: 12px; align-content: start; }
+.detail .info p { margin: 0; font-size: 14px; line-height: 1.55; }
+.detail .price b { font-size: 22px; }
+.cat { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+#cart { margin: auto auto 0; width: 100%; max-width: 572px; max-height: 88dvh; border-bottom: 0; }
+@media (min-width: 640px) { #cart { margin: 0 0 0 auto; width: 420px; height: 100dvh; max-height: 100dvh; border: 0; border-left: 4px solid var(--navy); } }
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.items li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; border-bottom: 2px dashed var(--navy); }
+.items .art { border: var(--line); align-self: start; }
+.items .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; }
+.items .top b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.items .row2 { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.items .del { min-height: 44px; padding: 6px 8px; border: 0; background: none; color: var(--danger); font-size: 13px; font-weight: 700; text-decoration: underline; }
+.items .ship { margin-top: 4px; }
+.sums { display: grid; gap: 8px; margin: 16px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sums div { display: flex; justify-content: space-between; gap: 12px; }
+.sums .big { font-size: 16px; font-weight: 900; padding-top: 10px; border-top: var(--line); }
+.empty { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.pages { display: grid; gap: 8px; }
+.pages .btn { min-height: 46px; border-width: 3px; font-size: 13px; justify-content: flex-start; letter-spacing: .5px; }
+
+#toast { position: fixed; inset: auto 16px calc(84px + env(safe-area-inset-bottom)); width: auto; max-width: 460px; margin: auto; padding: 12px; background: #fff; border: var(--line); color: var(--navy); font-size: 14px; font-weight: 700; text-align: center; }
+#toast.bad { border-color: var(--danger); color: var(--danger); }
+
+/* struk */
+.slot { height: 18px; background: #06102a; border-radius: 10px; position: relative; z-index: 2; }
+.roll { overflow: hidden; margin: -8px 10px 0; }
+.receipt { position: relative; background: #fff; padding: 28px 18px 34px; font: 13px ui-monospace, Consolas, monospace; animation: print 1.5s steps(16) both; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%; }
+@keyframes print { from { transform: translateY(-100%); } }
+.receipt h2 { margin: 0; text-align: center; font-size: 16px; letter-spacing: 3px; }
+.receipt hr { border: 0; border-top: 2px dashed var(--navy); margin: 14px 0; }
+.receipt .l { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; }
+.receipt .l span:last-child, .receipt .l b:last-child { text-align: right; }
+.receipt .per { margin-top: 2px; font-size: 11px; color: var(--muted); }
+.lunas { width: fit-content; margin: 26px auto 8px; padding: 6px 16px; border: 7px double var(--ink); border-radius: 14px; color: var(--ink); font: 900 40px system-ui, sans-serif; letter-spacing: 6px; transform: rotate(-9deg); animation: slam2 .42s 1.6s cubic-bezier(.6,0,1,1) both; }
+@keyframes slam2 { from { opacity: 0; transform: rotate(-9deg) scale(4); } }
+.barcode { height: 42px; margin: 18px auto 0; max-width: 220px; background: repeating-linear-gradient(90deg, var(--navy) 0 2px, #fff 2px 4px, var(--navy) 4px 7px, #fff 7px 9px, var(--navy) 9px 10px, #fff 10px 14px); }
+.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+.badges span { padding: 6px 12px; border: 5px double var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 900; letter-spacing: 3px; animation: pop .35s both; }
+@keyframes pop { from { opacity: 0; transform: scale(2.5); } }
+.thanks { color: #fff; margin: 16px 0 0; text-align: center; font-weight: 800; line-height: 1.5; }
+.thanks small { display: block; margin-top: 4px; font-weight: 500; }
+
+.nophoto { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 8px; background: var(--cream); color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+.prod .name, dialog h2, .items .top span { overflow-wrap: anywhere; min-width: 0; }
+.pages h3 { margin: 12px 0 0; font-size: 12px; text-transform: uppercase; color: var(--muted); }
+.mockbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 16px 28px; }
+.mockbar button { min-height: 44px; padding: 8px 14px; border: 2px dashed #ffffff80; background: none; color: #fff; font-size: 12px; font-weight: 700; }
+main.wide.has-cart + .mockbar { padding-bottom: 96px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header id="header"></header>
+<main id="main"></main>
+<div class="mockbar"><button type="button" id="openPages">Mock: lihat halaman lain</button><button type="button" id="fillPage" hidden>Mock: isi halaman ini</button></div>
+<div id="big" hidden role="dialog" aria-modal="true" aria-labelledby="bigMark"></div>
+<div id="toast" role="status" popover="manual"></div>
+<dialog id="detail"></dialog>
+<dialog id="cart"></dialog>
+<dialog id="pay"></dialog>
+<dialog id="pages"></dialog>
+
+<script>
+const CODE = 'K7M3-PX9A';
+const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJ8AAACfCAYAAADnGwvgAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAahSURBVHhe7d0xjuREGMXxDYnJkDYl5wJcAFJCDoBEjIREjIgQKeIEJAQkEHEEAqJNuAvUU8taT/vNdLun6vOz/S/pp9W+Hdrumo+yXa52v6HRaDQajUaj0Wg0Gu2A7ae/gW3YEKhgQ6CCDYEKNgQq2BCoYEOggg2BCjYEKtgQqGBDoIINgQo2BCrYEKhgQ6CCDYEKNgQq2BCoYEOggg2BCjYEKtgQqGBDoIINgQo2BCrYEKhgQ6CCDbN91LztRK810oeNew8QG+b6oPml+W9n/ml+a75vvmw+aShOG+ZS8f3cuF/w3rxrfm2+bj5tVIzuPR+XDXMdqfiu/dtoVFch6n26938sNsx15OKb02FaI6IOz64fjsGGuc5SfBONhj80HzeuP/bNhrnOVnxzulg51khow1xnLr6JDsfHOCe0YS6K7+LPRhcmro/2w4a5KL6nNArud67QhrkoviWNgvucI7RhLorP09TM/g7DNsxF8T1P0zKfNa7fMtkwF8V3m+4du77LY8NcFN99dCHi+i+LDXNRfPfLHwFtmIviW+eLxvVjBhvmovjWy70KtmGunsWntXR6rWta1jRx/37N/bxeW/5otG7Pbb9S5sIEG+bqWXzTujndIZjo73Pzf3vuZ5z5z2sCWNvSOZgK1O3LaOoz7dfUh9f9ug0b5lLH9Sw+t40KGom0SuWvxu3bCNqe25ft2DDXUYpvopFRI2LVoTnr/M+GuY5WfBO9L12Z6jaZ29defm9y7gPbMNdRi2+iw7FWLrv97SVnAtqGuY5efBMdinWv1u13Dxmjnw1znaX4REvmRx2GNbq6bdayYa4zFZ9ohBpRgLrA2f7zIDbMdbbiExWgJqzde3gNjX7qT7fNGjbMdcbiExWgew+voXPKbe982DDXWYtPtL+9L0K2vfK1Ya4zF5/oKti9l0epmLc79Now19mLT/S0K/d+HrVdP9gwF8V3OU/refjd7p6vDXNRfJc++LZx7+kRWvale8xuW2PZMBfFd6Fi6bkiZpu+sGEuiu+9nqOfXsttYywb5qL43us596enHrhtjGXDXD2L7/NmWmk8p+xR+u+1j27fR+i5Mrpyvy9smKtn8emeqc6bevuqcfs+gtYAuvf2iPq7HTbM1bP4Rvmmcfs+ghYH9FoFXf+oDRvmovie0qG+16Rz/a02G+ai+Ja+a9x+rPVj415/HBvmoviWet3v1bIt9/rj2DAXxbekKSO3H2vpTof6121jDBvmoviWdJXq9mMtXanrHNJtYwwb5qL4ljS36PZjLYrvBopvqWfx6bXcNsawYS6Kb4mRrwjFt0TxFaH4lnSXw+3HWnqUBsX3AopvqddUi+b51L9uG2PYMBfFt9RrklkrZNzrj2PDXBTfErfXilB8T+kcjYUFRSi+p1hSVUjFp2eMaFogkRaoVi4m7fkhchaT3kGHmlSac9P/IG6/R2AZPTbRa3JZ+AARVtG5pSukR2zzwCAbIp1GPZ1jukJ6BB8ax110bsbjMrCJ3g8K2u75zDZEMh6Rhk3wcEiUmRdGr6VTczwWFzf1nNOb0+u67dWwIZKoQDQJ7IrnNbb/IhgbIoWubPkSGJRTcfScSJ7j66/wrN5Xtde2Pdeb2BBbedtoVHIF08u2V7hzNkQ13d7Sgx57f8PQtfpPqL3EhqiiQtAhdnTRTba/yJizIUbSxLGKQF++MuqCwsm4yJizYTb98vZAo5ro5F7FphGu58rjNfS5F+2T68/t2DCXOlAnzOpMfchZfybSvomWK/X6gM+jNE9Y//mMe9gwl4pvq9Fjr7LO8+ZsmEvFp5HFdTKWdAXt+jGDDXNRfPfTOabrwxw2zEXx3SdnIvklNsxF8d22j8ITG+ai+F6WfY53zYa5KD5Pd0j29y2aNsxF8S1poWnmPN4tNsxF8T2lpxbkLBRYy4a5KL4L3RPe32H2mg1znb34dG6nq1n1g+uffbFhrjMXn1alzG+V7b8AbZjrbMWnRQkqun1eUNxiw1xnKT6d0+nwmrsooAcb5jpy8el8Tit2dCGx3yvYNWyYS8V3lCVVOqRqzZ9GOBXc9SfK9n9Od4sNc+2x+DSiaUGnni6lpfNabTIV2zlGuOfYMJt+afqIYTLt4+T4I9ijbAhUsCFQwYZABRsCFWwIVLAhUMGGQAUbAhVsCFSwIVDBhkAFGwIVbAhUsCFQwYZABRsCFWwIVLAhUMGGQAUbAhVsCFSwIVDBhkAFGwIVbAhUsCFQwYZABRqNRqPRaDQajUYb0968+R/YbMlsNbgVbQAAAABJRU5ErkJggg==';
+const F = [
+  { id: 'nama', label: 'Nama lengkap' },
+  { id: 'tgl', label: 'Tanggal lahir', type: 'date' },
+  { id: 'jk', label: 'Jenis kelamin', opts: ['Laki-laki', 'Perempuan'] },
+  { id: 'uang', label: 'Pendapatan / uang saku per bulan', opts: ['< Rp1 juta', 'Rp1 juta - Rp2,9 juta', 'Rp3 juta - Rp4,9 juta', 'Rp5 juta - Rp6,9 juta', 'Rp7 juta - Rp9,9 juta', '≥ Rp10 juta'] },
+  { id: 'pl', label: 'Apakah Anda pernah menggunakan layanan PayLater atau metode pembayaran sejenis (beli sekarang, bayar nanti) saat berbelanja online?', opts: ['Ya, dan masih sering menggunakannya.', 'Ya, tetapi hanya sesekali menggunakannya.', 'Ya, pernah menggunakan, tetapi sekarang sudah tidak lagi.', 'Belum pernah, tetapi tertarik untuk menggunakannya.', 'Belum pernah dan tidak tertarik menggunakannya.', 'Belum mengetahui atau memahami layanan PayLater.'] },
+];
+const IMG = `<svg viewBox="0 0 400 300" role="img" aria-label="Contoh gambar soal: siaran langsung belanja di layar HP"><rect width="400" height="300" fill="#FFF6D6"/><rect x="140" y="26" width="120" height="248" rx="18" fill="#0B1F4D"/><rect x="152" y="50" width="96" height="188" fill="#fff"/><circle cx="200" cy="108" r="30" fill="#FFC928"/><rect x="166" y="156" width="68" height="12" fill="#0B1F4D"/><rect x="166" y="178" width="46" height="12" fill="#0B1F4D"/><rect x="166" y="204" width="68" height="24" fill="#1746A2"/><rect x="158" y="56" width="42" height="18" fill="#9f1015"/><text x="179" y="69" font-size="11" font-weight="700" fill="#fff" text-anchor="middle" font-family="sans-serif">LIVE</text></svg>`;
+// 60 soal dari docs/instrumen/kuesioner-60.md, per bagian A-F.
+const SECTIONS = [[{"text":"Ketika menilai apakah harga suatu produk di toko online tergolong wajar, hal apa yang paling Anda utamakan?","opts":["Membandingkan harga produk sejenis di beberapa toko","Memeriksa spesifikasi dan kualitas yang ditawarkan","Menyesuaikan harga dengan anggaran pribadi","Melihat penilaian dan pengalaman pembeli lain","Mempertimbangkan manfaat produk dibandingkan harganya","Menggunakan pertimbangan lain"],"other":5},{"text":"Saat memilih produk secara online, apa yang paling membantu Anda menentukan apakah produk tersebut sesuai kebutuhan?","opts":["Deskripsi fungsi dan kegunaan produk","Spesifikasi atau ukuran produk","Ulasan pembeli yang sudah menggunakan produk","Foto atau video penggunaan produk","Saran orang yang saya percaya","Pertimbangan lain"],"other":5},{"text":"Setelah menemukan produk menarik melalui media sosial, tindakan apa yang biasanya Anda lakukan?","opts":["Langsung membeli melalui tautan yang tersedia","Mencari produk serupa di marketplace untuk membandingkan harga","Memeriksa ulasan produk di platform lain","Memeriksa reputasi penjual lebih dahulu","Menyimpan produk untuk dipertimbangkan nanti","Melakukan tindakan lain"],"other":5},{"text":"Saya peka terhadap perbedaan harga antarplatform."},{"text":"Secara umum, produk yang saya beli saat berbelanja online sepadan dengan uang yang saya keluarkan."},{"text":"Produk yang saya beli secara online biasanya memiliki kualitas yang sesuai dengan iklannya."},{"text":"Saya memeriksa harga di marketplace sebelum membeli melalui media sosial."},{"text":"Jika dua toko online menjual produk sejenis dengan selisih harga kecil, bagaimana Anda biasanya memilih?","opts":["Memilih toko dengan total biaya paling rendah","Memilih toko dengan ulasan dan reputasi lebih baik","Memilih toko dengan pengiriman lebih cepat","Memilih toko yang pernah saya gunakan","Menunda pembelian untuk mencari alternatif","Mempertimbangkan faktor lain"],"other":5},{"text":"Saya merasa harga produk yang saya beli secara online cukup terjangkau."},{"text":"Secara keseluruhan, produk yang saya beli secara online biasanya berfungsi dengan baik."},{"text":"Perbedaan harga mendorong saya memeriksa platform lain."},{"text":"Saya mencari harga terendah sebelum membeli."}],[{"text":"Saya khawatir kehabisan waktu untuk membeli produk ketika ada penawaran dengan batas waktu tertentu."},{"text":"Ketika menerima rekomendasi produk saat berbelanja online, bagaimana Anda menentukan apakah produk itu dibutuhkan?","opts":["Mencocokkan dengan kebutuhan yang sudah direncanakan","Menilai kegunaan produk dalam aktivitas sehari-hari","Memeriksa apakah sudah memiliki produk serupa","Mempertimbangkan harga dan dana yang tersedia","Mengikuti rekomendasi karena terlihat menarik","Menggunakan cara lain"],"other":5},{"text":"Saya ingin segera membeli produk yang direkomendasikan kepada saya jika produk tersebut menarik perhatian saya."},{"text":"Saat melihat keterangan stok terbatas pada produk yang Anda minati, apa yang biasanya Anda lakukan?","opts":["Segera membeli agar tidak kehabisan","Memeriksa apakah informasi stok dapat dipercaya","Membandingkan dengan produk atau toko lain","Memastikan kembali apakah produk benar-benar dibutuhkan","Menyimpan produk dan memutuskan nanti","Melakukan tindakan lain"],"other":5},{"text":"Produk yang direkomendasikan kepada saya biasanya memiliki manfaat yang sesuai dengan kebutuhan saya."},{"text":"Ketika melihat rekomendasi produk yang menarik, saya langsung merasa ingin memilikinya."},{"text":"Saya khawatir produk yang saya inginkan akan kehabisan stok sebelum sempat membeli."},{"text":"Rekomendasi produk yang saya temukan saat berbelanja online biasanya sesuai dengan kebutuhan saya."},{"text":"Apa yang paling mungkin Anda lakukan ketika tertarik pada produk yang sebelumnya tidak direncanakan?","opts":["Langsung membelinya","Memasukkan ke keranjang tetapi belum membayar","Menyimpan produk ke daftar keinginan","Membandingkan produk dan harga terlebih dahulu","Mengabaikannya agar tetap sesuai rencana belanja","Melakukan tindakan lain"],"other":5}],[{"text":"Saya dapat memperoleh informasi tentang produk dengan cepat ketika berbelanja online."},{"text":"Saya merasa lebih yakin membeli produk setelah melihat pengalaman pembeli lain."},{"text":"Ketika menonton siaran belanja, informasi visual apa yang paling membantu Anda menilai produk?","opts":["Demonstrasi cara menggunakan produk","Tampilan detail bahan, ukuran, atau fitur","Perbandingan dengan produk lain","Tampilan produk dari beberapa sudut","Contoh hasil pemakaian produk","Visualisasi lain"],"other":5},{"text":"Hal apa yang paling membuat siaran belanja menarik untuk Anda tonton?","opts":["Penjelasan produk yang jelas","Cara pembawa siaran berinteraksi","Demonstrasi produk yang menarik","Promo yang disampaikan selama siaran","Suasana siaran yang menghibur","Hal lain"],"other":5},{"text":"Saya sering menghabiskan waktu cukup lama untuk menonton siaran langsung belanja online."},{"text":"Saat menonton siaran langsung belanja online, saya dapat dengan cepat mengetahui pendapat penonton lain tentang produk yang ditawarkan."},{"text":"Ketika bertanya dalam siaran belanja langsung, respons seperti apa yang paling Anda harapkan?","opts":["Jawaban cepat dan langsung pada inti pertanyaan","Penjelasan rinci meskipun perlu menunggu","Demonstrasi produk sebagai jawaban","Jawaban disertai informasi harga dan ketersediaan","Rujukan ke deskripsi atau tautan informasi resmi","Bentuk respons lain"],"other":5},{"text":"Siaran langsung belanja online biasanya memperlihatkan bentuk dan ciri-ciri produk dengan jelas.","img":1},{"text":"Saya merasa terhibur ketika melihat-lihat produk di marketplace meskipun tidak berniat membelinya."},{"text":"Apa alasan utama Anda bertahan menonton suatu siaran belanja lebih lama?","opts":["Masih mencari informasi produk","Menunggu jawaban atas pertanyaan","Ingin melihat demonstrasi produk lain","Menunggu penawaran atau promo tertentu","Merasa terhibur oleh siaran","Alasan lain"],"other":5},{"text":"Jika informasi suatu produk belum jelas, langkah apa yang biasanya Anda ambil sebelum membeli?","opts":["Mengajukan pertanyaan kepada penjual atau pembawa siaran","Membaca deskripsi dan tanya jawab yang tersedia","Mencari ulasan dari pembeli lain","Mencari informasi di situs atau platform lain","Menunda pembelian sampai informasinya jelas","Melakukan tindakan lain"],"other":5},{"text":"Pembawa acara siaran langsung belanja online biasanya memberikan jawaban yang sesuai dengan pertanyaan penonton."},{"text":"Melalui siaran langsung belanja online, saya lebih mudah membayangkan bentuk asli produk yang ditawarkan."},{"text":"Saya merasa senang ketika menonton siaran langsung belanja online."},{"text":"Ketika menemukan siaran langsung belanja online yang menarik, saya ingin terus menontonnya lebih lama."}],[{"text":"Apa yang paling membuat Anda percaya pada kemampuan pembawa siaran dalam menjelaskan produk?","opts":["Pengalaman atau rekam jejaknya","Ketepatan dan kelengkapan informasi","Kemampuan menjawab pertanyaan penonton","Demonstrasi yang sesuai dengan penjelasan","Konsistensi dengan ulasan atau sumber lain","Faktor lain"],"other":5},{"text":"Pembawa acara siaran langsung belanja online biasanya membantu saya merasa lebih yakin dalam memilih produk."},{"text":"Saya khawatir produk yang saya terima dari belanja online berbeda dengan foto atau video yang ditampilkan penjual."},{"text":"Saya percaya marketplace yang biasa saya gunakan dapat mengirimkan pesanan dengan baik."},{"text":"Saya merasa informasi produk yang disampaikan pembawa acara saat siaran langsung belanja online dapat dipercaya."},{"text":"Ketika pembawa siaran memberi rekomendasi produk, apa yang paling menunjukkan bahwa saran tersebut memperhatikan kepentingan pembeli?","opts":["Menjelaskan kelebihan dan kekurangan produk","Menanyakan kebutuhan pembeli sebelum menyarankan","Tidak memaksa pembeli segera checkout","Menyarankan alternatif yang lebih sesuai","Menyampaikan batasan atau risiko produk","Hal lain"],"other":5},{"text":"Saya khawatir kehilangan uang saat membeli melalui media sosial."},{"text":"Perlindungan konsumen apa yang paling Anda harapkan dari marketplace?","opts":["Prosedur pengembalian barang atau dana yang jelas","Perlindungan pembayaran sampai pesanan diterima","Bantuan layanan pelanggan yang mudah diakses","Penyelesaian keluhan secara adil","Informasi transaksi dan pengiriman yang transparan","Perlindungan lain"],"other":5},{"text":"Saya mengandalkan penjelasan pembawa acara siaran langsung belanja online untuk membantu memilih produk."},{"text":"Saya percaya pembawa acara siaran langsung belanja online juga mempertimbangkan kebutuhan pembeli ketika memberikan rekomendasi produk."},{"text":"Apa langkah utama Anda untuk mengurangi risiko penipuan saat membeli produk melalui media sosial?","opts":["Memeriksa identitas dan rekam jejak penjual","Membaca ulasan pembeli terdahulu","Menggunakan metode pembayaran dengan perlindungan pembeli","Memastikan detail produk dan kebijakan pengembalian","Memilih bertransaksi melalui marketplace tepercaya","Melakukan langkah lain"],"other":5},{"text":"Saya percaya marketplace yang biasa saya gunakan dapat menyelesaikan masalah antara pembeli dan penjual secara adil."}],[{"text":"Saya sering berhenti berbelanja sebelum membuka halaman penyelesaian pesanan."},{"text":"Apa alasan yang paling sering membuat Anda memasukkan produk ke keranjang tetapi belum melakukan pembayaran?","opts":["Masih membandingkan harga atau produk","Menunggu promo atau gratis ongkir","Total biaya melebihi anggaran","Masih ragu terhadap kualitas atau penjual","Belum benar-benar membutuhkan produk tersebut","Alasan lain"],"other":5},{"text":"Saya sering meninggalkan keranjang sebelum menyelesaikan pesanan."}],[{"text":"Secara keseluruhan, pengalaman saya berbelanja online selama ini menyenangkan."},{"text":"Saya merasa puas dengan pengalaman berbelanja di toko online yang biasa saya gunakan."},{"text":"Saya ingin kembali membeli produk dari toko online yang pernah memberikan pengalaman belanja yang baik kepada saya."},{"text":"Faktor apa yang paling membuat proses belanja di toko online terasa nyaman bagi Anda?","opts":["Tampilan aplikasi mudah dipahami","Informasi produk mudah ditemukan","Proses pemesanan dan pembayaran sederhana","Penjual responsif ketika dihubungi","Informasi pengiriman jelas","Faktor lain"],"other":5},{"text":"Toko online tempat saya biasa berbelanja umumnya memberikan pelayanan dan produk sesuai dengan harapan saya."},{"text":"Dalam kondisi apa Anda paling mungkin merekomendasikan toko online kepada orang lain?","opts":["Produk yang diterima sesuai deskripsi","Harga dan total biaya dianggap sepadan","Pelayanan penjual memuaskan","Pengiriman dan pengemasan baik","Pengalaman berbelanja secara keseluruhan positif","Kondisi lain"],"other":5},{"text":"Saya merasa nyaman ketika menggunakan toko online yang biasa saya gunakan."},{"text":"Aspek pelayanan toko online apa yang paling menentukan kepuasan Anda?","opts":["Kecepatan respons penjual","Ketepatan pesanan yang diterima","Penanganan masalah atau komplain","Kejelasan informasi selama pembelian","Kecepatan dan ketepatan pengiriman","Aspek lain"],"other":5},{"text":"Saya cenderung memilih toko online yang sudah saya percaya dibandingkan mencoba toko baru."}]];
+const PARTS = SECTIONS.flatMap((items) => {
+  const n = Math.ceil(items.length / 10), base = Math.floor(items.length / n), extra = items.length % n;
+  let start = 0;
+  return Array.from({ length: n }, (_, i) => items.slice(start, (start += base + (i < extra ? 1 : 0))));
+});
+const LABELS = ['', 'Sangat tidak setuju', 'Tidak setuju', 'Agak tidak setuju', 'Agak setuju', 'Setuju', 'Sangat setuju'];
+const BERES_AFTER = Math.floor(PARTS.length / 2) - 1;
+const TOTAL_Q = PARTS.flat().length;
+const art = (bg, body) => `<svg viewBox="0 0 100 100" aria-hidden="true" style="background:${bg}" fill="#0B1F4D">${body}</svg>`;
+const PRODUCTS = [
+  { nama: 'Tumbler 600 ml', kat: 'Rumah', harga: 89000, normal: 119000, ongkir: 0, rating: '4,8', terjual: '1,2 rb', desk: 'Tumbler baja tahan karat, menjaga minuman dingin sampai 12 jam.', art: art('#cde8ff', '<rect x="36" y="22" width="28" height="62" rx="8"/><rect x="32" y="14" width="36" height="14" rx="5"/>') },
+  { nama: 'Earphone kabel', kat: 'Elektronik', harga: 129000, ongkir: 12000, rating: '4,6', terjual: '860', desk: 'Earphone kabel dengan mikrofon dan tombol kontrol.', art: art('#ffdce8', '<path d="M25 58V46a25 25 0 0 1 50 0v12" fill="none" stroke="#0B1F4D" stroke-width="7"/><rect x="17" y="50" width="20" height="30" rx="8"/><rect x="63" y="50" width="20" height="30" rx="8"/>') },
+  { nama: 'Tote bag kanvas', kat: 'Fashion', harga: 65000, ongkir: 0, rating: '4,7', terjual: '2,4 rb', desk: 'Tote bag kanvas tebal, muat laptop 14 inci.', art: art('#e3f6d0', '<path d="M36 38V28a14 14 0 0 1 28 0v10" fill="none" stroke="#0B1F4D" stroke-width="6"/><path d="M22 36h56l-6 50H28z"/>') },
+  { nama: 'Lampu meja', kat: 'Rumah', harga: 175000, normal: 220000, ongkir: 15000, rating: '4,5', terjual: '430', desk: 'Lampu meja LED dengan tiga tingkat terang.', art: art('#fff0b8', '<path d="M32 18h36l14 34H18z"/><rect x="46" y="52" width="8" height="28"/><rect x="28" y="78" width="44" height="10" rx="5"/>') },
+  { nama: 'Buku catatan A5', kat: 'Alat tulis', harga: 38000, ongkir: 9000, rating: '4,9', terjual: '3,1 rb', desk: 'Buku catatan A5 isi 120 halaman bergaris.', art: art('#eadfff', '<rect x="26" y="16" width="50" height="70" rx="6"/><rect x="38" y="30" width="28" height="7" fill="#fff"/><rect x="38" y="46" width="20" height="7" fill="#fff"/>') },
+  { nama: 'Speaker portabel', kat: 'Elektronik', harga: 420000, ongkir: 0, rating: '4,4', terjual: '295', desk: 'Speaker bluetooth portabel, baterai sampai 10 jam.', art: art('#d8f1ee', '<rect x="18" y="28" width="64" height="48" rx="14"/><circle cx="50" cy="52" r="15" fill="#fff"/><circle cx="50" cy="52" r="6"/>') },
+  { nama: 'Topi baseball', kat: 'Fashion', harga: 72000, ongkir: 10000, rating: '4,3', terjual: '540', desk: 'Topi baseball katun dengan pengatur ukuran.', art: art('#ffe3c2', '<path d="M22 60a28 28 0 0 1 56 0z"/><rect x="50" y="58" width="42" height="10" rx="5"/>') },
+  { nama: 'Set pulpen gel', kat: 'Alat tulis', harga: 27000, ongkir: 0, rating: '4,7', terjual: '1,8 rb', desk: 'Satu set berisi enam pulpen gel 0,5 mm.', art: art('#dfe6f5', '<rect x="28" y="14" width="12" height="72" rx="6"/><rect x="46" y="14" width="12" height="72" rx="6"/><rect x="64" y="14" width="12" height="72" rx="6"/>') },
+];
+const SALDO = 750000, MAX_QTY = 5, OTHER_MAX = 200;
+const STEP = { beranda: 0, lanjutkan: 0, ditutup: 0, data: 1, petunjuk: 2, survei: 2, simulasi: 3, belanja: 3, selesai: 4 };
+const TITLES = { beranda: 'Beranda', lanjutkan: 'Lanjutkan dengan kode', ditutup: 'Survei ditutup', data: '1. Data diri', petunjuk: '2. Petunjuk survei', survei: '2. Survei', simulasi: '3. Pengantar belanja', belanja: '3. Belanja', selesai: '4. Struk' };
+
+const rp = (n) => 'Rp ' + n.toLocaleString('id-ID');
+const ongkir = (n) => (n ? 'Ongkir ' + rp(n) : 'Gratis ongkir');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const $ = (s) => document.querySelector(s);
+const main = $('#main'), big = $('#big');
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ICON = {
+  copy: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H3V3h12v2"/></svg>',
+  close: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  cart: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h3l3 11h10l3-8H7"/><path d="M9 20h.1M17 20h.1"/></svg>',
+  truck: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h5l3 3v3h-8"/><path d="M7 19h.1M17 19h.1"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 7 7 .6-5.3 4.7L18.3 22 12 18l-6.3 4 1.6-7.7L2 9.6 9 9z"/></svg>',
+};
+
+let st, advanceTimer = 0;
+const fresh = () => ({ view: 'beranda', v: {}, part: 0, ans: PARTS.map(() => ({})), save: PARTS.map(() => ({})), failNext: false, beres: false, cond: '', cart: PRODUCTS.map(() => 0), cat: 'Semua' });
+let paintSurvey = () => {};
+const ORIGINAL = PRODUCTS.map((p) => ({ ...p }));
+const firstName = () => esc((st.v.nama || 'Kirana').trim().split(' ')[0]);
+const count = () => st.cart.reduce((a, b) => a + b, 0);
+const sums = (cart = st.cart) => {
+  const barang = PRODUCTS.reduce((s, p, i) => s + p.harga * cart[i], 0);
+  const kirim = PRODUCTS.reduce((s, p, i) => s + (cart[i] ? p.ongkir : 0), 0);
+  return { barang, kirim, total: barang + kirim, sisa: SALDO - barang - kirim };
+};
+
+function toast(text, bad = false) {
+  const t = $('#toast');
+  if (t.matches(':popover-open')) t.hidePopover();
+  t.textContent = text;
+  t.classList.toggle('bad', bad);
+  t.showPopover();
+  clearTimeout(t.timer);
+  t.timer = setTimeout(() => t.matches(':popover-open') && t.hidePopover(), 2600);
+}
+
+function header() {
+  const h = $('#header'), step = STEP[st.view];
+  const brand = `<span class="brand${step ? ' flow' : ''}"><img src="${LOGO}" alt="${step ? 'Survei Konsumen' : ''}">${step ? '' : 'Survei Konsumen'}</span>`;
+  if (!step) { h.className = ''; h.innerHTML = brand; return; }
+  const kode = step === 2 || step === 3;
+  h.className = kode ? 'split' : '';
+  h.innerHTML = `${brand}<ol class="rail" aria-label="Tahap pengisian">${['Data diri', 'Survei', 'Belanja'].map((t, i) => {
+    const n = i + 1, c = n < step ? 'done' : n === step ? 'now' : '';
+    return `<li class="${c}"${c === 'now' ? ' aria-current="step"' : ''}><b>${c === 'done' ? '✓' : n}</b><span>${t}</span></li>`;
+  }).join('')}</ol>${kode ? `<div class="kode"><b>${CODE}</b><button type="button" id="copy" aria-label="Salin kode lanjut">${ICON.copy}</button></div>` : ''}`;
+  const c = $('#copy');
+  if (c) c.onclick = () => (navigator.clipboard?.writeText(CODE) ?? Promise.reject()).then(() => toast('Kode disalin.'), () => toast('Kode: ' + CODE));
+}
+
+function go(view, cond = '') {
+  st.view = view;
+  st.cond = cond;
+  paintSurvey = () => {};
+  $('#fillPage').hidden = view !== 'survei' || Boolean(cond);
+  clearTimeout(advanceTimer);
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  big.hidden = true;
+  main.className = view === 'belanja' ? 'wide' : view === 'survei' ? 'survey' : '';
+  main.onclick = null;
+  header();
+  VIEWS[view]();
+  scrollTo(0, 0);
+}
+
+/** Stempel satu layar. `auto` (ms) menutup sendiri; tanpa `auto` menunggu tombol. */
+function slam(word, { html = '', label = 'Lanjut', auto = 0 }, then) {
+  big.innerHTML = `<div class="mark${word.includes('<br>') ? ' long' : ''}" id="bigMark">${word}</div><div class="more">${html}${auto ? '<small>Ketuk untuk lanjut</small>' : `<button class="btn">${label}</button>`}</div>`;
+  big.hidden = false;
+  big.classList.remove('hit');
+  const hit = setTimeout(() => { big.classList.add('hit'); navigator.vibrate?.(60); }, reduced() ? 0 : 420);
+  let timer = 0;
+  const done = () => { clearTimeout(timer); clearTimeout(hit); big.hidden = true; big.onclick = null; then(); };
+  if (auto) { big.onclick = done; timer = setTimeout(done, auto); }
+  else { const b = big.querySelector('button'); b.onclick = done; b.focus(); }
+}
+
+function fieldError(f) {
+  const x = (st.v[f.id] || '').trim();
+  if (!x) return 'empty';
+  if (f.id === 'nama' && x.length < 2) return 'Nama minimal 2 karakter.';
+  if (f.id === 'tgl') {
+    const age = (Date.now() - new Date(x)) / 315576e5;
+    if (!(age >= 10 && age < 101)) return 'Usia tidak memenuhi syarat (10–100 tahun).';
+  }
+  return '';
+}
+
+/** Simulasi autosave per soal. Jawaban lama yang masih berjalan diabaikan bila ada yang lebih baru. */
+function saveAnswer(p, i, delay = 450) {
+  const owner = st, slot = st.save[p][i] = { s: answered(PARTS[p][i], st.ans[p][i]) ? 'saving' : '' };
+  paintSurvey();
+  if (!slot.s) return;
+  setTimeout(() => {
+    if (owner !== st || st.save[p][i] !== slot) return;
+    slot.s = st.failNext ? 'failed' : 'saved';
+    st.failNext = false;
+    paintSurvey();
+  }, delay);
+}
+const SAVE_TEXT = { saving: 'Menyimpan...', saved: 'Tersimpan', failed: 'Gagal menyimpan' };
+
+function loadFailed(title, text, view) {
+  main.innerHTML = `<div class="paper"><h1>${title}</h1><div class="state"><p role="alert">${text}</p>
+    <div><button type="button" class="btn" id="reload">Coba lagi</button></div></div></div>`;
+  $('#reload').onclick = () => go(view);
+}
+
+const answered = (q, a) => Boolean(a?.value) && (q.other === undefined || a.value !== q.other + 1 || Boolean(a.other?.trim()));
+
+const VIEWS = {
+  beranda() {
+    main.innerHTML = `<div class="paper"><h1>Survei konsumen dan simulasi belanja marketplace</h1>
+      <p class="sub">Isi survei singkat tentang kebiasaan belanja online, lalu coba belanja dengan uang dummy. Perkiraan waktu sekitar 10 menit.</p>
+      <ol class="flowlist" aria-label="Urutan pengisian">${[
+        ['Data diri', 'Nama, tanggal lahir, jenis kelamin, rentang pendapatan, dan satu pertanyaan PayLater. Tanpa akun.'],
+        ['Survei', 'Pilih jawaban yang paling sesuai. Jawaban tersimpan otomatis.'],
+        ['Simulasi belanja', 'Pilih produk dengan saldo dummy, lalu terima struknya.'],
+      ].map(([t, d], i) => `<li><b aria-hidden="true">${i + 1}</b><div><h2>${t}</h2><p>${d}</p></div></li>`).join('')}</ol>
+      <div class="actions col"><button class="btn" data-go="data">Mulai isi survei</button><button class="btn ghost" data-go="lanjutkan">Lanjutkan dengan kode</button></div>
+      <p class="fine">Data Anda hanya dipakai untuk penelitian dan tidak dibagikan ke pihak lain.</p></div>`;
+  },
+
+  lanjutkan() {
+    main.innerHTML = `<form class="paper" novalidate><h1>Masukkan kode lanjut</h1>
+      <p class="sub">Masukkan kode yang Anda simpan saat mendaftar untuk melanjutkan dari perangkat ini.</p>
+      <div class="alert" id="alert" role="alert" hidden></div>
+      <label class="row"><span class="lab">Kode lanjut</span>
+        <span class="box"><input class="fld code" id="codeIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH"></span>
+        <span class="hint">Kode terdiri dari 8 karakter. Tanda hubung boleh diketik atau tidak.</span></label>
+      <div class="actions col"><button class="btn" id="resume" disabled>Lanjutkan</button><button class="btn quiet" type="button" data-go="beranda">Kembali ke beranda</button></div></form>`;
+    const input = $('#codeIn');
+    input.oninput = () => { $('#resume').disabled = !input.value.trim(); $('#alert').hidden = true; };
+    main.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      if (input.value.replace(/[^a-z0-9]/gi, '').length !== 8) {
+        $('#alert').textContent = 'Kode lanjut harus 8 karakter.';
+        $('#alert').hidden = false;
+        return input.focus();
+      }
+      go('survei');
+    };
+  },
+
+  ditutup() {
+    main.innerHTML = `<div class="paper"><h1>Survei sedang ditutup</h1>
+      <p class="sub">Pendaftaran responden baru sedang tidak dibuka saat ini. Jika Anda sudah memiliki kode lanjut, Anda masih bisa melanjutkan sesi yang sudah berjalan.</p>
+      <div class="actions col"><button class="btn" data-go="lanjutkan">Lanjutkan dengan kode</button><button class="btn quiet" data-go="beranda">Kembali ke beranda</button></div></div>`;
+  },
+
+  data() {
+    main.innerHTML = `<form class="paper" novalidate><h1>Data diri</h1><p class="sub">Isi sebentar saja. Setelah ini Anda dapat kode untuk melanjutkan kalau terputus.</p>
+      ${F.map((f) => `<label class="row" data-wrap="${f.id}"><span class="lab${f.id === 'pl' ? ' ask' : ''}">${f.label}</span>
+        <span class="box">${f.opts
+          ? `<span class="fld sel"><span data-text="${f.id}"></span><select data-id="${f.id}" aria-label="${f.label}"><option value="">Pilih</option>${f.opts.map((o) => `<option>${esc(o)}</option>`).join('')}</select></span>`
+          : `<input class="fld" data-id="${f.id}" type="${f.type || 'text'}" ${f.id === 'nama' ? 'placeholder="Nama Anda" autocomplete="off"' : ''}>`}
+        <i class="stamp" aria-hidden="true">SAH</i></span><span class="err" aria-live="polite"></span></label>`).join('')}
+      <div class="actions"><button class="btn" id="save">Simpan dan lanjut</button></div>
+      <p class="fine">Dengan menekan tombol ini, Anda setuju data ini dipakai untuk penelitian.</p></form>`;
+    const paper = $('.paper');
+    paper.querySelectorAll('[data-id]').forEach((el) => (el.value = st.v[el.dataset.id] || ''));
+    let first = true;
+    const paint = () => {
+      F.forEach((f) => {
+        const w = $(`[data-wrap="${f.id}"]`), e = fieldError(f);
+        // Stempel nama menunggu sampai selesai diketik.
+        const typing = f.id === 'nama' && document.activeElement?.dataset.id === 'nama';
+        const on = !e && !typing;
+        if (on && !first && !w.classList.contains('on')) {
+          paper.classList.remove('thud'); void paper.offsetWidth; paper.classList.add('thud');
+          navigator.vibrate?.(40);
+        }
+        w.classList.toggle('on', on);
+        if (f.opts) w.querySelector('[data-text]').textContent = st.v[f.id] || 'Pilih';
+        w.querySelector('.err').textContent = e && e !== 'empty' && !typing ? e : '';
+      });
+      $('#save').disabled = F.some(fieldError);
+      first = false;
+    };
+    paper.addEventListener('input', (e) => { st.v[e.target.dataset.id] = e.target.value; paint(); });
+    paper.addEventListener('focusout', () => setTimeout(() => paper.isConnected && paint()));
+    paper.onsubmit = (e) => {
+      e.preventDefault();
+      if (F.some(fieldError)) return;
+      document.activeElement?.blur();
+      const btn = $('#save');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      paper.inert = true;
+      setTimeout(() => paper.isConnected && slam('DATA DIRI<br>LENGKAP', { label: 'Lanjut', html: `<div class="codebox"><span>KODE LANJUT</span><b>${CODE}</b></div><p>Simpan kode ini kalau mau lanjut di perangkat lain.</p>` },
+        () => go('petunjuk')), 500);
+    };
+    paint();
+  },
+
+  petunjuk() {
+    main.innerHTML = `<div class="paper"><h1>Petunjuk pengisian</h1><div class="prose">
+      <p>Bacalah setiap pernyataan dengan teliti. Berikan jawaban berdasarkan pengalaman, pendapat, atau kebiasaan Anda saat berbelanja online.</p>
+      <p>Jika pernyataan berkaitan dengan siaran langsung belanja online (live shopping), jawablah berdasarkan pengalaman Anda ketika menonton siaran tersebut.</p>
+      <p>Pilih angka 1–6 sesuai tingkat persetujuan Anda, dari sangat tidak setuju hingga sangat setuju.</p></div>
+      <div class="actions"><button class="btn" data-go="survei">Lanjut ke survei</button></div></div>`;
+  },
+
+  survei() {
+    if (st.cond === 'memuat') {
+      main.innerHTML = `<div class="paper"><h1>Survei</h1><div class="state" role="status"><p>Memuat soal...</p>
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>`;
+      return;
+    }
+    if (st.cond === 'gagal') return loadFailed('Soal gagal dimuat', 'Periksa koneksi internet Anda, lalu coba lagi. Jawaban yang sudah tersimpan tidak hilang.', 'survei');
+    const p = st.part, qs = PARTS[p], ans = st.ans[p], last = p === PARTS.length - 1;
+    const offset = PARTS.slice(0, p).flat().length;
+    main.innerHTML = `<div class="paper turn"><h1>Halo, ${firstName()}</h1>
+      <p class="sub">Pilih jawaban yang paling sesuai dengan kebiasaan Anda. Jawaban tersimpan otomatis.</p>
+      <div class="prog"><div class="count"><span aria-live="polite">Halaman ${p + 1} dari ${PARTS.length}</span><span id="cnt"></span></div>
+        <div class="meter" aria-hidden="true"><i id="bar"></i></div></div>
+      ${qs.map((q, i) => `<section class="q" data-q="${i}"><div class="no"><span>Soal ${offset + i + 1}${q.opts ? ' · pilih satu' : ''}</span><span class="save" role="status"></span></div>
+        <p class="text" id="q${i}">${q.text}</p>${q.img ? `<figure class="qimg">${IMG}</figure>` : ''}
+        ${q.opts
+          ? `<div class="choices" role="radiogroup" aria-labelledby="q${i}">${q.opts.map((o, j) => `<button type="button" role="radio" data-n="${j + 1}"><i aria-hidden="true">${'ABCDEF'[j]}</i>${o}</button>`).join('')}</div>`
+          : `<div class="likert" role="radiogroup" aria-labelledby="q${i}">${[1, 2, 3, 4, 5, 6].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} - ${LABELS[n]}">${n}</button>`).join('')}</div>
+             <div class="ends"><span>${LABELS[1]}</span><span>${LABELS[6]}</span></div>
+             <p class="pick" aria-hidden="true"></p>`}
+        ${q.other !== undefined ? `<label class="other" hidden>Tuliskan jawaban lain Anda<textarea maxlength="${OTHER_MAX}">${esc(ans[i]?.other || '')}</textarea><span class="hint"><span>Wajib diisi bila memilih opsi ini.</span><span data-len></span></span></label>` : ''}
+        <p class="msg" role="status"></p>
+        <button type="button" class="btn retry" data-retry="${i}" hidden>Coba lagi</button></section>`).join('')}
+      <div class="alert" id="warn" role="alert" hidden></div>
+      <div class="pager"><button type="button" class="btn ghost" id="prev"${p ? '' : ' disabled'}>Kembali</button><button type="button" class="btn" id="next">${last ? 'Lanjut ke simulasi belanja' : 'Halaman berikutnya'}</button></div></div>`;
+    const cards = [...main.querySelectorAll('.q')];
+    const paint = paintSurvey = () => {
+      cards.forEach((card, i) => {
+        const q = qs[i], a = ans[i], ok = answered(q, a), s = st.save[p][i]?.s || '';
+        card.classList.toggle('on', ok);
+        if (ok) { card.classList.remove('miss'); card.querySelector('.msg').textContent = ''; }
+        const tag = card.querySelector('.save');
+        if (tag.dataset.s !== s) { tag.dataset.s = s; tag.textContent = SAVE_TEXT[s] || ''; }
+        card.querySelector('.retry').hidden = s !== 'failed';
+        card.querySelectorAll('[data-n]').forEach((b) => b.setAttribute('aria-checked', +b.dataset.n === a?.value));
+        const pick = card.querySelector('.pick');
+        if (pick) pick.innerHTML = a?.value ? `Pilihan Anda: <b>${LABELS[a.value]}</b>` : 'Belum dipilih';
+        const other = card.querySelector('.other');
+        if (other) {
+          other.hidden = a?.value !== q.other + 1;
+          other.querySelector('[data-len]').textContent = `${(a?.other || '').length}/${OTHER_MAX}`;
+        }
+      });
+      const done = PARTS.reduce((sum, part, x) => sum + part.filter((q, i) => answered(q, st.ans[x][i])).length, 0);
+      $('#bar').style.transform = `scaleX(${done / TOTAL_Q})`;
+      $('#cnt').textContent = `${done} dari ${TOTAL_Q} soal terjawab`;
+    };
+    const show = (card) => card.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
+    main.querySelector('.paper').oninput = (e) => {
+      if (e.target.tagName !== 'TEXTAREA') return;
+      const i = +e.target.closest('.q').dataset.q;
+      ans[i].other = e.target.value;
+      saveAnswer(p, i, 800);
+    };
+    main.onclick = (e) => {
+      const b = e.target.closest('[data-n]');
+      if (b) {
+        const i = +b.closest('.q').dataset.q, q = qs[i];
+        ans[i] = { ...ans[i], value: +b.dataset.n };
+        $('#warn').hidden = true;
+        saveAnswer(p, i);
+        clearTimeout(advanceTimer);
+        if (q.other !== undefined && ans[i].value === q.other + 1) return cards[i].querySelector('textarea').focus();
+        // Sama dengan aplikasi asli: gulir ke soal kosong berikutnya di halaman ini.
+        const next = cards.find((c, j) => j > i && !ans[j]);
+        if (next && !reduced()) advanceTimer = setTimeout(() => show(next), 220);
+        return;
+      }
+      const retry = e.target.closest('[data-retry]');
+      if (retry) { $('#warn').hidden = true; return saveAnswer(p, +retry.dataset.retry); }
+      const btn = e.target.closest('#prev, #next');
+      if (!btn) return;
+      clearTimeout(advanceTimer);
+      if (btn.id === 'prev') { st.part--; return go('survei'); }
+      const miss = cards.filter((c, i) => !answered(qs[i], ans[i]));
+      if (miss.length) {
+        miss.forEach((c) => {
+          c.classList.add('miss');
+          c.querySelector('.msg').textContent = ans[+c.dataset.q]?.value ? 'Jawaban lain wajib diisi.' : 'Soal ini belum diisi.';
+        });
+        $('#warn').textContent = `Ada ${miss.length} soal di halaman ini yang belum diisi.`;
+        $('#warn').hidden = false;
+        return show(miss[0]);
+      }
+      const states = qs.map((_, i) => st.save[p][i]?.s);
+      if (states.includes('failed')) {
+        $('#warn').textContent = 'Ada jawaban yang belum tersimpan. Tekan Coba lagi pada soal itu dulu.';
+        $('#warn').hidden = false;
+        return show(cards[states.indexOf('failed')]);
+      }
+      if (states.includes('saving')) return toast('Sebentar, jawaban sedang disimpan.');
+      if (last) {
+        const hole = PARTS.findIndex((part, x) => part.some((q, i) => !answered(q, st.ans[x][i])));
+        if (hole >= 0) { st.part = hole; go('survei'); return toast(`Masih ada soal kosong di halaman ${hole + 1}.`, true); }
+        btn.disabled = true;
+        btn.textContent = 'Mengirim...';
+        setTimeout(() => btn.isConnected && slam('TUNTAS', { label: 'Lanjut', html: '<p>Terima kasih, semua soal terjawab. Tinggal satu tahap lagi.</p>' }, () => go('simulasi')), 700);
+      } else if (p === BERES_AFTER && !st.beres) {
+        st.beres = true;
+        slam('BERES', { auto: 1600, html: '<p>Setengah jalan. Teruskan, ya.</p>' }, () => { st.part++; go('survei'); });
+      } else {
+        st.part++;
+        go('survei');
+      }
+    };
+    paint();
+  },
+
+  simulasi() {
+    main.innerHTML = `<div class="paper"><h1>Simulasi belanja online</h1><div class="prose">
+      <p>Bayangkan Anda memiliki saldo sebesar <strong>${rp(SALDO)}</strong> yang dapat digunakan untuk berbelanja secara online.</p>
+      <p>Anda diberikan kesempatan untuk menggunakan saldo tersebut untuk membeli berbagai produk sesuai dengan keinginan dan kebutuhan Anda.</p>
+      <p><em>Jika Anda berada dalam situasi tersebut, apa yang akan Anda lakukan?</em></p>
+      <p>Pada simulasi berikut, tentukan pilihan belanja Anda sebagaimana Anda mengambil keputusan saat berbelanja online dalam kehidupan sehari-hari.</p>
+      <p>Tidak ada jawaban benar atau salah. Pilihlah berdasarkan keputusan Anda sendiri.</p></div>
+      <div class="actions"><button class="btn" data-go="belanja">Mulai belanja</button></div></div>`;
+  },
+
+  belanja() {
+    if (st.cond === 'memuat') {
+      main.innerHTML = `<div class="paper"><h1>Belanja</h1><div class="state" role="status"><p>Memuat produk...</p>
+        <div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div>`;
+      return;
+    }
+    if (st.cond === 'gagal') return loadFailed('Produk gagal dimuat', 'Periksa koneksi internet Anda, lalu coba lagi. Isi keranjang Anda tidak hilang.', 'belanja');
+    if (st.cond === 'kosong') return loadFailed('Belum ada produk', 'Katalog belanja masih kosong. Coba lagi sebentar lagi, atau hubungi peneliti bila tetap kosong.', 'belanja');
+    const cats = ['Semua', ...new Set(PRODUCTS.map((p) => p.kat))];
+    main.innerHTML = `<div class="wallet"><div><small>Sisa saldo dummy</small><b id="sisa" aria-live="polite"></b></div>
+        <button class="btn" data-cart>${ICON.cart}<span id="cartLabel"></span></button>
+        <div class="meter" aria-hidden="true"><i id="used"></i></div>
+        <div class="used"><span id="usedText"></span><span>dari ${rp(SALDO)}</span></div></div>
+      <div class="cats" role="group" aria-label="Filter kategori">${cats.map((c) => `<button type="button" data-cat="${c}">${c}</button>`).join('')}</div>
+      <div class="grid">${PRODUCTS.map((p, i) => `<article class="prod" data-kat="${p.kat}">
+        <button type="button" class="pic" data-detail="${i}" aria-label="Lihat detail ${p.nama}">${p.art}</button>
+        <div class="body"><button type="button" class="name" data-detail="${i}">${p.nama}</button>
+          ${priceOf(p)}${shipOf(p)}<div class="rate">${ICON.star}<span>${p.rating}</span><span>· ${p.terjual} terjual</span></div>
+          <button type="button" class="btn" data-add="${i}"></button></div></article>`).join('')}</div>
+      <div class="cartbar" hidden><button type="button" class="btn" data-cart><span id="barLabel"></span><span id="barTotal"></span></button></div>`;
+    main.onclick = (e) => {
+      const t = e.target.closest('button');
+      if (!t) return;
+      if (t.dataset.cat) { st.cat = t.dataset.cat; paintShop(); }
+      else if (t.dataset.add) setQty(+t.dataset.add, st.cart[+t.dataset.add] + 1);
+      else if (t.dataset.detail) openDetail(+t.dataset.detail);
+      else if ('cart' in t.dataset) openCart();
+    };
+    paintShop();
+  },
+
+  selesai() {
+    const s = sums();
+    const waktu = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
+    main.innerHTML = `<div class="slot"></div><div class="roll"><div class="receipt"><h2>STRUK BELANJA</h2><hr>
+      <div class="l"><span>Waktu</span><span>${waktu}</span></div><div class="l"><span>ID transaksi</span><span>a91f3c2e</span></div><hr>
+      ${PRODUCTS.map((p, i) => st.cart[i] ? `<div class="l"><span>${p.nama}</span><b>${rp(p.harga * st.cart[i])}</b></div><div class="per">${st.cart[i]} x ${rp(p.harga)} · ${ongkir(p.ongkir)}</div>` : '').join('')}<hr>
+      <div class="l"><span>Saldo awal</span><span>${rp(SALDO)}</span></div>
+      <div class="l"><span>Harga barang</span><span>${rp(s.barang)}</span></div>
+      <div class="l"><span>Ongkir</span><span>${s.kirim ? rp(s.kirim) : 'Gratis'}</span></div>
+      <div class="l"><span>Total bayar</span><span>${rp(s.total)}</span></div>
+      <div class="l"><b>Sisa saldo</b><b>${rp(s.sisa)}</b></div>
+      <div class="lunas" aria-hidden="true">LUNAS</div><div class="barcode" aria-hidden="true"></div></div></div>
+      <div class="badges">${['DATA DIRI LENGKAP', 'TUNTAS', 'LUNAS'].map((w, i) => `<span style="animation-delay:${2.2 + i * .3}s">${w}</span>`).join('')}</div>
+      <p class="thanks">Terima kasih, ${firstName()}. Ketiga tahap selesai.<small>Struk simulasi belanja Anda sudah tercatat. Halaman ini boleh ditutup.</small></p>
+      <div class="actions"><button class="btn ghost" id="again">Ulangi mock dari awal</button></div>`;
+    $('#again').onclick = () => { st = fresh(); go('beranda'); };
+  },
+};
+
+const priceOf = (p) => `<div class="price"><b>${rp(p.harga)}</b>${p.normal ? `<s>${rp(p.normal)}</s>` : ''}</div>`;
+const shipOf = (p) => `<div class="ship${p.ongkir ? '' : ' free'}">${ICON.truck}${ongkir(p.ongkir)}</div>`;
+const stepper = (i) => `<span class="stepper"><button type="button" data-qty="${i}" data-d="-1" aria-label="Kurangi ${PRODUCTS[i].nama}"${st.cart[i] ? '' : ' disabled'}>−</button><span>${st.cart[i]}</span><button type="button" data-qty="${i}" data-d="1" aria-label="Tambah ${PRODUCTS[i].nama}"${st.cart[i] >= MAX_QTY ? ' disabled' : ''}>+</button></span>`;
+const dhead = (title) => `<div class="dhead"><h2>${title}</h2><button type="button" class="x" data-close aria-label="Tutup">${ICON.close}</button></div>`;
+
+function setQty(i, qty) {
+  qty = Math.max(0, Math.min(MAX_QTY, qty));
+  const next = [...st.cart];
+  next[i] = qty;
+  if (qty > st.cart[i] && sums(next).sisa < 0) return toast('Maaf, sisa uang dummy Anda tidak mencukupi.', true);
+  st.cart = next;
+  paintShop();
+  if ($('#detail').open) openDetail(+$('#detail').dataset.i);
+  if ($('#cart').open) openCart();
+}
+
+function paintShop() {
+  const s = sums(), n = count();
+  $('#sisa').textContent = rp(s.sisa);
+  $('#used').style.transform = `scaleX(${s.total / SALDO})`;
+  $('#usedText').textContent = `Terpakai ${rp(s.total)}`;
+  $('#cartLabel').textContent = `Keranjang ${n}`;
+  $('#barLabel').textContent = `Lihat keranjang (${n})`;
+  $('#barTotal').textContent = rp(s.total);
+  $('.cartbar').hidden = !n;
+  main.classList.toggle('has-cart', n > 0);
+  main.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === st.cat));
+  main.querySelectorAll('.prod').forEach((el) => (el.hidden = st.cat !== 'Semua' && el.dataset.kat !== st.cat));
+  main.querySelectorAll('[data-add]').forEach((b) => {
+    const q = st.cart[+b.dataset.add];
+    b.textContent = q ? `Tambah lagi (${q})` : 'Tambah';
+    b.classList.toggle('ghost', q > 0);
+    b.disabled = q >= MAX_QTY;
+  });
+}
+
+function openDetail(i) {
+  const d = $('#detail'), p = PRODUCTS[i];
+  d.dataset.i = i;
+  d.innerHTML = `${dhead(p.nama)}<div class="dbody"><div class="detail"><div class="art">${p.art}</div>
+    <div class="info"><span class="cat">${p.kat}</span>${priceOf(p)}${shipOf(p)}
+      <div class="rate">${ICON.star}<span>${p.rating}</span><span>· ${p.terjual} terjual</span></div>
+      <p>${p.desk}</p><div>${stepper(i)}</div>
+      <button type="button" class="btn" data-qty="${i}" data-d="1"${st.cart[i] >= MAX_QTY ? ' disabled' : ''}>+ Keranjang</button></div></div></div>`;
+  if (!d.open) d.showModal();
+}
+
+function openCart() {
+  const d = $('#cart'), s = sums(), n = count();
+  d.innerHTML = `${dhead('Keranjang')}<div class="dbody">${n
+    ? `<ul class="items">${PRODUCTS.map((p, i) => st.cart[i] ? `<li><div class="art">${p.art}</div><div>
+        <div class="top"><span>${p.nama}</span><b>${rp(p.harga * st.cart[i])}</b></div>${shipOf(p)}
+        <div class="row2">${stepper(i)}<button type="button" class="del" data-del="${i}">Hapus</button></div></div></li>` : '').join('')}</ul>`
+    : '<p class="empty">Keranjang masih kosong. Tekan Tambah pada produk untuk memasukkannya.</p>'}
+    <div class="sums"><div><span>Harga barang</span><span>${rp(s.barang)}</span></div>
+      <div><span>Ongkir</span><span>${s.kirim ? rp(s.kirim) : 'Gratis'}</span></div>
+      <div class="big"><span>Total bayar</span><span>${rp(s.total)}</span></div>
+      <div><span>Sisa saldo</span><b>${rp(s.sisa)}</b></div></div>
+    <div class="actions"><button type="button" class="btn" data-checkout${n ? '' : ' disabled'}>Selesaikan pembelian</button></div></div>`;
+  if (!d.open) d.showModal();
+}
+
+function openPay() {
+  const d = $('#pay');
+  d.innerHTML = `${dhead('Selesaikan pembelian?')}<div class="dbody"><p class="empty">Setelah ini keranjang tidak bisa diubah. Total bayar Anda <b>${rp(sums().total)}</b>.</p>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Batal</button><button type="button" class="btn" data-pay>Ya, selesaikan</button></div></div>`;
+  d.showModal();
+}
+
+/** Loncat ke halaman mana pun untuk meninjau; halaman lanjut diisi data contoh. */
+const CONDS = {
+  'simpan-gagal': ['Survei: simpan jawaban gagal', 'survei', ''],
+  'survei-memuat': ['Survei: sedang memuat', 'survei', 'memuat'],
+  'survei-gagal': ['Survei: gagal memuat', 'survei', 'gagal'],
+  'belanja-memuat': ['Belanja: sedang memuat', 'belanja', 'memuat'],
+  'belanja-gagal': ['Belanja: gagal memuat', 'belanja', 'gagal'],
+  'belanja-kosong': ['Belanja: katalog kosong', 'belanja', 'kosong'],
+  'produk-aneh': ['Belanja: tanpa foto, nama panjang', 'belanja', ''],
+};
+function openPages() {
+  const d = $('#pages');
+  d.innerHTML = `${dhead('Halaman di mock ini')}<div class="dbody"><div class="pages">${Object.entries(TITLES).map(([k, t]) => `<button type="button" class="btn${k === st.view && !st.cond ? '' : ' ghost'}" data-jump="${k}">${t}</button>`).join('')}
+    <h3>Kondisi khusus</h3>${Object.entries(CONDS).map(([k, [t]]) => `<button type="button" class="btn ghost" data-cond="${k}">${t}</button>`).join('')}</div></div>`;
+  d.showModal();
+}
+function jump(view, cond = '', key = '') {
+  if (STEP[view] > 1 && !st.v.nama) st.v = { nama: 'Kirana', tgl: '2001-03-14', jk: 'Perempuan', uang: F[3].opts[2], pl: F[4].opts[1] };
+  if (view === 'selesai' && !count()) { st.cart = PRODUCTS.map(() => 0); st.cart[0] = 1; st.cart[1] = 1; }
+  if (view === 'survei') st.part = 0;
+  ORIGINAL.forEach((p, i) => Object.assign(PRODUCTS[i], p));
+  if (key === 'produk-aneh') {
+    PRODUCTS[0].art = '<span class="nophoto">Belum ada foto</span>';
+    PRODUCTS[1].nama = 'Earphone kabel dengan mikrofon, tombol kontrol volume, konektor USB-C dan adaptor 3,5 mm warna hitam doff';
+  }
+  st.failNext = key === 'simpan-gagal';
+  if (view === 'belanja') st.cat = 'Semua';
+  go(view, cond);
+  if (key === 'simpan-gagal') toast('Jawab satu soal. Penyimpanan pertama akan gagal.');
+}
+
+$('#openPages').onclick = openPages;
+$('#pay').addEventListener('cancel', (e) => $('#pay [data-pay]')?.disabled && e.preventDefault());
+$('#fillPage').onclick = () => {
+  const p = st.part;
+  PARTS[p].forEach((q, i) => {
+    st.ans[p][i] = { value: q.opts ? 1 : 4 };
+    st.save[p][i] = { s: 'saved' };
+  });
+  paintSurvey();
+};
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.go) go(t.dataset.go);
+  else if (t.dataset.jump) jump(t.dataset.jump);
+  else if (t.dataset.cond) jump(CONDS[t.dataset.cond][1], CONDS[t.dataset.cond][2], t.dataset.cond);
+  else if ('close' in t.dataset) t.closest('dialog').close();
+  else if ('checkout' in t.dataset) openPay();
+  else if ('pay' in t.dataset) {
+    const d = $('#pay'), owner = st;
+    d.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    t.textContent = 'Memproses...';
+    setTimeout(() => owner === st && d.open && go('selesai'), 900);
+  }
+  else if (t.dataset.del) setQty(+t.dataset.del, 0);
+  else if (t.dataset.qty) setQty(+t.dataset.qty, st.cart[+t.dataset.qty] + Number(t.dataset.d));
+});
+
+st = fresh();
+go('beranda');
+</script>
+</body>
+</html>
