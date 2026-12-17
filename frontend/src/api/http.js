@@ -10,6 +10,10 @@ export class ApiError extends Error {
 }
 
 const NETWORK_MESSAGE = 'Terjadi kesalahan jaringan.';
+const networkError = () => new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE);
+
+/** Batas tunggu untuk request kecil yang menahan alur responden (autosave, keranjang). */
+export const REQUEST_TIMEOUT_MS = 15_000;
 
 async function parseBody(res) {
   const text = await res.text();
@@ -23,9 +27,23 @@ async function parseBody(res) {
 
 /**
  * fetch dengan cookie same-origin. Body objek dikirim sebagai JSON, FormData apa adanya.
- * Respons gagal dilempar sebagai ApiError(code).
+ * Respons gagal dilempar sebagai ApiError(code). Dengan `timeout` (ms), request yang belum
+ * selesai sampai batas itu dibatalkan dan dilempar sebagai NETWORK_ERROR.
  */
-export async function request(method, url, { body, signal, keepalive } = {}) {
+export async function request(method, url, { timeout, ...opts } = {}) {
+  if (!timeout) return send(method, url, opts);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await send(method, url, { ...opts, signal: controller.signal });
+  } catch (error) {
+    throw controller.signal.aborted ? networkError() : error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function send(method, url, { body, signal, keepalive }) {
   const init = { method, credentials: 'same-origin', signal, keepalive, headers: {} };
   if (body instanceof FormData) {
     init.body = body;
@@ -38,7 +56,7 @@ export async function request(method, url, { body, signal, keepalive } = {}) {
     res = await fetch(url, init);
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
-    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE);
+    throw networkError();
   }
   const data = await parseBody(res);
   if (!res.ok) {
