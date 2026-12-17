@@ -309,3 +309,65 @@ describe('Survey API: soal dihapus saat responden mengisi', () => {
     expect(rows[0].status).toBe('SURVEYING');
   });
 });
+
+describe('Survey API: autosave dan submit yang berpapasan', () => {
+  /** Jalankan `start()` selagi transaksi lain memegang perubahan `change` yang belum di-commit. */
+  async function duringOpenTransaction(change, start) {
+    const client = await db().connect();
+    try {
+      await client.query('BEGIN');
+      await change(client);
+      const pending = start().then((res) => res);
+      // Beri request waktu sampai selesai atau tertahan di kunci baris responden.
+      await Promise.race([
+        pending,
+        new Promise((resolve) => {
+          setTimeout(resolve, 600);
+        }),
+      ]);
+      await client.query('COMMIT');
+      return await pending;
+    } finally {
+      client.release();
+    }
+  }
+
+  it('autosave yang tiba saat submit sedang commit tidak mengubah jawaban', async () => {
+    const r = await newRespondent();
+    const [first] = await answerAll(r.cookie, 4);
+
+    const res = await duringOpenTransaction(
+      (client) => client.query("UPDATE respondents SET status = 'SHOPPING' WHERE id = $1", [r.id]),
+      () => putAnswer(r.cookie, first.id, { value: 1 }),
+    );
+
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatchObject({
+      code: 'FORBIDDEN_STAGE',
+      details: { nextRoute: '/belanja' },
+    });
+    const { rows } = await q(
+      'SELECT value FROM answers WHERE respondent_id = $1 AND question_id = $2',
+      [r.id, first.id],
+    );
+    expect(rows[0].value).toBe(4);
+  });
+
+  it('attention_passed dihitung dari jawaban yang benar-benar tersimpan saat submit', async () => {
+    const r = await newRespondent();
+    await answerAll(r.cookie, 4);
+
+    const res = await duringOpenTransaction(
+      async (client) => {
+        await client.query('SELECT 1 FROM respondents WHERE id = $1 FOR UPDATE', [r.id]);
+        await client.query('UPDATE answers SET value = 3 WHERE respondent_id = $1', [r.id]);
+      },
+      () => submit(r.cookie),
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body.attentionPassed).toBe(false);
+    const { rows } = await q('SELECT attention_passed FROM respondents WHERE id = $1', [r.id]);
+    expect(rows[0].attention_passed).toBe(false);
+  });
+});

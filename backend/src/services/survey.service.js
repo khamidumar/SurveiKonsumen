@@ -13,6 +13,7 @@ import * as answers from '../repositories/answer.repo.js';
 import * as questions from '../repositories/question.repo.js';
 import * as respondents from '../repositories/respondent.repo.js';
 import * as settingsRepo from '../repositories/setting.repo.js';
+import { lockRespondent } from '../repositories/shop.repo.js';
 import { recordBehaviorEvent } from './behavior.service.js';
 
 function frozenIdsOf(state) {
@@ -128,15 +129,24 @@ export async function saveAnswer(respondent, questionId, input) {
   if (!usable) throw apiError('NOT_FOUND', 'Soal tidak ditemukan atau tidak aktif.');
 
   const { value, otherText } = normalizeAnswer(question, input);
-  const answer = await answers.upsertAnswer(db, {
-    respondentId: respondent.id,
-    questionId: question.id,
-    value,
-    otherText,
-    questionTextSnap: question.text,
+  // Status dicek ulang di bawah kunci: guard middleware bisa sudah basi bila submit sedang commit.
+  const answer = await withTransaction(async (client) => {
+    await lockSurveying(client, respondent.id);
+    return answers.upsertAnswer(client, {
+      respondentId: respondent.id,
+      questionId: question.id,
+      value,
+      otherText,
+      questionTextSnap: question.text,
+    });
   });
   respondents.touchLastActive(db, respondent.id).catch(() => {});
   return { ok: true, answer };
+}
+
+async function lockSurveying(client, respondentId) {
+  const locked = await lockRespondent(client, respondentId);
+  if (locked?.status !== 'SURVEYING') throw forbiddenStage(locked?.status);
 }
 
 async function isInFrozenOrder(db, respondentId, questionId) {
@@ -146,14 +156,34 @@ async function isInFrozenOrder(db, respondentId, questionId) {
 
 /** POST /survey/submit: 422 bila belum lengkap; sukses → SHOPPING + snapshot saldo awal. */
 export async function submitSurvey(respondent) {
-  const db = getPool();
-  const [activeQuestions, answerByQ, setting, state] = await Promise.all([
-    questions.listActiveCurrent(db),
-    answers.mapByRespondent(db, respondent.id),
-    settingsRepo.getSettings(db),
-    respondents.findSurveyState(db, respondent.id),
-  ]);
-  const frozenIds = frozenIdsOf(state);
+  const attentionPassed = await withTransaction(async (client) => {
+    // Kunci dulu, baru baca jawaban: yang dinilai sama persis dengan yang tersimpan.
+    await lockSurveying(client, respondent.id);
+    const passed = await assessSurvey(client, respondent.id);
+    const setting = await settingsRepo.getSettings(client);
+    const moved = await respondents.completeSurvey(client, respondent.id, {
+      saldoAwal: setting.saldoAwal,
+      attentionPassed: passed,
+    });
+    if (!moved) throw forbiddenStage(await respondents.findStatus(client, respondent.id));
+    await recordBehaviorEvent(client, respondent.id, {
+      type: 'STAGE_COMPLETE',
+      meta: { stage: 'SURVEYING' },
+    });
+    await recordBehaviorEvent(client, respondent.id, {
+      type: 'STAGE_ENTER',
+      meta: { stage: 'SHOPPING' },
+    });
+    return passed;
+  });
+  return { ok: true, nextRoute: '/belanja', attentionPassed };
+}
+
+/** Pastikan semua soal responden terjawab, lalu kembalikan hasil attention check. */
+async function assessSurvey(db, respondentId) {
+  const activeQuestions = await questions.listActiveCurrent(db);
+  const answerByQ = await answers.mapByRespondent(db, respondentId);
+  const frozenIds = frozenIdsOf(await respondents.findSurveyState(db, respondentId));
   const byId = await loadQuestionMap(db, activeQuestions, frozenIds);
   const ids = resolveQuestionSet({
     frozenIds,
@@ -177,34 +207,10 @@ export async function submitSurvey(respondent) {
       { missingQuestionIds, missingCount: missingQuestionIds.length },
     );
   }
-
-  const attentionPassed = evaluateAttention(
+  return evaluateAttention(
     ids.map((id) => byId.get(id)),
     answerByQ,
   );
-  const moved = await withTransaction(async (client) => {
-    const ok = await respondents.completeSurvey(client, respondent.id, {
-      saldoAwal: setting.saldoAwal,
-      attentionPassed,
-    });
-    if (ok) {
-      await recordBehaviorEvent(client, respondent.id, {
-        type: 'STAGE_COMPLETE',
-        meta: { stage: 'SURVEYING' },
-      });
-      await recordBehaviorEvent(client, respondent.id, {
-        type: 'STAGE_ENTER',
-        meta: { stage: 'SHOPPING' },
-      });
-    }
-    return ok;
-  });
-
-  if (!moved) {
-    const status = (await respondents.findStatus(db, respondent.id)) ?? respondent.status;
-    throw forbiddenStage(status);
-  }
-  return { ok: true, nextRoute: '/belanja', attentionPassed };
 }
 
 function forbiddenStage(status) {
