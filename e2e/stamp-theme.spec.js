@@ -29,7 +29,7 @@ test.describe('Tema Stempel responden', () => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveClass(/theme-stamp/);
     await page.goto('/admin/login');
-    await expect(page.getByRole('heading', { name: 'Login Admin' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Masuk ke panel admin' })).toBeVisible();
     await expect(page.locator('html')).not.toHaveClass(/theme-stamp/);
   });
 
