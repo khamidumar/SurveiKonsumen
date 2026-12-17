@@ -53,7 +53,7 @@ function redirectForStatus(error) {
   return false;
 }
 
-const { cart, syncing, updateQty } = useShopCart({ onForbidden: redirectForStatus });
+const { cart, syncing, updateQty, verify } = useShopCart({ onForbidden: redirectForStatus });
 useBeforeUnload();
 const { track, addFinalizer, flush } = useBehaviorLog();
 
@@ -100,7 +100,18 @@ function selectCategory(kategori) {
   activeCategory.value = kategori;
 }
 
-function openConfirm() {
+async function openConfirm() {
+  // Jangan minta persetujuan atas isi yang belum tentu sama dengan yang tersimpan di server.
+  const result = await verify();
+  if (result === 'redirected') return;
+  if (result === 'failed') {
+    toast.error('Keranjang belum bisa dicek. Periksa koneksi internet, lalu coba lagi.');
+    return;
+  }
+  if (result === 'changed') {
+    toast.error('Isi keranjang berubah. Periksa lagi sebelum checkout.');
+    return;
+  }
   track('CHECKOUT_CONFIRM_OPEN');
   confirmOpen.value = true;
 }
