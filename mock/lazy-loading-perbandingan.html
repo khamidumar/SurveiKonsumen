@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mock: foto produk sekarang vs lazy loading</title>
+<style>
+  :root {
+    --navy: #14213d;
+    --navy-2: #1f2f55;
+    --gold: #e0a526;
+    --paper: #f6f1e4;
+    --ink: #14213d;
+    --muted: #5b6477;
+    --ok: #1d7a46;
+    --warn: #b4531a;
+    --line: 3px solid var(--navy);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--paper); color: var(--ink); }
+  header, main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 8px 0 4px; }
+  .lead { margin: 0 0 12px; color: var(--muted); max-width: 70ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; padding: 12px; border: var(--line); background: #fff; }
+  .controls label { display: grid; gap: 4px; font-weight: 600; font-size: .85rem; }
+  select, button { font: inherit; min-height: 44px; padding: 0 12px; border: var(--line); background: #fff; color: var(--ink); }
+  button { cursor: pointer; font-weight: 700; background: var(--navy); color: #fff; }
+  button.alt { background: var(--gold); color: var(--navy); }
+  button:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-top: 20px; align-items: start; }
+  .col h2 { font-size: 1rem; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: .75rem; padding: 2px 8px; border: 2px solid var(--navy); background: #fff; }
+  .tag.now { background: #f3d9cf; }
+  .tag.lazy { background: #d5ecd9; }
+  .phone { width: 360px; max-width: 100%; height: 560px; margin: 0 auto 10px; border: 6px solid var(--navy); border-radius: 22px; background: var(--paper); overflow-y: auto; position: relative; }
+  .bar { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; padding: 10px 12px; font-weight: 700; font-size: .85rem; display: flex; justify-content: space-between; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+  .card { border: var(--line); background: #fff; min-width: 0; }
+  .ph { aspect-ratio: 1; border-bottom: var(--line); background: #e4e0d3; display: grid; place-items: center; font-size: .75rem; color: var(--muted); position: relative; overflow: hidden; }
+  .ph.loading::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: sh 1s infinite; }
+  .ph.waiting { background: repeating-linear-gradient(45deg, #e4e0d3, #e4e0d3 8px, #ece8dc 8px, #ece8dc 16px); }
+  .ph.done { color: #fff; font-weight: 700; }
+  @keyframes sh { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  .meta { padding: 8px; font-size: .8rem; }
+  .meta b { display: block; line-height: 1.25; }
+  .meta span { color: var(--muted); }
+  .stats { border: var(--line); background: #fff; padding: 10px 12px; }
+  .stats .big { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+  .stats .row { display: flex; gap: 20px; flex-wrap: wrap; }
+  .stats small { color: var(--muted); display: block; }
+  .log { margin: 8px 0 0; padding: 0; list-style: none; max-height: 96px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; border-top: 2px solid var(--navy); padding-top: 6px; }
+  .log li { white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; margin-top: 24px; background: #fff; border: var(--line); }
+  th, td { padding: 10px 12px; border: 2px solid var(--navy); text-align: left; }
+  th { background: var(--navy); color: #fff; }
+  td.num { font-variant-numeric: tabular-nums; }
+  .good { color: var(--ok); font-weight: 700; }
+  .notes { margin-top: 20px; display: grid; gap: 8px; }
+  .notes p { margin: 0; padding: 10px 12px; border-left: 6px solid var(--gold); background: #fff; }
+  .notes p.warn { border-left-color: var(--warn); }
+  @media (prefers-reduced-motion: reduce) { .ph.loading::after { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Foto produk: sekarang vs lazy loading</h1>
+  <p class="lead">Ini simulasi. Foto di sini hanya kotak berwarna dengan ukuran KB tiruan, bukan foto katalog asli. Scroll salah satu HP; keduanya ikut bergerak supaya mudah dibandingkan.</p>
+  <div class="controls">
+    <label>Jumlah produk
+      <select id="count"><option>12</option><option selected>30</option><option>60</option></select>
+    </label>
+    <label>Kecepatan jaringan
+      <select id="speed">
+        <option value="1200">Cepat (Wi-Fi)</option>
+        <option value="300" selected>Sedang (4G)</option>
+        <option value="80">Lambat (sinyal lemah)</option>
+      </select>
+    </label>
+    <button id="restart" type="button">Ulangi</button>
+    <button id="auto" type="button" class="alt">Scroll otomatis</button>
+  </div>
+</header>
+
+<main>
+  <div class="stage">
+    <section class="col" aria-labelledby="hNow">
+      <h2 id="hNow">Sekarang <span class="tag now">semua foto sekaligus</span></h2>
+      <div class="phone" id="phoneA" tabindex="0" aria-label="Simulasi HP kiri, kondisi sekarang">
+        <div class="bar"><span>Belanja</span><span>Saldo Rp 5.000.000</span></div>
+        <div class="grid" id="gridA"></div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="row">
+          <div><span class="big" id="aDone">0</span><small>foto selesai diunduh</small></div>
+          <div><span class="big" id="aReq">0</span><small>foto diminta</small></div>
+          <div><span class="big" id="aKb">0</span><small>KB terunduh</small></div>
+        </div>
+        <ul class="log" id="aLog"></ul>
+      </div>
+    </section>
+
+    <section class="col" aria-labelledby="hLazy">
+      <h2 id="hLazy">Dengan lazy loading <span class="tag lazy">6 pertama, sisanya saat dekat layar</span></h2>
+      <div class="phone" id="phoneB" tabindex="0" aria-label="Simulasi HP kanan, dengan lazy loading">
+        <div class="bar"><span>Belanja</span><span>Saldo Rp 5.000.000</span></div>
+        <div class="grid" id="gridB"></div>
+      </div>
+      <div class="stats" aria-live="polite">
+        <div class="row">
+          <div><span class="big" id="bDone">0</span><small>foto selesai diunduh</small></div>
+          <div><span class="big" id="bReq">0</span><small>foto diminta</small></div>
+          <div><span class="big" id="bKb">0</span><small>KB terunduh</small></div>
+        </div>
+        <ul class="log" id="bLog"></ul>
+      </div>
+    </section>
+  </div>
+
+  <table aria-label="Ringkasan perbandingan">
+    <thead>
+      <tr><th>Momen</th><th>Sekarang (foto diminta / KB)</th><th>Lazy loading (foto diminta / KB)</th><th>Selisih KB</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Saat halaman dibuka</td><td class="num" id="s0a">-</td><td class="num" id="s0b">-</td><td class="num good" id="s0d">-</td></tr>
+      <tr><td>Setelah scroll setengah</td><td class="num" id="s1a">scroll dulu</td><td class="num" id="s1b">scroll dulu</td><td class="num good" id="s1d">-</td></tr>
+      <tr><td>Setelah scroll sampai bawah</td><td class="num" id="s2a">scroll dulu</td><td class="num" id="s2b">scroll dulu</td><td class="num good" id="s2d">-</td></tr>
+    </tbody>
+  </table>
+
+  <div class="notes">
+    <p><b>Yang terlihat di kanan:</b> kotak bergaris miring berarti foto belum diminta. Foto baru diminta saat sekitar 1 layar lagi akan terlihat.</p>
+    <p class="warn"><b>Harga yang dibayar:</b> pilih jaringan "Lambat" lalu tekan Scroll otomatis. Foto di kanan bisa tertinggal dan terlihat kotak abu-abu sesaat, sedangkan di kiri sebagian besar sudah selesai sebelum Anda sampai.</p>
+    <p class="warn"><b>Kalau responden scroll sampai bawah,</b> total yang diunduh akhirnya sama. Lazy loading menghemat hanya untuk yang berhenti di tengah, dan membuat layar pertama lebih cepat.</p>
+    <p><b>Catatan:</b> angka KB di sini hanya perkiraan. Ukuran foto katalog sebenarnya belum diukur.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  const EAGER = 6;          // sama dengan lowPriority: i >= 6 di ShopPage
+  const MARGIN = '300px';   // kira-kira jarak muat awal browser
+  const PARALLEL = 6;       // batas unduhan bersamaan per halaman, seperti browser
+  const NAMES = ['Kemeja Linen', 'Sepatu Lari', 'Tas Ransel', 'Headset Nirkabel', 'Botol Minum', 'Jam Tangan',
+    'Lampu Meja', 'Kaos Polos', 'Celana Chino', 'Powerbank', 'Topi Baseball', 'Dompet Kulit'];
+  const COLORS = ['#3b6ea5', '#a55b3b', '#4b8a5c', '#7b5ba5', '#a58f3b', '#3b8f9c', '#a53b6e', '#5f6b7d'];
+
+  const $ = (id) => document.getElementById(id);
+  const mkProducts = (n) => Array.from({ length: n }, (_, i) => ({
+    i,
+    name: NAMES[i % NAMES.length] + ' ' + (Math.floor(i / NAMES.length) + 1),
+    kb: 40 + ((i * 37) % 70),              // 40-109 KB, tetap (deterministik)
+    color: COLORS[i % COLORS.length],
+    price: 'Rp ' + (49 + ((i * 53) % 400)).toLocaleString('id-ID') + '.000',
+  }));
+
+  function makeSide(key, gridEl, phoneEl, products, speed, lazy) {
+    const s = { req: 0, done: 0, kb: 0, reqKb: 0, active: 0, queue: [], timers: [], obs: null };
+    const log = $(key + 'Log');
+    log.innerHTML = '';
+    gridEl.innerHTML = '';
+    const cells = products.map((p) => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.innerHTML = '<div class="ph waiting">menunggu</div><div class="meta"><b></b><span></span></div>';
+      card.querySelector('b').textContent = p.name;
+      card.querySelector('span').textContent = p.price + ' · ' + p.kb + ' KB';
+      gridEl.appendChild(card);
+      return card.querySelector('.ph');
+    });
+
+    const paint = () => {
+      $(key + 'Done').textContent = s.done;
+      $(key + 'Req').textContent = s.req;
+      $(key + 'Kb').textContent = s.kb;
+    };
+    const addLog = (t) => {
+      const li = document.createElement('li');
+      li.textContent = t;
+      log.prepend(li);
+    };
+    const pump = () => {
+      while (s.active < PARALLEL && s.queue.length) {
+        const p = s.queue.shift();
+        const el = cells[p.i];
+        s.active++;
+        el.className = 'ph loading';
+        el.textContent = 'mengunduh';
+        // waktu = ukuran / kecepatan (KB per detik, dibagi rata antar unduhan aktif)
+        const ms = Math.max(120, (p.kb / speed) * 1000 * Math.min(PARALLEL, s.active));
+        s.timers.push(setTimeout(() => {
+          s.active--;
+          s.done++;
+          s.kb += p.kb;
+          el.className = 'ph done';
+          el.style.background = p.color;
+          el.textContent = 'foto ' + (p.i + 1);
+          addLog('foto-' + (p.i + 1) + '.webp  ' + p.kb + ' KB');
+          paint();
+          pump();
+        }, ms));
+      }
+    };
+    const request = (p) => {
+      if (p.requested) return;
+      p.requested = true;
+      s.req++;
+      s.reqKb += p.kb;
+      s.queue.push(p);
+      paint();
+      pump();
+    };
+
+    const own = products.map((p) => ({ ...p, requested: false }));
+    if (!lazy) {
+      own.forEach(request);
+    } else {
+      own.slice(0, EAGER).forEach(request);
+      s.obs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            const idx = cells.indexOf(e.target);
+            request(own[idx]);
+            s.obs.unobserve(e.target);
+          }
+        });
+      }, { root: phoneEl, rootMargin: MARGIN + ' 0px' });
+      cells.slice(EAGER).forEach((c) => s.obs.observe(c));
+    }
+    paint();
+    return s;
+  }
+
+  let A, B, snap, syncing = false, autoTimer = null;
+  const phoneA = $('phoneA'), phoneB = $('phoneB');
+
+  const fmt = (s) => s.req + ' foto / ' + s.reqKb + ' KB';
+  function takeSnap(n) {
+    if (snap[n]) return;
+    snap[n] = true;
+    $('s' + n + 'a').textContent = fmt(A);
+    $('s' + n + 'b').textContent = fmt(B);
+    $('s' + n + 'd').textContent = '-' + (A.reqKb - B.reqKb) + ' KB';
+  }
+
+  function start() {
+    clearInterval(autoTimer);
+    [A, B].forEach((s) => s && (s.timers.forEach(clearTimeout), s.obs && s.obs.disconnect()));
+    phoneA.scrollTop = 0;
+    phoneB.scrollTop = 0;
+    snap = {};
+    ['s1a', 's1b', 's2a', 's2b'].forEach((id) => { $(id).textContent = 'scroll dulu'; });
+    ['s0d', 's1d', 's2d'].forEach((id) => { $(id).textContent = '-'; });
+    const products = mkProducts(Number($('count').value));
+    const speed = Number($('speed').value);
+    A = makeSide('a', $('gridA'), phoneA, products, speed, false);
+    B = makeSide('b', $('gridB'), phoneB, products, speed, true);
+    // beri waktu IntersectionObserver menetapkan foto yang sudah terlihat di awal
+    setTimeout(() => takeSnap(0), 150);
+  }
+
+  function onScroll(from, to) {
+    return () => {
+      if (syncing) return;
+      syncing = true;
+      const max = from.scrollHeight - from.clientHeight;
+      const ratio = max > 0 ? from.scrollTop / max : 0;
+      to.scrollTop = ratio * (to.scrollHeight - to.clientHeight);
+      requestAnimationFrame(() => { syncing = false; });
+      if (ratio >= 0.5) setTimeout(() => takeSnap(1), 250);
+      if (ratio >= 0.99) setTimeout(() => takeSnap(2), 250);
+    };
+  }
+  phoneA.addEventListener('scroll', onScroll(phoneA, phoneB));
+  phoneB.addEventListener('scroll', onScroll(phoneB, phoneA));
+
+  $('restart').addEventListener('click', start);
+  $('count').addEventListener('change', start);
+  $('speed').addEventListener('change', start);
+  $('auto').addEventListener('click', () => {
+    clearInterval(autoTimer);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    autoTimer = setInterval(() => {
+      const max = phoneA.scrollHeight - phoneA.clientHeight;
+      if (phoneA.scrollTop >= max - 1) { clearInterval(autoTimer); return; }
+      phoneA.scrollTop += reduce ? 80 : 14;
+    }, 30);
+  });
+
+  start();
+})();
+</script>
+</body>
+</html>
