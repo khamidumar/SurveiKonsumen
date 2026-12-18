@@ -24,6 +24,8 @@ async function selectAndFocus(value) {
 }
 
 function onKeydown(event) {
+  // Ctrl/Cmd/Alt + huruf adalah pintasan browser (mis. Ctrl+C salin), bukan pilihan opsi.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   const count = props.options.length;
   const letter = CHOICE_LETTERS.indexOf(event.key.toUpperCase());
   if (event.key.length === 1 && letter !== -1 && letter < count) {

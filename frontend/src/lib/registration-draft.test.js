@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DRAFT_KEY,
   isRegistrationComplete,
+  missingRegistrationFields,
   readDraft,
   validateRegistration,
   writeDraft,
@@ -100,6 +101,20 @@ describe('validasi registrasi klien', () => {
     expect(isRegistrationComplete({ ...VALID, paylater: '' })).toBe(false);
     expect(isRegistrationComplete({ ...VALID, gender: '' })).toBe(false);
     expect(isRegistrationComplete({ ...VALID, nama: 'Budi 2' })).toBe(true);
+  });
+});
+
+describe('missingRegistrationFields', () => {
+  it('menyebut field yang belum terisi sesuai urutan form', () => {
+    expect(missingRegistrationFields(VALID)).toEqual([]);
+    expect(missingRegistrationFields({ ...VALID, nama: ' A ', paylater: '' })).toEqual([
+      'nama',
+      'paylater',
+    ]);
+    expect(missingRegistrationFields({ ...VALID, tanggalLahir: '', gender: '' })).toEqual([
+      'tanggalLahir',
+      'gender',
+    ]);
   });
 });
 

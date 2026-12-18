@@ -95,12 +95,12 @@ export function validateRegistration(values, now = new Date()) {
  * `validateRegistration`: aturan rinci (pola nama, batas usia) ditampilkan saat tombol ditekan,
  * bukan dengan tombol yang terkunci tanpa penjelasan.
  */
-export function isRegistrationComplete(values) {
-  return (
-    values.nama.trim().length >= 2 &&
-    Boolean(values.tanggalLahir) &&
-    Boolean(values.gender) &&
-    Boolean(values.pendapatan) &&
-    Boolean(values.paylater)
+export function missingRegistrationFields(values) {
+  return REGISTRATION_FIELDS.filter((key) =>
+    key === 'nama' ? values.nama.trim().length < 2 : !values[key],
   );
+}
+
+export function isRegistrationComplete(values) {
+  return missingRegistrationFields(values).length === 0;
 }

@@ -22,6 +22,7 @@ import {
   clearDraft,
   EMPTY_DRAFT,
   isRegistrationComplete,
+  missingRegistrationFields,
   readDraft,
   REGISTRATION_FIELDS,
   validateRegistration,
@@ -46,7 +47,12 @@ const values = reactive({ ...EMPTY_DRAFT });
 const errors = reactive({});
 const submitError = ref(null);
 const loading = ref(false);
-const today = new Date().toISOString().slice(0, 10);
+// Tanggal lokal perangkat (bukan UTC): sebelum jam 07.00 WIB `toISOString()` masih kemarin.
+const pad = (n) => String(n).padStart(2, '0');
+const now = new Date();
+const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+// Batas bawah picker = usia maksimal PRD (100 tahun), supaya tahun tak terlalu jauh bisa dipilih.
+const oldest = `${now.getFullYear() - 100}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
 const fieldRefs = Object.fromEntries(REGISTRATION_FIELDS.map((key) => [key, ref(null)]));
 const namaRef = fieldRefs.nama;
@@ -62,6 +68,18 @@ onMounted(() => {
 watch(values, (v) => writeDraft(v), { deep: true });
 
 const isComplete = computed(() => isRegistrationComplete(values));
+
+// Tombol tetap terkunci sampai lengkap (PRD FR-R-04), tapi alasannya selalu terbaca.
+const MISSING_LABEL = {
+  nama: 'Nama lengkap',
+  tanggalLahir: 'Tanggal lahir',
+  gender: 'Jenis kelamin',
+  pendapatan: 'Pendapatan',
+  paylater: 'Jawaban PayLater',
+};
+const missingFields = computed(() =>
+  missingRegistrationFields(values).map((key) => MISSING_LABEL[key]),
+);
 
 // Cap "SAH" per kolom. Nama menunggu sampai selesai diketik.
 const typingNama = ref(false);
@@ -162,6 +180,9 @@ async function onSubmit() {
               name="nama"
               type="text"
               autocomplete="name"
+              autocapitalize="words"
+              maxlength="100"
+              enterkeyhint="next"
               required
               :value="values.nama"
               :class="
@@ -195,6 +216,7 @@ async function onSubmit() {
               ref="tanggalRef"
               name="tanggalLahir"
               type="date"
+              autocomplete="bday"
               required
               :value="values.tanggalLahir"
               :class="
@@ -206,6 +228,7 @@ async function onSubmit() {
               "
               :aria-invalid="Boolean(errors.tanggalLahir)"
               :aria-describedby="errors.tanggalLahir ? 'tanggalLahir-error' : undefined"
+              :min="oldest"
               :max="today"
               @input="setField('tanggalLahir', $event.target.value)"
             />
@@ -257,14 +280,31 @@ async function onSubmit() {
         />
 
         <div>
-          <Button type="submit" size="lg" class="w-full" :disabled="loading || !isComplete">
+          <Button
+            type="submit"
+            size="lg"
+            class="w-full"
+            :disabled="loading || !isComplete"
+            :aria-busy="loading ? 'true' : undefined"
+            aria-describedby="missing-fields"
+          >
             <template v-if="loading">
-              <Loader2 class="mr-2 size-4 animate-spin" />
+              <Loader2 class="mr-2 size-4 animate-spin" aria-hidden="true" />
               Menyimpan...
             </template>
             <template v-else>Simpan dan lanjut</template>
           </Button>
-          <p class="mt-3 text-xs text-muted-foreground">
+          <p
+            id="missing-fields"
+            class="mt-3 min-h-5 text-sm font-semibold text-foreground"
+            role="status"
+            aria-live="polite"
+          >
+            <template v-if="!isComplete && !loading">
+              Tombol aktif setelah terisi: {{ missingFields.join(', ') }}.
+            </template>
+          </p>
+          <p class="mt-2 text-xs text-muted-foreground">
             Dengan menekan tombol ini, Anda setuju data ini dipakai untuk penelitian.
           </p>
         </div>

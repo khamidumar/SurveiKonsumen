@@ -18,7 +18,7 @@ const emit = defineEmits(['back', 'next', 'submit']);
       <Button
         type="button"
         variant="outline"
-        class="h-auto min-h-12 px-3 text-xs !tracking-normal min-[480px]:px-5"
+        class="h-auto min-h-12 px-3 text-sm !tracking-normal min-[480px]:px-5"
         :disabled="!canGoBack || submitting"
         @click="emit('back')"
       >
@@ -27,7 +27,7 @@ const emit = defineEmits(['back', 'next', 'submit']);
       <Button
         v-if="!isLast"
         type="button"
-        class="h-auto min-h-12 flex-1 whitespace-normal px-2 text-xs !tracking-wide sm:min-w-48 sm:flex-none sm:px-6"
+        class="h-auto min-h-12 flex-1 whitespace-normal px-2 text-sm !tracking-wide sm:min-w-48 sm:flex-none sm:px-6"
         @click="emit('next')"
       >
         Halaman berikutnya
@@ -35,7 +35,7 @@ const emit = defineEmits(['back', 'next', 'submit']);
       <Button
         v-else
         type="button"
-        class="h-auto min-h-12 flex-1 whitespace-normal px-2 text-xs !tracking-wide sm:min-w-48 sm:flex-none sm:px-6"
+        class="h-auto min-h-12 flex-1 whitespace-normal px-2 text-sm !tracking-wide sm:min-w-48 sm:flex-none sm:px-6"
         :disabled="submitting"
         @click="emit('submit')"
       >

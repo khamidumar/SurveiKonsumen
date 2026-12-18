@@ -1,4 +1,6 @@
 <script setup>
+import { nextTick, ref } from 'vue';
+
 import { LIKERT_VALUES, likertLabel } from '@/lib/likert.js';
 import { cn } from '@/lib/utils.js';
 
@@ -10,17 +12,28 @@ const props = defineProps({
 });
 const emit = defineEmits(['select']);
 
+const buttons = ref([]);
+
+/** Pilih lalu pindahkan fokus ke pil itu (pola radiogroup WAI-ARIA), seperti ChoiceOptions. */
+async function selectAndFocus(value) {
+  emit('select', value);
+  await nextTick();
+  buttons.value[value - 1]?.focus();
+}
+
 function onKeydown(event) {
   const { key } = event;
+  // Ctrl/Cmd/Alt + tombol adalah pintasan browser (salin, tempel, dst.), bukan pilihan jawaban.
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (key >= '1' && key <= '6') {
     event.preventDefault();
-    emit('select', Number(key));
+    selectAndFocus(Number(key));
   } else if (key === 'ArrowRight' || key === 'ArrowDown') {
     event.preventDefault();
-    emit('select', Math.min(6, (props.modelValue ?? 0) + 1));
+    selectAndFocus(Math.min(6, (props.modelValue ?? 0) + 1));
   } else if (key === 'ArrowLeft' || key === 'ArrowUp') {
     event.preventDefault();
-    emit('select', Math.max(1, (props.modelValue ?? 7) - 1));
+    selectAndFocus(Math.max(1, (props.modelValue ?? 7) - 1));
   }
 }
 </script>
@@ -32,12 +45,13 @@ function onKeydown(event) {
       :aria-labelledby="labelledby"
       aria-required="true"
       :aria-invalid="invalid || undefined"
-      class="grid grid-cols-6 gap-1 min-[480px]:gap-1.5 sm:gap-2"
+      class="grid grid-cols-6 gap-1 max-[399px]:-mx-1.5 min-[480px]:gap-1.5 sm:gap-2"
       @keydown="onKeydown"
     >
       <button
         v-for="value in LIKERT_VALUES"
         :key="value"
+        :ref="(el) => (buttons[value - 1] = el)"
         type="button"
         role="radio"
         :aria-checked="modelValue === value"
