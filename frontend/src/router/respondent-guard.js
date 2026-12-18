@@ -18,7 +18,13 @@ export async function fetchMe() {
 export async function respondentGuard(to) {
   const stages = to.matched.flatMap((r) => r.meta.stages ?? []);
   if (stages.length === 0) return true;
-  const me = await fetchMe();
+  let me;
+  try {
+    me = await fetchMe();
+  } catch {
+    // Server tak terjangkau (jaringan putus / 5xx): jangan biarkan halaman kosong.
+    return { path: '/koneksi', query: { dari: to.fullPath }, replace: true };
+  }
   if (!me) return { path: '/' };
   if (!stages.includes(me.respondent.status)) return { path: me.nextRoute, replace: true };
   return true;

@@ -9,6 +9,16 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler = null;
+
+/**
+ * Dipanggil sekali per respons 401 dari endpoint admin selain /api/admin/auth/** (sesi habis di
+ * tengah kerja). Router memakainya untuk mengarahkan ke login tanpa menyentuh tiap halaman.
+ */
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 const NETWORK_MESSAGE = 'Terjadi kesalahan jaringan.';
 const networkError = () => new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE);
 
@@ -60,6 +70,9 @@ async function send(method, url, { body, signal, keepalive }) {
   }
   const data = await parseBody(res);
   if (!res.ok) {
+    if (res.status === 401 && url.startsWith('/api/admin/') && !url.startsWith('/api/admin/auth/')) {
+      unauthorizedHandler?.();
+    }
     const err = data?.error;
     throw new ApiError(
       res.status,

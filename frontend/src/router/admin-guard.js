@@ -19,6 +19,9 @@ export async function fetchAdminSession() {
 export async function adminGuard(to) {
   if (!to.matched.some((r) => r.meta.requiresAdmin)) return true;
   const session = await fetchAdminSession();
-  if (!session) return { path: '/admin/login' };
+  if (!session) {
+    const back = to.fullPath === '/admin' ? undefined : to.fullPath;
+    return { path: '/admin/login', query: back ? { redirect: back } : {} };
+  }
   return true;
 }

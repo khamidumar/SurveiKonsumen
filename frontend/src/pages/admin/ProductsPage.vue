@@ -29,6 +29,7 @@ import {
   productQuery,
 } from '@/components/admin/products/product-form.js';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
+import ErrorState from '@/components/common/ErrorState.vue';
 import { Button } from '@/components/ui/button';
 import { useAutoApply } from '@/composables/useAutoApply.js';
 import { useConfirmDialog } from '@/composables/useConfirmDialog.js';
@@ -41,6 +42,7 @@ const {
   isPending,
   isPlaceholderData,
   error: loadError,
+  refetch,
 } = useQuery({
   queryKey: computed(() => ['admin-products', applied.value]),
   queryFn: () => listProducts(applied.value),
@@ -226,11 +228,11 @@ async function remove(p) {
     />
 
     <div
-      v-if="error || loadError"
+      v-if="error"
       class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
       role="alert"
     >
-      {{ error ?? loadError?.message ?? 'Gagal memuat produk.' }}
+      {{ error }}
     </div>
 
     <ExpandTransition :open="showForm" @opened="formRef?.focus()">
@@ -249,6 +251,13 @@ async function remove(p) {
     <div v-reveal class="rounded-xl border bg-card">
       <div class="stale-fade" :aria-busy="isPlaceholderData ? 'true' : 'false'">
         <AdminSkeleton v-if="isPending" label="Memuat produk..." variant="table" :rows="6" />
+        <ErrorState
+          v-else-if="loadError && !data"
+          class="p-6 text-sm"
+          title="Daftar produk belum bisa dimuat"
+          :message="loadError.message ?? 'Server tidak menjawab.'"
+          @retry="refetch()"
+        />
         <p v-else-if="products.length === 0" class="p-6 text-sm text-muted-foreground">
           {{
             summary?.total ? 'Tidak ada produk yang cocok dengan filter ini.' : 'Belum ada produk.'

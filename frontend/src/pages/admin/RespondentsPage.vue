@@ -16,12 +16,13 @@ import {
   nextSort,
   respondentQuery,
 } from '@/components/admin/respondents/respondent-format.js';
+import ErrorState from '@/components/common/ErrorState.vue';
 import { Button } from '@/components/ui/button';
 import { useAutoApply } from '@/composables/useAutoApply.js';
 
 const filters = ref(emptyRespondentFilters());
 const applied = ref(respondentQuery(filters.value, 1));
-const { data, isPending, isFetching, isPlaceholderData, error } = useQuery({
+const { data, isPending, isFetching, isPlaceholderData, error, refetch } = useQuery({
   queryKey: computed(() => ['admin-respondents', applied.value]),
   queryFn: () => listRespondents(applied.value),
   placeholderData: keepPreviousData,
@@ -97,14 +98,6 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
     <RespondentFilters v-model="filters" @reset="resetFilters" />
 
     <div
-      v-if="error"
-      class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
-      role="alert"
-    >
-      {{ error.message ?? 'Gagal memuat responden.' }}
-    </div>
-
-    <div
       v-if="selected.length > 0"
       class="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3 text-sm"
       data-testid="selection-bar"
@@ -119,6 +112,13 @@ const goTo = (p) => (applied.value = { ...applied.value, page: p });
     <div v-reveal class="rounded-xl border bg-card">
       <div class="stale-fade" :aria-busy="isPlaceholderData ? 'true' : 'false'">
         <AdminSkeleton v-if="isPending" label="Memuat responden..." variant="table" :rows="6" />
+        <ErrorState
+          v-else-if="error && !data"
+          class="p-6 text-sm"
+          title="Daftar responden belum bisa dimuat"
+          :message="error.message ?? 'Server tidak menjawab.'"
+          @retry="refetch()"
+        />
         <p v-else-if="items.length === 0" class="p-6 text-sm text-muted-foreground">
           Tidak ada responden yang cocok dengan filter ini.
         </p>

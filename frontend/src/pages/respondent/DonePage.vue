@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 
 import { getMe } from '@/api/respondent.js';
 import { getReceipt } from '@/api/shop.js';
+import ErrorState from '@/components/common/ErrorState.vue';
 import LoadingState from '@/components/common/LoadingState.vue';
 
 const router = useRouter();
@@ -16,15 +17,21 @@ const firstName = computed(() => me.value?.respondent.nama.split(' ')[0] ?? '');
 const receipt = ref(null);
 const error = ref(null);
 
-onMounted(async () => {
+async function loadReceipt() {
+  error.value = null;
   try {
     receipt.value = await getReceipt();
   } catch (e) {
-    if (e.status === 401) return router.replace('/');
+    if (e.status === 401) return router.replace('/sesi-berakhir');
     if (e.status === 403 && e.details?.nextRoute) return router.replace(e.details.nextRoute);
-    error.value = e.code === 'NETWORK_ERROR' ? 'Gagal memuat struk.' : e.message;
+    error.value =
+      e.code === 'NETWORK_ERROR'
+        ? 'Koneksi terputus. Pesanan Anda sudah tercatat; struk akan tampil setelah koneksi pulih.'
+        : e.message;
   }
-});
+}
+
+onMounted(loadReceipt);
 
 const formattedDate = computed(() => {
   const dt = new Date(receipt.value?.createdAt);
@@ -37,9 +44,12 @@ const formattedDate = computed(() => {
 <template>
   <main class="mx-auto w-full max-w-lg px-4 py-8 sm:py-10">
     <div v-if="error" class="stamp-paper">
-      <p class="py-10 text-center text-sm font-semibold text-destructive" role="alert">
-        {{ error }}
-      </p>
+      <ErrorState
+        class="py-8 text-center text-sm"
+        title="Struk belum bisa dimuat"
+        :message="error"
+        @retry="loadReceipt"
+      />
     </div>
     <div v-else-if="!receipt" class="stamp-paper">
       <LoadingState label="Memuat struk..." class="py-10 text-center text-sm" />

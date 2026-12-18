@@ -24,6 +24,7 @@ import {
   questionPayload,
 } from '@/components/admin/questions/question-form.js';
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue';
+import ErrorState from '@/components/common/ErrorState.vue';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/composables/useConfirmDialog.js';
 import { paginate } from '@/lib/paginate.js';
@@ -35,6 +36,7 @@ const {
   data,
   isPending,
   error: loadError,
+  refetch,
 } = useQuery({
   queryKey: ['admin-questions'],
   queryFn: listQuestions,
@@ -221,11 +223,11 @@ function onDrop(targetId) {
     </div>
 
     <div
-      v-if="error || loadError"
+      v-if="error"
       class="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
       role="alert"
     >
-      {{ error ?? loadError?.message ?? 'Gagal memuat soal.' }}
+      {{ error }}
     </div>
     <div
       v-if="notice"
@@ -251,6 +253,13 @@ function onDrop(targetId) {
 
     <div ref="listTop" v-reveal class="scroll-mt-20 rounded-xl border bg-card">
       <AdminSkeleton v-if="isPending" label="Memuat soal..." variant="table" :rows="6" />
+      <ErrorState
+        v-else-if="loadError && !data"
+        class="p-6 text-sm"
+        title="Daftar soal belum bisa dimuat"
+        :message="loadError.message ?? 'Server tidak menjawab.'"
+        @retry="refetch()"
+      />
       <p v-else-if="questions.length === 0" class="p-6 text-sm text-muted-foreground">
         Belum ada soal.
       </p>
@@ -268,21 +277,21 @@ function onDrop(targetId) {
             <GripVertical class="size-4" aria-hidden="true" />
             <button
               type="button"
-              class="rounded p-1 hover:bg-muted"
+              class="grid min-h-11 min-w-11 place-items-center rounded hover:bg-muted"
               :aria-label="`Naikkan ${q.code}`"
               :disabled="pager.offset + index === 0"
               @click="move(index, -1)"
             >
-              <ChevronUp class="size-4" />
+              <ChevronUp class="size-4" aria-hidden="true" />
             </button>
             <button
               type="button"
-              class="rounded p-1 hover:bg-muted"
+              class="grid min-h-11 min-w-11 place-items-center rounded hover:bg-muted"
               :aria-label="`Turunkan ${q.code}`"
               :disabled="pager.offset + index === questions.length - 1"
               @click="move(index, 1)"
             >
-              <ChevronDown class="size-4" />
+              <ChevronDown class="size-4" aria-hidden="true" />
             </button>
           </div>
           <QuestionSummary :q="q" />

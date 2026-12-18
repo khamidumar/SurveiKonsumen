@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router';
 
 import { getMe } from '@/api/respondent.js';
 import { getSurveyQuestions, submitSurvey } from '@/api/survey.js';
+import ErrorState from '@/components/common/ErrorState.vue';
 import StampOverlay from '@/components/respondent/StampOverlay.vue';
 import QuestionCard from '@/components/survey/QuestionCard.vue';
 import SurveyPager from '@/components/survey/SurveyPager.vue';
@@ -45,10 +46,10 @@ const {
 const survey = useSurveyPages(questions, pagination, answers);
 const { stamp, dismiss, pageFinished, submitted } = useSurveyStamp();
 
-/** Error status dari server: 401 → beranda, 403 → halaman tahap yang benar. */
+/** Error status dari server: 401 → halaman sesi berakhir, 403 → halaman tahap yang benar. */
 function redirectForStatus(error) {
   if (error.status === 401) {
-    router.replace('/');
+    router.replace('/sesi-berakhir');
     return true;
   }
   if (error.status === 403 && error.details?.nextRoute) {
@@ -58,7 +59,9 @@ function redirectForStatus(error) {
   return false;
 }
 
-onMounted(async () => {
+async function loadQuestions() {
+  loading.value = true;
+  loadError.value = null;
   try {
     const data = await getSurveyQuestions();
     questions.value = data.questions;
@@ -69,12 +72,14 @@ onMounted(async () => {
     if (redirectForStatus(error)) return;
     loadError.value =
       error.code === 'NETWORK_ERROR'
-        ? 'Soal gagal dimuat karena koneksi terputus. Muat ulang halaman untuk mencoba lagi.'
-        : (error.message ?? 'Soal gagal dimuat. Muat ulang halaman untuk mencoba lagi.');
+        ? 'Soal gagal dimuat karena koneksi terputus. Jawaban yang sudah tersimpan tidak hilang.'
+        : (error.message ?? 'Soal gagal dimuat. Coba lagi sebentar.');
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(loadQuestions);
 
 onBeforeUnmount(() => {
   Object.values(textTimers).forEach(clearTimeout);
@@ -246,13 +251,13 @@ async function onSubmit() {
 
       <p v-if="loading" class="mt-6 text-sm text-muted-foreground" role="status">Memuat soal...</p>
 
-      <div
+      <ErrorState
         v-else-if="loadError"
-        class="mt-6 border-[3px] border-destructive p-4 text-sm font-semibold text-destructive"
-        role="alert"
-      >
-        {{ loadError }}
-      </div>
+        class="mt-6 border-[3px] border-destructive p-4 text-sm"
+        title="Soal belum bisa dimuat"
+        :message="loadError"
+        @retry="loadQuestions"
+      />
 
       <p
         v-else-if="questions.length === 0"

@@ -28,6 +28,10 @@ const adminChildren = [
   { path: 'responden/:id', component: () => import('../pages/admin/RespondentDetailPage.vue') },
   { path: 'ekspor', component: () => import('../pages/admin/DataExportPage.vue') },
   { path: 'pratinjau', component: () => import('../pages/admin/PreviewPage.vue') },
+  {
+    path: ':pathMatch(.*)*',
+    component: () => import('../pages/public/NotFoundPage.vue'),
+  },
 ].map((r) => ({ ...r, meta: { requiresAdmin: true } }));
 
 export const routes = [
@@ -49,6 +53,16 @@ export const routes = [
     path: '/ditutup',
     component: () => import('../pages/public/ClosedPage.vue'),
     beforeEnter: activeSessionGuard,
+  },
+  {
+    path: '/sesi-berakhir',
+    component: () => import('../pages/public/SessionExpiredPage.vue'),
+    meta: { title: 'Sesi Berakhir | Survei Konsumen' },
+  },
+  {
+    path: '/koneksi',
+    component: () => import('../pages/public/ConnectionPage.vue'),
+    meta: { title: 'Koneksi Bermasalah | Survei Konsumen' },
   },
   {
     path: '/',
@@ -104,6 +118,11 @@ export const routes = [
       ...adminChildren,
     ],
   },
+  {
+    path: '/:pathMatch(.*)*',
+    component: () => import('../pages/public/NotFoundPage.vue'),
+    meta: { title: 'Halaman Tidak Ditemukan | Survei Konsumen' },
+  },
 ];
 
 export const router = createRouter({
@@ -115,7 +134,7 @@ export const router = createRouter({
 router.beforeEach(adminGuard);
 router.beforeEach(respondentGuard);
 
-const DEFAULT_TITLE = 'Survei Konsumen — Simulasi Belanja Marketplace';
+const DEFAULT_TITLE = 'Survei Konsumen | Simulasi Belanja Marketplace';
 // Judul halaman admin diatur AdminLayout.
 router.afterEach((to) => {
   if (to.path.startsWith('/admin')) return;

@@ -40,10 +40,10 @@ const cartOpen = ref(false);
 const confirmOpen = ref(false);
 const checkingOut = ref(false);
 
-/** 401 → beranda, 403 → tahap yang benar. true bila sudah dialihkan. */
+/** 401 → halaman sesi berakhir, 403 → tahap yang benar. true bila sudah dialihkan. */
 function redirectForStatus(error) {
   if (error.status === 401) {
-    router.replace('/');
+    router.replace('/sesi-berakhir');
     return true;
   }
   if (error.status === 403 && error.details?.nextRoute) {

@@ -22,6 +22,19 @@ const error = ref(null);
 const loading = ref(false);
 // Diisi ResetPasswordPage setelah password baru tersimpan.
 const passwordReset = route.query.reset === '1';
+// Diisi penangan 401 global saat sesi habis di tengah kerja.
+const sessionExpired = route.query.sesi === 'berakhir';
+
+// Hanya jalur di bawah /admin yang diterima, supaya tautan buatan tidak bisa membawa keluar.
+function redirectTarget() {
+  const target = route.query.redirect;
+  const ok =
+    typeof target === 'string' &&
+    target.startsWith('/admin') &&
+    !target.startsWith('//') &&
+    !target.startsWith('/admin/login');
+  return ok ? target : '/admin';
+}
 
 const ctaRef = ref(null);
 const splashRef = ref(null);
@@ -39,7 +52,7 @@ async function onSubmit() {
     queryClient.removeQueries({ queryKey: ['admin-session'] });
     ui.resetSidebar();
     ui.markEntry();
-    await router.push('/admin');
+    await router.push(redirectTarget());
   } catch (err) {
     error.value =
       err.code === 'NETWORK_ERROR'
@@ -53,6 +66,9 @@ async function onSubmit() {
 <template>
   <AuthCard title="Masuk ke panel admin" description="Pakai email dan password akun admin Anda.">
     <FormAlert v-if="error">{{ error }}</FormAlert>
+    <FormAlert v-else-if="sessionExpired">
+      Sesi admin berakhir. Masuk lagi untuk melanjutkan; Anda kembali ke halaman tadi.
+    </FormAlert>
     <FormAlert v-else-if="passwordReset" tone="success">
       Password baru sudah tersimpan. Silakan masuk dengan password itu.
     </FormAlert>
