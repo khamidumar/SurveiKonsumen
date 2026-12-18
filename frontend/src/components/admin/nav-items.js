@@ -1,4 +1,5 @@
 import {
+  Ellipsis,
   Eye,
   FileSpreadsheet,
   KeyRound,
@@ -53,13 +54,16 @@ export function isNavActive(pathname, href) {
 }
 
 const RESPONDENT_HREFS = ['/admin/responden', '/admin/ekspor'];
+const MORE_HREFS = ['/admin/pratinjau', '/admin/pengaturan', '/admin/akun'];
 
 /**
- * Menu bawah HP tetap 7 item agar tiap area sentuh ≥ 44 px pada layar 360 px:
- * Data & Ekspor masuk popup Responden.
+ * Menu bawah HP: 4 tujuan utama + "Lainnya" (5 kolom). Dengan 7 kolom label 10 px terpotong di
+ * layar 360 px; 5 kolom memberi ±64 px per item sehingga label 11 px muat utuh dan area sentuh
+ * tetap ≥ 44 px. Data & Ekspor masuk popup Responden; Pratinjau, Pengaturan, Akun ke Lainnya.
  */
-export const ADMIN_BOTTOM_NAV_ITEMS = ADMIN_NAV_ITEMS.filter((i) => i.href !== '/admin/ekspor').map(
-  (item) =>
+const PRIMARY_HREFS = ['/admin', '/admin/soal', '/admin/produk', '/admin/responden'];
+export const ADMIN_BOTTOM_NAV_ITEMS = [
+  ...ADMIN_NAV_ITEMS.filter((i) => PRIMARY_HREFS.includes(i.href)).map((item) =>
     item.href === '/admin/responden'
       ? {
           ...item,
@@ -70,7 +74,20 @@ export const ADMIN_BOTTOM_NAV_ITEMS = ADMIN_NAV_ITEMS.filter((i) => i.href !== '
           ],
         }
       : item,
-);
+  ),
+  {
+    // Hanya kunci; tidak pernah dibuka sebagai halaman (item ini selalu membuka popup).
+    href: '/admin/lainnya',
+    label: 'Lainnya',
+    icon: Ellipsis,
+    activeHrefs: MORE_HREFS,
+    children: [
+      { href: '/admin/pratinjau', label: 'Pratinjau' },
+      { href: '/admin/pengaturan', label: 'Pengaturan' },
+      { href: '/admin/akun', label: 'Akun' },
+    ],
+  },
+];
 
 /** Aktif bila salah satu halaman item (atau turunannya) sedang dibuka. */
 export const isItemActive = (pathname, item) =>

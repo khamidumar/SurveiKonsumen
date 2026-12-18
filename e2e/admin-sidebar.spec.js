@@ -67,7 +67,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
   test('tanpa sesi, /admin dialihkan ke login', async ({ page }) => {
     await page.context().clearCookies();
     await page.goto('/admin/pengaturan');
-    await expect(page).toHaveURL(/\/admin\/login$/);
+    await expect(page).toHaveURL(/\/admin\/login(\?|$)/);
   });
 
   test('skala admin: root 12 px di desktop, 16 px di HP', async ({ page }) => {
@@ -134,11 +134,16 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
 
     const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
     await expect(bottom).toBeVisible();
-    for (const label of MENU) {
-      const role = ['Soal', 'Produk', 'Responden'].includes(label) ? 'button' : 'link';
+    // 4 tujuan utama + Lainnya; label 11 px tampil utuh (tidak terpotong) di 360 px.
+    for (const label of ['Dashboard', 'Soal', 'Produk', 'Responden', 'Lainnya']) {
+      const role = label === 'Dashboard' ? 'link' : 'button';
       const item = bottom.getByRole(role, { name: label, exact: true });
       await expect(item).toBeVisible();
       await expect(item.locator('svg')).toHaveCount(1);
+      const clipped = await item
+        .locator('span')
+        .evaluate((el) => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().width > el.parentElement.clientWidth);
+      expect(clipped, `label ${label} terpotong`).toBe(false);
     }
     const box = await bottom.boundingBox();
     expect(box && 740 - (box.y + box.height)).toBeGreaterThanOrEqual(8);
@@ -166,7 +171,7 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await page.locator('h1').first().click();
     await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
 
-    // Data & Ekspor ada di popup Responden agar menu bawah tetap 7 kolom (area sentuh ≥ 44 px).
+    // Data & Ekspor ada di popup Responden agar menu bawah tetap 5 kolom (area sentuh ≥ 44 px).
     await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
     await bottom.getByRole('link', { name: 'Data & Ekspor' }).click();
     await expect(page).toHaveURL(/\/admin\/ekspor$/);
@@ -180,16 +185,31 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await bottom.getByRole('link', { name: 'Daftar Responden' }).click();
     await expect(page).toHaveURL(/\/admin\/responden$/);
 
+    // Lainnya: Pratinjau, Pengaturan, Akun. Fokus masuk ke popup; Escape mengembalikannya.
+    const more = bottom.getByRole('button', { name: 'Lainnya', exact: true });
+    await more.click();
+    for (const sub of ['Pratinjau', 'Pengaturan', 'Akun']) {
+      await expect(bottom.getByRole('link', { name: sub, exact: true })).toBeInViewport();
+    }
+    await expect(bottom.getByRole('link', { name: 'Pratinjau', exact: true })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await more.click();
+    await bottom.getByRole('link', { name: 'Pengaturan', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/pengaturan$/);
+    await expect(more).toHaveClass(/text-primary/);
+
     const scrollWidth = await page.evaluate(() =>
       Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
     );
     expect(scrollWidth).toBeLessThanOrEqual(362);
   });
 
-  test('HP 360: Akun langsung membuka halaman, Keluar ada di header', async ({ page }) => {
+  test('HP 360: Akun lewat menu Lainnya, Keluar ada di header', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/admin');
     const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
+    await bottom.getByRole('button', { name: 'Lainnya', exact: true }).click();
     await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/akun$/);
     await expect(bottom.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
@@ -297,9 +317,10 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await expect(page).toHaveURL(/\/admin\/responden$/);
     await settled(page);
     expect(await delta('Respo')).toBeLessThanOrEqual(1.5);
+    await bottom.getByRole('button', { name: 'Lainnya', exact: true }).click();
     await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/akun$/);
     await settled(page);
-    expect(await delta('Akun')).toBeLessThanOrEqual(1.5);
+    expect(await delta('Lainnya')).toBeLessThanOrEqual(1.5);
   });
 });

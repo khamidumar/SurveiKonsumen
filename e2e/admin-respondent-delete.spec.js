@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { adminCredentials, loginAdminCookies } from './helpers/admin-session.js';
 import { expectNoContrastViolations, VIEWPORTS } from './helpers/axe.js';
 import { withTestDb } from './helpers/db.js';
+import { respondentRow } from './helpers/respondent-list.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
@@ -45,9 +46,9 @@ test.describe('Admin: hapus responden terpilih', () => {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.goto('/admin/responden');
       await searchByName(page, 'Uji');
-      await expect(page.getByRole('cell', { name: NAMES[0] })).toBeVisible();
+      await expect(respondentRow(page, NAMES[0])).toBeVisible();
 
-      const rowOf = (nama) => page.getByRole('row').filter({ hasText: nama });
+      const rowOf = (nama) => respondentRow(page, nama);
       await rowOf(NAMES[0]).getByRole('checkbox').check();
       await rowOf(NAMES[1]).getByRole('checkbox').check();
       await expect(page.getByTestId('selection-bar')).toContainText('2 dipilih');
@@ -70,9 +71,9 @@ test.describe('Admin: hapus responden terpilih', () => {
       await dialog.getByLabel('Password admin').fill(adminCredentials().password);
       await submit.click();
       await expect(dialog).toBeHidden();
-      await expect(page.getByRole('cell', { name: NAMES[0] })).toHaveCount(0);
-      await expect(page.getByRole('cell', { name: NAMES[1] })).toHaveCount(0);
-      await expect(page.getByRole('cell', { name: NAMES[2] })).toBeVisible();
+      await expect(respondentRow(page, NAMES[0])).toHaveCount(0);
+      await expect(respondentRow(page, NAMES[1])).toHaveCount(0);
+      await expect(respondentRow(page, NAMES[2])).toBeVisible();
       expect(await exists(people[0].id)).toBe(false);
       expect(await exists(people[1].id)).toBe(false);
       expect(await exists(people[2].id)).toBe(true);
@@ -83,7 +84,7 @@ test.describe('Admin: hapus responden terpilih', () => {
     await page.context().addCookies(await loginAdminCookies(browser));
     await page.goto('/admin/responden');
     await searchByName(page, 'Uji');
-    await expect(page.getByRole('cell', { name: NAMES[0] })).toBeVisible();
+    await expect(respondentRow(page, NAMES[0])).toBeVisible();
     await page.getByRole('checkbox', { name: 'Pilih semua responden di halaman ini' }).check();
     await expect(page.getByTestId('selection-bar')).toContainText('3 dipilih');
     await page.getByRole('button', { name: 'Batal pilih' }).click();

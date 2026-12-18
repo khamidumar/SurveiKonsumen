@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 import { cn } from '@/lib/utils.js';
@@ -12,7 +12,7 @@ import { ADMIN_BOTTOM_NAV_ITEMS as ITEMS, isItemActive } from './nav-items.js';
  * Bayangan dipakai karena menu ini melayang di atas konten yang bergulir.
  */
 const ITEM_CLASS =
-  'flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 text-[10px] font-medium leading-tight transition-colors';
+  'flex min-h-[52px] w-full flex-col items-center justify-center gap-0.5 whitespace-nowrap rounded-lg px-0 text-[11px] tracking-tight font-medium leading-tight transition-colors';
 
 const route = useRoute();
 const openHref = ref(null);
@@ -37,11 +37,18 @@ function close() {
   openHref.value = null;
 }
 
+// Escape menutup popup dan mengembalikan fokus ke tombol yang membukanya.
+function closeAndRestoreFocus() {
+  const trigger = navRef.value?.querySelector('button[aria-expanded="true"]');
+  close();
+  trigger?.focus();
+}
+
 function onPointer(e) {
   if (navRef.value && !navRef.value.contains(e.target)) close();
 }
 function onKey(e) {
-  if (e.key === 'Escape') close();
+  if (e.key === 'Escape') closeAndRestoreFocus();
 }
 
 // Tutup popup saat ketuk di luar menu atau menekan Escape.
@@ -51,6 +58,8 @@ watch(openHref, (open) => {
   if (open) {
     document.addEventListener('pointerdown', onPointer);
     window.addEventListener('keydown', onKey);
+    // Pengguna keyboard/pembaca layar langsung berada di isi popup.
+    nextTick(() => navRef.value?.querySelector('[id^="admin-popup-"] a')?.focus());
   }
 });
 watch(() => route.path, close);
@@ -68,12 +77,12 @@ onBeforeUnmount(() => {
     class="fixed inset-x-3 bottom-3 z-40 rounded-xl border bg-card p-1.5 shadow-lg shadow-black/10 md:hidden"
     style="margin-bottom: env(safe-area-inset-bottom)"
   >
-    <ul class="relative grid grid-cols-7 gap-0.5" :style="{ '--i': Math.max(0, activeIndex) }">
+    <ul class="relative grid grid-cols-5 gap-0.5" :style="{ '--i': Math.max(0, activeIndex) }">
       <li
         aria-hidden="true"
         :class="
           cn(
-            'nav-slide pointer-events-none absolute inset-y-0 left-0 w-[calc((100%-0.75rem)/7)] rounded-lg bg-primary/10 admin:bg-background admin:shadow-nm-inset-sm',
+            'nav-slide pointer-events-none absolute inset-y-0 left-0 w-[calc((100%-0.5rem)/5)] rounded-lg bg-primary/10 admin:bg-background admin:shadow-nm-inset-sm',
             activeIndex < 0 && 'opacity-0',
           )
         "
@@ -88,7 +97,7 @@ onBeforeUnmount(() => {
           @click="close"
         >
           <component :is="item.icon" class="size-5 shrink-0" aria-hidden="true" />
-          <span class="max-w-full truncate">{{ item.label }}</span>
+          <span>{{ item.label }}</span>
         </RouterLink>
         <template v-else>
           <button

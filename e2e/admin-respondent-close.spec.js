@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import { loginAdminCookies } from './helpers/admin-session.js';
 import { expectNoContrastViolations, VIEWPORTS } from './helpers/axe.js';
 import { withTestDb } from './helpers/db.js';
+import { respondentRow } from './helpers/respondent-list.js';
 import {
   assertNoHorizontalScroll,
   deleteRespondent,
@@ -36,7 +37,7 @@ test.describe('Admin: anggap responden selesai', () => {
       await assertNoHorizontalScroll(page, vp.width);
 
       await page.goto('/admin/responden');
-      const row = page.getByRole('row').filter({ hasText: NAMA });
+      const row = respondentRow(page, NAMA);
       await expect(row).toContainText('Mengisi survei');
       await expect(row).toContainText('Belum menjawab');
       await assertNoHorizontalScroll(page, vp.width);

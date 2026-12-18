@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { loginAdminCookies, adminCredentials } from './helpers/admin-session.js';
 import { expectNoContrastViolations, VIEWPORTS } from './helpers/axe.js';
 import { withTestDb } from './helpers/db.js';
+import { respondentRow } from './helpers/respondent-list.js';
 import { E2E_BASE_URL } from './helpers/e2e-env.js';
 import {
   assertNoHorizontalScroll,
@@ -123,21 +124,22 @@ test.describe('Admin: data responden, ekspor, zona bahaya', () => {
       }
 
       await page.getByLabel('Cari nama').fill('Adminuji');
-      await expect(page.getByRole('cell', { name: 'Ayu Adminuji' })).toBeVisible();
-      await expect(page.getByRole('cell', { name: 'Bima Adminuji' })).toBeVisible();
+      await expect(respondentRow(page, 'Ayu Adminuji')).toBeVisible();
+      await expect(respondentRow(page, 'Bima Adminuji')).toBeVisible();
 
       await page.getByLabel('Status').selectOption('SHOPPING');
-      await expect(page.getByRole('cell', { name: 'Ayu Adminuji' })).toHaveCount(0);
+      await expect(respondentRow(page, 'Ayu Adminuji')).toHaveCount(0);
       await expect(page.getByText('1 dari 1 responden')).toBeVisible();
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
 
-      const row = page.getByRole('row').filter({ hasText: 'Bima Adminuji' });
-      await expect(row.getByRole('cell').nth(1)).toHaveText('1');
+      const row = respondentRow(page, 'Bima Adminuji');
+      // Kolom No hanya ada di tabel desktop; kartu HP tidak bernomor.
+      if (vp.width >= 1024) await expect(row.getByRole('cell').nth(1)).toHaveText('1');
       await row.getByRole('checkbox').check();
       await expect(page).toHaveURL(/\/admin\/responden$/);
       // Klik sel biasa (bukan link nama): seluruh baris membuka detail.
-      await row.getByRole('cell', { name: 'Belanja' }).click();
+      await row.getByText('Belanja', { exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/responden\/[0-9a-f-]{36}$/);
       await expect(page.getByRole('heading', { name: 'Bima Adminuji' })).toBeVisible();
       for (const title of ['Profil', 'Waktu', 'Durasi', 'Transaksi']) {

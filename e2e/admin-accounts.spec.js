@@ -116,11 +116,10 @@ test.describe('Admin: lupa password & akses admin', () => {
     // Login selalu ke Dashboard (commit 4cba343), termasuk akun yang wajib ganti password.
     await expect(newAdmin).toHaveURL(/\/admin$/);
 
-    // Di HP: menu bawah Akun, lalu tab Akses admin.
-    await newAdmin
-      .getByRole('navigation', { name: 'Menu admin (bawah)' })
-      .getByRole('link', { name: 'Akun', exact: true })
-      .click();
+    // Di HP: menu bawah Lainnya > Akun, lalu tab Akses admin.
+    const bottomNav = newAdmin.getByRole('navigation', { name: 'Menu admin (bawah)' });
+    await bottomNav.getByRole('button', { name: 'Lainnya', exact: true }).click();
+    await bottomNav.getByRole('link', { name: 'Akun', exact: true }).click();
     await newAdmin.getByRole('link', { name: 'Akses admin', exact: true }).click();
     await expect(newAdmin.getByRole('heading', { name: 'Akses Admin' })).toBeVisible();
     await expect(newAdmin.getByRole('listitem').filter({ hasText: NEW_ADMIN_EMAIL })).toContainText(
@@ -133,7 +132,7 @@ test.describe('Admin: lupa password & akses admin', () => {
     await expect(row.getByRole('button', { name: 'Aktifkan lagi' })).toBeVisible();
 
     await newAdmin.reload();
-    await expect(newAdmin).toHaveURL(/\/admin\/login$/);
+    await expect(newAdmin).toHaveURL(/\/admin\/login(\?|$)/);
     await other.close();
   });
 });

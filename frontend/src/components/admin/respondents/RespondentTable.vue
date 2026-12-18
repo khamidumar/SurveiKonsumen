@@ -7,6 +7,7 @@ import { RouterLink, useRouter } from 'vue-router';
 
 import { progressLabel, STATUS_CLASS, STATUS_LABEL } from './respondent-format.js';
 import ScrollRegion from '@/components/common/ScrollRegion.vue';
+import { useMediaQuery } from '@/composables/useMediaQuery.js';
 import { cn } from '@/lib/utils.js';
 
 const props = defineProps({
@@ -31,6 +32,11 @@ function toggleOne(id, checked) {
   selected.value = checked ? [...selected.value, id] : selected.value.filter((x) => x !== id);
 }
 const CHECKBOX = 'size-5 cursor-pointer';
+// Area sentuh 44 px di sekeliling kotak centang 20 px.
+const CHECK_HIT = '-m-3 grid min-h-11 min-w-11 cursor-pointer place-items-center';
+
+// Satu tata letak saja di DOM (bukan dua yang disembunyikan CSS): label dan peran tidak ganda.
+const isDesktop = useMediaQuery('(min-width: 1024px)');
 
 const router = useRouter();
 const detailPath = (row) => `/admin/responden/${row.id}`;
@@ -59,19 +65,88 @@ const stagger = (index) => ({ '--i': Math.min(index, 8) });
 </script>
 
 <template>
-  <ScrollRegion label="Tabel responden">
+  <!-- HP/tablet: kartu per responden. Desktop (lg): tabel penuh dengan kolom kecenderungan. -->
+  <div v-if="!isDesktop">
+    <div role="group" aria-label="Urutkan daftar" class="flex flex-wrap items-center gap-1 border-b p-2 text-sm">
+      <span class="px-2 text-muted-foreground">Urutkan</span>
+      <button
+        v-for="col in ['nama', 'usia', 'status']"
+        :key="col"
+        type="button"
+        class="group/sort inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 font-medium hover:underline"
+        @click="emit('sort', col)"
+      >
+        {{ sortable[col] }}
+        <ArrowUp :class="arrowClass(col)" aria-hidden="true" />
+      </button>
+    </div>
+    <ul class="grid gap-3 p-3" aria-label="Daftar responden">
+      <li
+        v-for="(row, index) in items"
+        :key="row.id"
+        class="rise cursor-pointer rounded-xl border p-3"
+        :style="stagger(index)"
+        @click="openDetail(row, $event)"
+      >
+        <div class="flex items-start gap-1">
+          <label class="-ml-2 grid min-h-11 min-w-11 shrink-0 cursor-pointer place-items-center">
+            <input
+              type="checkbox"
+              :class="CHECKBOX"
+              :checked="selected.includes(row.id)"
+              :aria-label="`Pilih ${row.idResponden}`"
+              @change="toggleOne(row.id, $event.target.checked)"
+            />
+          </label>
+          <div class="min-w-0 flex-1">
+            <RouterLink
+              :to="detailPath(row)"
+              class="inline-flex min-h-11 items-center break-words font-semibold"
+            >
+              {{ row.nama }}
+            </RouterLink>
+            <p class="-mt-2 font-mono text-xs text-muted-foreground">
+              {{ row.idResponden }} · usia {{ row.usia }}
+            </p>
+          </div>
+          <span class="shrink-0 rounded px-2 py-0.5 text-xs" :class="STATUS_CLASS[row.status]">
+            {{ STATUS_LABEL[row.status] }}
+          </span>
+        </div>
+        <p v-if="progressLabel(row)" class="mt-1 text-xs tabular-nums text-muted-foreground">
+          {{ progressLabel(row) }}
+        </p>
+        <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <template v-for="col in TENDENCY_COLUMNS" :key="col">
+            <dt class="text-muted-foreground">
+              {{ col === 'tertinggi' ? 'Tertinggi' : 'Terendah' }}
+            </dt>
+            <dd class="text-right">
+              {{ row[col] ? TENDENCY_LABEL[row[col].code] : '-' }}
+            </dd>
+          </template>
+          <dt class="text-muted-foreground">Kriteria dominan</dt>
+          <dd class="text-right">{{ PRODUCT_CRITERIA_LABEL[row.kriteriaDominan] ?? '-' }}</dd>
+        </dl>
+      </li>
+    </ul>
+  </div>
+
+  <ScrollRegion v-else label="Tabel responden">
     <table class="w-full min-w-[1000px] text-sm">
       <thead class="bg-muted/40 text-left">
         <tr>
           <th class="w-12 p-3">
-            <input
-              type="checkbox"
-              :class="CHECKBOX"
-              :checked="allChecked"
-              :indeterminate="someChecked"
-              aria-label="Pilih semua responden di halaman ini"
-              @change="toggleAll"
-            />
+            <label :class="CHECK_HIT">
+              <input
+                type="checkbox"
+                :class="CHECKBOX"
+                :checked="allChecked"
+                :indeterminate="someChecked"
+                aria-label="Pilih semua responden di halaman ini"
+                @change="toggleAll"
+              />
+            </label>
           </th>
           <th class="p-3 font-medium">No</th>
           <th class="p-3 font-medium">ID</th>
@@ -104,13 +179,15 @@ const stagger = (index) => ({ '--i': Math.min(index, 8) });
           @click="openDetail(row, $event)"
         >
           <td class="cursor-auto p-3" @click.stop>
-            <input
-              type="checkbox"
-              :class="CHECKBOX"
-              :checked="selected.includes(row.id)"
-              :aria-label="`Pilih ${row.idResponden}`"
-              @change="toggleOne(row.id, $event.target.checked)"
-            />
+            <label :class="CHECK_HIT">
+              <input
+                type="checkbox"
+                :class="CHECKBOX"
+                :checked="selected.includes(row.id)"
+                :aria-label="`Pilih ${row.idResponden}`"
+                @change="toggleOne(row.id, $event.target.checked)"
+              />
+            </label>
           </td>
           <td class="p-3 tabular-nums">{{ startNumber + index }}</td>
           <td class="p-3 font-mono text-xs">{{ row.idResponden }}</td>
