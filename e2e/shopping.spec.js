@@ -105,6 +105,13 @@ test.describe('Simulasi belanja E2E', () => {
       await expect(page.locator('[aria-current="step"]')).toContainText('Belanja');
       const cards = page.locator('article[data-product-kode]');
       await expect(cards.first()).toBeVisible();
+      // Foto 6 produk pertama dimuat langsung; sisanya menunggu mendekati layar (hemat kuota).
+      const loadingModes = await cards.evaluateAll((els) =>
+        els.map((el) => el.querySelector('img')?.getAttribute('loading') ?? null),
+      );
+      loadingModes.forEach((mode, i) => {
+        if (mode !== null) expect(mode, `foto kartu ke-${i + 1}`).toBe(i >= 6 ? 'lazy' : 'eager');
+      });
       await assertNoHorizontalScroll(page, vp.width);
       await expectNoContrastViolations(page);
 

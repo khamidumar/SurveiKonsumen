@@ -33,6 +33,7 @@ const emit = defineEmits(['open', 'add']);
         width="400"
         height="400"
         decoding="async"
+        :loading="lowPriority ? 'lazy' : 'eager'"
         :fetchpriority="lowPriority ? 'low' : 'auto'"
         class="size-full object-cover"
       />
