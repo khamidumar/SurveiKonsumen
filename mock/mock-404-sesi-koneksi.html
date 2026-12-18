@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mock: 404, sesi berakhir, koneksi bermasalah</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;line-height:1.5}
+  h1,h2,h3,p{margin:0}
+  button,a.btn{font:inherit;cursor:pointer;min-height:48px;padding:0 1.1rem;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:800}
+  button:focus-visible,a:focus-visible{outline:3px solid #FFC928;outline-offset:3px}
+  .note{font:12px/1.4 ui-monospace,monospace;padding:.5rem 1rem;background:#111;color:#ddd}
+  .grid{display:grid;gap:1.25rem;padding:1rem}
+  @media(min-width:900px){.grid{grid-template-columns:repeat(3,1fr);padding:1.5rem}}
+
+  /* RESPONDEN: Stempel */
+  .stamp-page{background:#0B1F4D;color:#0B1F4D}
+  .stamp-page .label{color:#FFC928;font:800 12px/1 system-ui;letter-spacing:.04em;padding:1rem 1rem 0;text-transform:uppercase}
+  .paper{border:4px solid #0B1F4D;outline:0;background:#fff;box-shadow:8px 8px 0 #FFC928;margin-right:.5rem;padding:1.4rem 1rem 1.5rem;display:grid;gap:.9rem;align-content:start}
+  .paper h2{font-size:clamp(1.5rem,6vw,2rem);line-height:1.05;font-weight:900;text-transform:uppercase;letter-spacing:-.02em}
+  .paper p{color:#2F3A5C}
+  .mark{width:fit-content;border:3px double #1746A2;color:#1746A2;font-weight:900;padding:.1em .35em;font-size:1.4rem;transform:rotate(-4deg)}
+  .b-primary{background:#0B1F4D;color:#fff;border:3px solid #0B1F4D;box-shadow:4px 4px 0 #FFC928}
+  .b-primary:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #FFC928}
+  .b-ghost{background:#fff;color:#0B1F4D;border:3px solid #0B1F4D}
+  .actions{display:flex;gap:.6rem;flex-wrap:wrap}
+  .hint{font-size:.85rem}
+
+  /* ADMIN: kertas & tinta (neumorphism), terang/gelap */
+  .adm{--bg:#E0E5EC;--fg:#1E2533;--mut:#4A5568;--pri:#2F46C0;--prif:#fff;--l:#fff;--d:#a3b1c6;--err:#9F1D14;
+       background:var(--bg);color:var(--fg);padding-bottom:1rem}
+  .adm[data-theme=dark]{--bg:#252B3A;--fg:#E6EAF5;--mut:#B6BED4;--pri:#94ABFF;--prif:#14183A;--l:#2f3748;--d:#1a1f2b;--err:#FF9B94}
+  .adm .bar{display:flex;justify-content:space-between;align-items:center;padding:1rem}
+  .adm .bar span{font:800 12px/1 system-ui;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+  .adm .toggle{background:var(--bg);color:var(--fg);border:0;border-radius:999px;box-shadow:-3px -3px 6px var(--l),3px 3px 6px var(--d);min-height:44px}
+  .card{background:var(--bg);border-radius:1.1rem;box-shadow:-5px -5px 10px var(--l),5px 5px 10px var(--d);padding:1.25rem;display:grid;gap:.8rem;align-content:start;margin:0 1rem}
+  .card h2{font-size:1.3rem}
+  .card p{color:var(--mut)}
+  .adm .b-primary{background:var(--pri);color:var(--prif);border:0;border-radius:.8rem;box-shadow:-3px -3px 6px var(--l),3px 3px 6px var(--d)}
+  .adm .b-ghost{background:var(--bg);color:var(--fg);border:0;border-radius:.8rem;box-shadow:-3px -3px 6px var(--l),3px 3px 6px var(--d)}
+  .adm button:focus-visible,.adm a:focus-visible{outline:3px solid var(--pri)}
+  .code{font:12px ui-monospace,monospace;color:var(--mut)}
+  .stack{display:grid;gap:1.25rem}
+  @media(min-width:900px){.stack{grid-template-columns:repeat(3,1fr)}.adm .card{margin:0}.adm .stack{padding:0 1rem}}
+</style>
+</head>
+<body>
+<p class="note">Mock temuan 1, 2, 3, 4, 28, 47, 59. Buka di 360 px dan 1280 px. Tombol "Tema" di blok admin mengganti terang/gelap. Belum ada kode aplikasi yang berubah.</p>
+
+<section class="stamp-page" aria-label="Responden">
+  <p class="label">Responden (tema Stempel)</p>
+  <div class="grid">
+    <article class="paper" role="alert">
+      <div class="mark" aria-hidden="true">404</div>
+      <h2>Halaman tidak ditemukan</h2>
+      <p>Alamat yang Anda buka tidak ada. Bisa jadi tautannya salah ketik atau sudah tidak berlaku.</p>
+      <div class="actions"><a class="btn b-primary" href="#">Ke beranda survei</a></div>
+    </article>
+
+    <article class="paper" role="alert">
+      <div class="mark" aria-hidden="true">SESI</div>
+      <h2>Sesi Anda berakhir</h2>
+      <p>Sesi survei berlaku 12 jam. Jawaban yang sudah tersimpan aman. Buka lagi beranda dan lanjutkan dari tempat terakhir.</p>
+      <div class="actions"><a class="btn b-primary" href="#">Lanjutkan survei</a></div>
+      <p class="hint">Belum pernah daftar? Anda akan diminta mengisi data diri dari awal.</p>
+    </article>
+
+    <article class="paper" role="alert">
+      <div class="mark" aria-hidden="true">OFFLINE</div>
+      <h2>Koneksi bermasalah</h2>
+      <p>Soal belum bisa dimuat. Periksa sinyal atau Wi-Fi, lalu coba lagi. Jawaban Anda tidak hilang.</p>
+      <div class="actions">
+        <button class="b-primary" type="button" onclick="this.textContent='Memuat...';this.disabled=true;setTimeout(()=>{this.textContent='Coba lagi';this.disabled=false},900)">Coba lagi</button>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="adm" id="adm" data-theme="light" aria-label="Admin">
+  <div class="bar"><span>Admin (kertas &amp; tinta)</span>
+    <button class="toggle" type="button" onclick="const a=document.getElementById('adm');a.dataset.theme=a.dataset.theme==='dark'?'light':'dark'">Tema</button></div>
+  <div class="stack">
+    <article class="card" role="alert">
+      <h2>Halaman tidak ditemukan</h2>
+      <p>Alamat <span class="code">/admin/xyz</span> tidak ada di panel admin.</p>
+      <div class="actions"><a class="btn b-primary" href="#">Ke dashboard</a></div>
+    </article>
+    <article class="card" role="alert">
+      <h2>Sesi admin berakhir</h2>
+      <p>Anda keluar otomatis karena sesi habis. Masuk lagi untuk melanjutkan; Anda akan kembali ke halaman ini.</p>
+      <div class="actions"><a class="btn b-primary" href="#">Masuk lagi</a></div>
+    </article>
+    <article class="card" role="alert">
+      <h2>Data belum bisa dimuat</h2>
+      <p>Server tidak menjawab. Daftar responden tidak ditampilkan supaya tidak terbaca "kosong".</p>
+      <div class="actions"><button class="b-primary" type="button">Coba lagi</button><button class="b-ghost" type="button">Kembali</button></div>
+    </article>
+  </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mock: admin mobile (menu bawah, kartu responden, urutan soal)</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#E0E5EC;--fg:#1E2533;--mut:#4A5568;--pri:#2F46C0;--prif:#fff;--l:#fff;--d:#a3b1c6;--line:#C5CDD9;--ok:#166534;--bad:#9F1D14}
+  [data-theme=dark]{--bg:#252B3A;--fg:#E6EAF5;--mut:#B6BED4;--pri:#94ABFF;--prif:#14183A;--l:#2f3748;--d:#1a1f2b;--line:#3a4358;--ok:#7BE0A0;--bad:#FF9B94}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:"Plus Jakarta Sans",system-ui,"Segoe UI",sans-serif;line-height:1.45;padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .note{font:12px/1.4 ui-monospace,monospace;padding:.5rem 1rem;background:#111;color:#ddd}
+  header{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;box-shadow:0 6px 10px -6px var(--d)}
+  header b{font-size:1.05rem}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+  .btn{min-height:44px;min-width:44px;border:0;border-radius:.8rem;background:var(--bg);box-shadow:-3px -3px 6px var(--l),3px 3px 6px var(--d);padding:0 .9rem;font-weight:700}
+  .btn.pri{background:var(--pri);color:var(--prif)}
+  main{padding:1rem;display:grid;gap:1.4rem;max-width:760px;margin:0 auto}
+  h2{margin:0 0 .6rem;font-size:1rem;color:var(--mut);text-transform:none}
+  .card{background:var(--bg);border-radius:1.1rem;box-shadow:-5px -5px 10px var(--l),5px 5px 10px var(--d);padding:.9rem 1rem;display:grid;gap:.5rem}
+  .list{display:grid;gap:1rem}
+  .rhead{display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start}
+  .rhead b{overflow-wrap:anywhere}
+  .badge{font-size:.8rem;font-weight:800;border:2px solid currentColor;border-radius:.5rem;padding:.05rem .45rem;white-space:nowrap}
+  .badge.ok{color:var(--ok)} .badge.bad{color:var(--bad)}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .8rem;font-size:.9rem}
+  dt{color:var(--mut)} dd{margin:0;text-align:right}
+  .chk{display:grid;place-items:center;min-width:44px;min-height:44px;margin:-.4rem 0 0 -.6rem;cursor:pointer}
+  .chk input{width:22px;height:22px;accent-color:var(--pri)}
+  .soal{display:flex;align-items:center;gap:.6rem}
+  .soal .t{flex:1;min-width:0}
+  .soal .mv{display:grid;gap:.3rem}
+  .soal .mv .btn{padding:0;min-width:44px;font-size:1.1rem}
+  /* Menu bawah */
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--bg);box-shadow:0 -6px 10px -6px var(--d);display:grid;grid-template-columns:repeat(5,1fr);padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom));z-index:5}
+  nav.bottom button{border:0;background:none;min-height:56px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:.6875rem;line-height:1.1;padding:0 2px;border-radius:.7rem}
+  nav.bottom button svg{width:22px;height:22px}
+  nav.bottom button[aria-current=page]{background:var(--bg);box-shadow:inset 2px 2px 5px var(--d),inset -2px -2px 5px var(--l);color:var(--pri);font-weight:800}
+  nav.bottom span{display:block;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+  .sheet{position:fixed;left:.5rem;right:.5rem;bottom:calc(72px + env(safe-area-inset-bottom));background:var(--bg);border-radius:1.1rem;box-shadow:-5px -5px 10px var(--l),5px 5px 10px var(--d);padding:.5rem;display:none;z-index:6}
+  .sheet.on{display:grid;gap:.25rem}
+  .sheet a{display:flex;align-items:center;min-height:48px;padding:0 .8rem;border-radius:.7rem;color:var(--fg);text-decoration:none;font-weight:700}
+  .sheet a:hover{background:var(--line)}
+  .old{opacity:.9}
+  .old .tiny{font-size:10px;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media(min-width:900px){nav.bottom,.sheet{display:none!important}body{padding-bottom:0}.list{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<p class="note">Mock temuan 51, 53, 55, 56. Resize ke 360 px: menu bawah 4 tujuan utama + "Lainnya" (label 11 px, tidak terpotong), tabel responden jadi kartu, kotak centang dan tombol urutan ≥44 px. Di ≥900 px menu bawah hilang (sidebar). Tombol Tema mengganti terang/gelap.</p>
+<header>
+  <b>Responden</b>
+  <button class="btn" type="button" onclick="const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Tema</button>
+</header>
+
+<main>
+  <section aria-labelledby="h-resp">
+    <h2 id="h-resp">Daftar responden (kartu di bawah 900 px)</h2>
+    <div class="list">
+      <article class="card">
+        <div class="rhead"><label class="chk"><input type="checkbox" aria-label="Pilih responden R-0012"></label><b>R-0012 · Selesai</b><span class="badge ok">Selesai</span></div>
+        <dl><dt>Dibuat</dt><dd>17 Des 2026, 09.14</dd><dt>Pendapatan</dt><dd>Rp 3-5 juta</dd><dt>Tipe</dt><dd>Hemat</dd></dl>
+        <button class="btn" type="button">Lihat detail</button>
+      </article>
+      <article class="card">
+        <div class="rhead"><label class="chk"><input type="checkbox" aria-label="Pilih responden R-0013"></label><b>R-0013 · Belanja</b><span class="badge bad">Belum selesai</span></div>
+        <dl><dt>Dibuat</dt><dd>17 Des 2026, 10.02</dd><dt>Pendapatan</dt><dd>Rp 5-8 juta</dd><dt>Tipe</dt><dd>Belum ada</dd></dl>
+        <button class="btn" type="button">Lihat detail</button>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-soal">
+    <h2 id="h-soal">Urutan soal (tombol naik/turun 44 px)</h2>
+    <div class="list">
+      <article class="card soal">
+        <div class="t"><b>Soal 4</b><br><span style="color:var(--mut);font-size:.9rem">Saya membandingkan harga sebelum membeli.</span></div>
+        <div class="mv"><button class="btn" type="button" aria-label="Naikkan soal 4">↑</button><button class="btn" type="button" aria-label="Turunkan soal 4">↓</button></div>
+      </article>
+      <article class="card soal">
+        <div class="t"><b>Soal 5</b><br><span style="color:var(--mut);font-size:.9rem">Saya tergoda diskon singkat.</span></div>
+        <div class="mv"><button class="btn" type="button" aria-label="Naikkan soal 5">↑</button><button class="btn" type="button" aria-label="Turunkan soal 5">↓</button></div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-old" class="old">
+    <h2 id="h-old">Sebagai pembanding: menu lama (label 10 px, terpotong)</h2>
+    <div class="card"><div style="display:flex;gap:.25rem;justify-content:space-between">
+      <span class="tiny">Dashboard</span><span class="tiny">Responden</span><span class="tiny">Pengaturan</span><span class="tiny">Pratinjau</span><span class="tiny">Soal</span>
+    </div></div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="menu" aria-label="Menu lainnya">
+  <a href="#" role="menuitem">Produk</a><a href="#" role="menuitem">Soal</a><a href="#" role="menuitem">Pengaturan</a><a href="#" role="menuitem">Akun admin</a>
+</div>
+<nav class="bottom" aria-label="Menu utama">
+  <button type="button" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 13h6V4H4zM14 20h6V11h-6zM14 8h6V4h-6zM4 20h6v-4H4z"/></svg><span>Dashboard</span></button>
+  <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 11a3 3 0 100-6M17 14c3 0 4 2 4 5"/></svg><span>Responden</span></button>
+  <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg><span>Data</span></button>
+  <button type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Pratinjau</span></button>
+  <button type="button" id="more" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Lainnya</span></button>
+</nav>
+<script>
+  const m=document.getElementById('more'),s=document.getElementById('sheet');
+  function close(){s.classList.remove('on');m.setAttribute('aria-expanded','false');m.focus()}
+  m.addEventListener('click',()=>{const o=s.classList.toggle('on');m.setAttribute('aria-expanded',o);if(o)s.querySelector('a').focus()});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&s.classList.contains('on'))close()});
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mock: pill Likert 360 px dan pager</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#0B1F4D;color:#0B1F4D;font-family:system-ui,"Segoe UI",sans-serif;line-height:1.45;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .note{font:12px/1.4 ui-monospace,monospace;padding:.5rem 1rem;background:#111;color:#ddd}
+  .wrap{max-width:640px;margin:1rem auto;padding:0 0 0 .5rem;display:grid;gap:1.5rem}
+  .tag{color:#FFC928;font:800 12px/1 system-ui;text-transform:uppercase;letter-spacing:.04em;margin:0 0 .5rem}
+  .paper{border:4px solid #0B1F4D;background:#fff;box-shadow:8px 8px 0 #FFC928;margin-right:.5rem;padding:1rem .75rem 1.1rem}
+  .q{font-weight:800;margin:0 0 .8rem}
+  .row{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+  .pill{min-height:48px;border:3px solid #0B1F4D;background:#fff;color:#0B1F4D;font:900 1.1rem system-ui;cursor:pointer;padding:0}
+  .pill[aria-checked=true]{background:#0B1F4D;color:#fff;box-shadow:3px 3px 0 #FFC928}
+  .pill:hover{background:#FFF6D6}
+  .pill[aria-checked=true]:hover{background:#0B1F4D}
+  .pill:focus-visible{outline:3px solid #1746A2;outline-offset:2px;position:relative;z-index:1}
+  .ends{display:flex;justify-content:space-between;font-size:.8rem;color:#2F3A5C;margin-top:.45rem}
+  .now{padding:1rem 1.0625rem}
+  .now .row{gap:4px}
+  .now .pill{min-height:46px}
+  .chosen{font-size:.85rem;margin:.5rem 0 0;font-weight:700}
+  .pager{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:4px solid #0B1F4D;display:flex;gap:.5rem;align-items:center;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom))}
+  .pager .info{flex:1;font-size:.875rem;font-weight:700}
+  .pager button{min-height:48px;padding:0 1rem;font:800 .875rem system-ui;border:3px solid #0B1F4D;cursor:pointer}
+  .pager .back{background:#fff;color:#0B1F4D}
+  .pager .next{background:#0B1F4D;color:#fff;box-shadow:3px 3px 0 #FFC928}
+  .pager button:focus-visible{outline:3px solid #1746A2;outline-offset:2px}
+  .meas{font:12px ui-monospace,monospace;color:#FFC928}
+</style>
+</head>
+<body>
+<p class="note">Mock temuan 30, 31, 35. Bandingkan di 360 px. Blok "Usulan": padding kartu dikurangi di bawah 400 px sehingga tiap pill ≥48 px, dan panah kiri/kanan memindahkan fokus ke pill terpilih. Angka lebar diukur langsung di bawah tiap blok.</p>
+<main class="wrap">
+  <section>
+    <p class="tag">Sekarang (padding kartu 1,1 rem)</p>
+    <div class="paper now">
+      <p class="q">Saya senang membandingkan harga sebelum membeli.</p>
+      <div class="row" role="radiogroup" aria-label="Saya senang membandingkan harga, skala 1 sampai 6">
+        <button class="pill" role="radio" aria-checked="false" tabindex="0">1</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">2</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">3</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">4</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">5</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">6</button>
+      </div>
+      <div class="ends"><span>Sangat tidak setuju</span><span>Sangat setuju</span></div>
+    </div>
+    <p class="meas" data-meas="now"></p>
+  </section>
+
+  <section>
+    <p class="tag">Usulan (padding .75 rem di bawah 400 px)</p>
+    <div class="paper">
+      <p class="q">Saya senang membandingkan harga sebelum membeli.</p>
+      <div class="row" role="radiogroup" aria-label="Saya senang membandingkan harga, skala 1 sampai 6" id="g">
+        <button class="pill" role="radio" aria-checked="false" tabindex="0">1</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">2</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">3</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">4</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">5</button><button class="pill" role="radio" aria-checked="false" tabindex="-1">6</button>
+      </div>
+      <div class="ends"><span>Sangat tidak setuju</span><span>Sangat setuju</span></div>
+      <p class="chosen" id="c" aria-live="polite">Belum dipilih</p>
+    </div>
+    <p class="meas" data-meas="new"></p>
+  </section>
+</main>
+
+<nav class="pager" aria-label="Halaman survei">
+  <button class="back" type="button">Kembali</button>
+  <span class="info">Halaman 2 dari 6</span>
+  <button class="next" type="button">Lanjut</button>
+</nav>
+
+<script>
+  const lab=['Sangat tidak setuju','Tidak setuju','Agak tidak setuju','Agak setuju','Setuju','Sangat setuju'];
+  document.querySelectorAll('[role=radiogroup]').forEach(g=>{
+    const p=[...g.querySelectorAll('[role=radio]')];
+    const sel=i=>{p.forEach((b,j)=>{b.setAttribute('aria-checked',j===i);b.tabIndex=j===i?0:-1});p[i].focus();
+      if(g.id==='g')document.getElementById('c').textContent='Pilihan Anda: '+(i+1)+' ('+lab[i]+')'};
+    p.forEach((b,i)=>{b.setAttribute('aria-label',(i+1)+' '+lab[i]);
+      b.addEventListener('click',()=>sel(i));
+      b.addEventListener('keydown',e=>{
+        if(e.ctrlKey||e.metaKey||e.altKey)return;
+        const k=e.key;let n=null;
+        if(k==='ArrowRight'||k==='ArrowDown')n=Math.min(5,i+1);
+        if(k==='ArrowLeft'||k==='ArrowUp')n=Math.max(0,i-1);
+        if(/^[1-6]$/.test(k))n=+k-1;
+        if(n!==null){e.preventDefault();sel(n)}
+      })});
+  });
+  function meas(){
+    document.querySelectorAll('[data-meas]').forEach(el=>{
+      const g=el.previousElementSibling.querySelector('.pill');
+      el.textContent='lebar pill: '+g.getBoundingClientRect().width.toFixed(1)+' px, tinggi '+g.getBoundingClientRect().height.toFixed(0)+' px (target 48)';
+    });
+  }
+  addEventListener('resize',meas);meas();
+</script>
+<style>
+  @media(max-width:399px){.paper:not(.now){padding-left:.5rem;padding-right:.5rem}}
+</style>
+</body>
+</html>

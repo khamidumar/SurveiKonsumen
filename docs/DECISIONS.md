@@ -955,3 +955,17 @@ Entri di bawah ini berlaku untuk repo baru. Entri di atas berasal dari repo lama
   - Edit produk dengan path `/uploads/` berbeda yang filenya sudah tidak ada ditolak `CONFLICT`.
 - Alasan: menutup jalur data penelitian yang bisa berubah diam-diam tanpa mengubah kontrak API atau skema.
 - Dampak/Alternatif yang ditolak: kolom versi/optimistic locking untuk produk dan keranjang ditolak karena butuh perubahan kontrak API.
+
+## 2026-12-18 — Perbaikan UI/UX dari audit (mock disetujui)
+
+- Konteks: audit UI/UX frontend (74 temuan) menghasilkan empat mock di `mock/` (404/sesi/koneksi, form daftar, Likert 360 px, admin mobile). Pemilik menyetujui mock dan meminta penerapan.
+- Keputusan:
+  - Rute baru `/koneksi` (guard responden menangkap kegagalan `fetchMe`, tombol "Coba lagi" hanya menerima tujuan internal), `/sesi-berakhir` (401 di survei/belanja/struk), dan catch-all 404 (publik + `/admin/*`, yang kedua tetap di balik guard admin).
+  - 401 dari `/api/admin/**` (kecuali `/api/admin/auth/**`) ditangani global di `api/http.js` + `main.js`: kembali ke `/admin/login?redirect=...&sesi=berakhir`; login hanya menerima `redirect` di bawah `/admin`.
+  - Gagal muat survei, struk, dan daftar produk/soal/responden memakai `ErrorState` dengan tombol "Coba lagi"; teks kosong menyesatkan tidak lagi tampil saat galat.
+  - Menu bawah admin HP: 4 tujuan utama + "Lainnya" (Pratinjau, Pengaturan, Akun), label 11 px tidak terpotong; popup memindahkan fokus dan Escape mengembalikannya. Tes e2e `admin-sidebar` dan `admin-accounts` disesuaikan dengan struktur baru.
+  - Daftar responden di bawah `lg` tampil sebagai kartu (tabel penuh tetap di desktop); area sentuh kotak centang dan tombol urutan soal 44 px.
+  - Pill Likert melebar 6 px per sisi di bawah 400 px (≥ 48 px di 360 px); panah memindahkan fokus; Ctrl/Cmd/Alt + huruf tidak lagi memilih jawaban; teks pager 14 px. `viewport-fit=cover` ditambahkan agar `env(safe-area-inset-*)` bekerja.
+  - Form daftar: tanggal lokal (bukan UTC) untuk batas `max`, `min` = 100 tahun lalu, atribut keyboard HP, dan teks "Tombol aktif setelah terisi: ..." (aria-live).
+- Alasan: menutup celah ketahanan (layar kosong saat galat/sesi habis) dan target sentuh di bawah 44 px tanpa mengubah kontrak API atau skema.
+- Dampak/Alternatif yang ditolak: mock form daftar memakai tombol selalu aktif dan tiga pilihan tanggal lahir. Keduanya ditolak di kode karena bertentangan dengan PRD FR-R-04 (tombol aktif setelah kelima field terisi) dan tipe "Datepicker" PRD §6, serta tes e2e registrasi (tanggal masa depan). Diganti petunjuk alasan tombol terkunci dan `min`/`max` pada date picker. Pemilik dapat memutuskan mengubah PRD bila ingin tombol selalu aktif.
