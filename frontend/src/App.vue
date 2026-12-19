@@ -20,7 +20,7 @@ watchEffect(() => {
   );
 });
 // Toast ada di luar #admin-root, jadi di halaman admin ia memakai token tema admin sendiri
-// (terang/gelap sesuai pilihan), dan muncul di pojok kanan bawah di atas menu bawah HP.
+// (terang/gelap sesuai pilihan), dan muncul di pojok kanan bawah, di atas tombol Menu HP.
 // Di halaman responden tetap di tengah atas.
 const MOBILE_OFFSET = { bottom: '104px', left: '16px', right: '16px' };
 </script>

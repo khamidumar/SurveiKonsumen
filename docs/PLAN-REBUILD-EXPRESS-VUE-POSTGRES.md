@@ -151,7 +151,7 @@ survei-konsumen/
       │  ├─ respondent/  ResumeCodeBadge, PreviewPill
       │  ├─ survey/      LikertCard, LikertPills, ProgressBar, SaveIndicator
       │  ├─ shop/        WalletHeader, ProductCard, QuickViewModal, CartPanel, CheckoutDialog, CategoryChips, Receipt
-      │  └─ admin/       AdminSidebar, AdminHeader, AdminBottomNav, nav-items.js
+      │  └─ admin/       AdminSidebar, AdminHeader, AdminMenuSheet, nav-items.js
       ├─ layouts/  PublicLayout.vue  RespondentLayout.vue  AdminLayout.vue
       └─ pages/
          ├─ public/      LandingPage, StartPage, ResumePage, ClosedPage
@@ -381,7 +381,7 @@ Semua `/api/admin/**` kecuali `auth/login` → **401** tanpa sesi. Semua mutasi 
 | Toast                                               | `vue-sonner` (`<Toaster />` sekali di `App.vue`)                                                                                         |
 | Switch pengaturan                                   | shadcn-vue `Switch`                                                                                                                      |
 | `DataTable`                                         | shadcn-vue `Table` + header sortir `aria-sort`, pagination server                                                                        |
-| `AdminSidebar` / `AdminBottomNav`                   | `<nav aria-label>`, `aria-current="page"`, popup sub-menu tutup dengan `Esc`/klik luar                                                   |
+| `AdminSidebar` / `AdminMenuSheet`                   | `<nav aria-label>`, `aria-current="page"`, sheet HP: `role=dialog`, latar `inert`, tutup dengan `Esc`/ketuk latar/tarik                                                   |
 | Semua                                               | fokus terlihat (`focus-visible:ring`), target sentuh ≥ 44 px (pill ≥ 48 px), animasi 150–300 ms dengan `motion-safe:` / `motion-reduce:` |
 
 ---

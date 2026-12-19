@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { expectNoAxeViolations } from './helpers/axe.js';
 import { E2E_BASE_URL } from './helpers/e2e-env.js';
 import { adminCredentials, loginAdminCookies } from './helpers/admin-session.js';
 
@@ -7,7 +8,19 @@ import { adminCredentials, loginAdminCookies } from './helpers/admin-session.js'
 const WIDE = 180;
 const NARROW = 48;
 
+const MENU_BUTTON = 'button[aria-controls="admin-menu-sheet"]';
+const MENU_SHEET = '#admin-menu-sheet';
+
 const MENU = ['Dashboard', 'Soal', 'Produk', 'Responden', 'Pengaturan', 'Akun'];
+
+/** Buka sheet menu HP lewat tombol Menu; mengembalikan tombol dan sheet-nya. */
+async function openMobileMenu(page) {
+  const fab = page.locator(MENU_BUTTON);
+  await fab.click();
+  const sheet = page.locator(MENU_SHEET);
+  await expect(sheet).toBeVisible();
+  return { fab, sheet };
+}
 
 async function sidebarWidth(page) {
   return page
@@ -19,7 +32,7 @@ async function waitWidth(page, expected) {
   await expect.poll(() => sidebarWidth(page)).toBe(expected);
 }
 
-test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
+test.describe('Navigasi admin: sidebar desktop & sheet menu HP', () => {
   let adminCookies = [];
 
   test.beforeAll(async ({ browser }) => {
@@ -121,83 +134,111 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await waitWidth(page, WIDE);
   });
 
-  test('desktop: menu bawah HP tidak tampil', async ({ page }) => {
+  test('desktop: tombol Menu HP tidak tampil', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/admin');
-    await expect(page.getByRole('navigation', { name: 'Menu admin (bawah)' })).toBeHidden();
+    await expect(page.locator('#admin-sidebar')).toBeVisible();
+    await expect(page.locator(MENU_BUTTON)).toBeHidden();
+    await expect(page.locator(MENU_SHEET)).toBeHidden();
   });
 
-  test('HP 360: menu bawah melayang dengan ikon dan popup sub-menu', async ({ page }) => {
+  test('HP 360: hanya satu tombol ikon Menu di kanan bawah, sheet tertutup', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/admin');
     await expect(page.locator('#admin-sidebar')).toBeHidden();
+    await expect(page.getByRole('navigation', { name: 'Menu admin (bawah)' })).toHaveCount(0);
 
-    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
-    await expect(bottom).toBeVisible();
-    // 4 tujuan utama + Lainnya; label 11 px tampil utuh (tidak terpotong) di 360 px.
-    for (const label of ['Dashboard', 'Soal', 'Produk', 'Responden', 'Lainnya']) {
-      const role = label === 'Dashboard' ? 'link' : 'button';
-      const item = bottom.getByRole(role, { name: label, exact: true });
-      await expect(item).toBeVisible();
-      await expect(item.locator('svg')).toHaveCount(1);
-      const clipped = await item
-        .locator('span')
-        .evaluate((el) => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().width > el.parentElement.clientWidth);
-      expect(clipped, `label ${label} terpotong`).toBe(false);
+    const fab = page.locator(MENU_BUTTON);
+    await expect(fab).toBeVisible();
+    await expect(fab).toHaveText('');
+    await expect(fab).toHaveAccessibleName('Menu');
+    await expect(fab).toHaveAttribute('aria-expanded', 'false');
+    // Dua ikon (grid dan silang) bertumpuk dan dekoratif; nama tombol dari aria-label.
+    await expect(fab.locator('svg[aria-hidden="true"]')).toHaveCount(2);
+    const box = await fab.boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(360 - (box.x + box.width)).toBeGreaterThanOrEqual(8);
+    expect(740 - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+    expect(box.x).toBeGreaterThan(180);
+    await expect(page.locator(MENU_SHEET)).toBeHidden();
+  });
+
+  test('HP 360: sheet menu: kelompok, sub-halaman dua langkah, terakhir dibuka', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    const { fab, sheet } = await openMobileMenu(page);
+    await expect(fab).toHaveAccessibleName('Tutup menu');
+    await expect(fab).toHaveAttribute('aria-expanded', 'true');
+    // Fokus awal di menu aktif (Dashboard), bukan di kolom isian.
+    await expect(sheet.getByRole('link', { name: 'Dashboard' })).toBeFocused();
+    await expect(sheet.getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+
+    for (const group of ['Terakhir dibuka', 'Utama', 'Kelola', 'Data', 'Sistem']) {
+      await expect(sheet.getByText(group, { exact: true })).toBeVisible();
     }
-    const box = await bottom.boundingBox();
-    expect(box && 740 - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+    await expect(sheet.getByText(/Belum ada\. Halaman yang Anda buka/)).toBeVisible();
+    for (const label of ['Dashboard', 'Responden', 'Data & Ekspor', 'Pratinjau', 'Pengaturan', 'Akun']) {
+      await expect(sheet.getByRole('link', { name: label, exact: true })).toBeVisible();
+    }
+    for (const label of ['Soal', 'Produk']) {
+      await expect(sheet.getByRole('button', { name: new RegExp(`^${label} 3 halaman$`) })).toBeVisible();
+    }
+    for (const tile of await sheet.locator('[data-menu-tile]').all()) {
+      const t = await tile.boundingBox();
+      expect(t.width).toBeGreaterThanOrEqual(44);
+      expect(t.height).toBeGreaterThanOrEqual(44);
+      expect(t.x).toBeGreaterThanOrEqual(0);
+      expect(t.x + t.width).toBeLessThanOrEqual(360);
+    }
 
-    await bottom.getByRole('button', { name: 'Produk', exact: true }).click();
-    await expect(bottom.getByRole('button', { name: 'Produk', exact: true })).toHaveAttribute(
-      'aria-expanded',
+    // Masuk ke Produk: judul berganti, tombol Menu (kembali) terfokus.
+    await sheet.getByRole('button', { name: /^Produk 3 halaman$/ }).click();
+    await expect(sheet.getByRole('heading', { name: 'Produk' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+    for (const sub of ['Daftar Produk', 'Impor Produk', 'Foto Massal']) {
+      await expect(sheet.getByRole('link', { name: sub })).toBeVisible();
+    }
+    await sheet.getByRole('button', { name: 'Menu', exact: true }).click();
+    await expect(sheet.getByRole('heading', { name: 'Menu', exact: true })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /^Produk 3 halaman$/ })).toBeFocused();
+
+    await sheet.getByRole('button', { name: /^Produk 3 halaman$/ }).click();
+    await sheet.getByRole('link', { name: 'Impor Produk' }).click();
+    await expect(page).toHaveURL(/\/admin\/produk\/impor$/);
+    await expect(sheet).toBeHidden();
+    await expect(fab).toBeFocused();
+    await expect(fab).toHaveAccessibleName('Menu');
+
+    // Buka lagi: Produk ditandai aktif, Dashboard muncul di Terakhir dibuka.
+    await fab.click();
+    await expect(sheet.getByRole('button', { name: /^Produk 3 halaman$/ })).toHaveAttribute(
+      'data-active',
       'true',
     );
-    for (const sub of ['Daftar Produk', 'Impor Produk', 'Foto Massal']) {
-      await expect(bottom.getByRole('link', { name: sub })).toBeInViewport();
-    }
-    await bottom.getByRole('link', { name: 'Impor Produk' }).click();
-    await expect(page).toHaveURL(/\/admin\/produk\/impor$/);
-    await expect(bottom.getByRole('link', { name: 'Impor Produk' })).toHaveCount(0);
-    await expect(bottom.getByRole('button', { name: 'Produk', exact: true })).toHaveClass(
-      /text-primary/,
-    );
+    await expect(sheet.getByRole('button', { name: /^Produk 3 halaman$/ })).toBeFocused();
+    const recent = sheet.getByRole('list', { name: 'Terakhir dibuka' });
+    await expect(recent.getByRole('link')).toHaveText(['Dashboard']);
+    await recent.getByRole('link', { name: 'Dashboard' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(sheet).toBeHidden();
 
-    await bottom.getByRole('button', { name: 'Soal', exact: true }).click();
-    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
-    await bottom.getByRole('button', { name: 'Soal', exact: true }).click();
-    await page.locator('h1').first().click();
-    await expect(bottom.getByRole('link', { name: 'Impor Soal' })).toHaveCount(0);
-
-    // Data & Ekspor ada di popup Responden agar menu bawah tetap 5 kolom (area sentuh ≥ 44 px).
-    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
-    await bottom.getByRole('link', { name: 'Data & Ekspor' }).click();
+    // Data & Ekspor dan Akun berdiri sendiri di sheet.
+    await fab.click();
+    await sheet.getByRole('link', { name: 'Data & Ekspor', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/ekspor$/);
-    await expect(bottom.getByRole('button', { name: 'Responden', exact: true })).toHaveClass(
-      /text-primary/,
+    await fab.click();
+    await expect(sheet.getByRole('link', { name: 'Data & Ekspor', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
-    for (const item of await bottom.locator('ul > li:not([aria-hidden]) > :is(a, button)').all()) {
-      expect((await item.boundingBox()).width).toBeGreaterThanOrEqual(44);
-    }
-    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
-    await bottom.getByRole('link', { name: 'Daftar Responden' }).click();
-    await expect(page).toHaveURL(/\/admin\/responden$/);
-
-    // Lainnya: Pratinjau, Pengaturan, Akun. Fokus masuk ke popup; Escape mengembalikannya.
-    const more = bottom.getByRole('button', { name: 'Lainnya', exact: true });
-    await more.click();
-    for (const sub of ['Pratinjau', 'Pengaturan', 'Akun']) {
-      await expect(bottom.getByRole('link', { name: sub, exact: true })).toBeInViewport();
-    }
-    await expect(bottom.getByRole('link', { name: 'Pratinjau', exact: true })).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(more).toBeFocused();
-    await more.click();
-    await bottom.getByRole('link', { name: 'Pengaturan', exact: true }).click();
+    await sheet.getByRole('link', { name: 'Pengaturan', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/pengaturan$/);
-    await expect(more).toHaveClass(/text-primary/);
 
     const scrollWidth = await page.evaluate(() =>
       Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
@@ -205,18 +246,102 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     expect(scrollWidth).toBeLessThanOrEqual(362);
   });
 
-  test('HP 360: Akun lewat menu Lainnya, Keluar ada di header', async ({ page }) => {
+  test('HP 360: Escape, ketuk latar, dan tarik ke bawah menutup sheet; latar inert saat terbuka', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/admin');
-    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
-    await bottom.getByRole('button', { name: 'Lainnya', exact: true }).click();
-    await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
+    const { fab, sheet } = await openMobileMenu(page);
+    await expect(page.locator('#admin-root > main')).toHaveAttribute('inert', '');
+    // Tab tidak pernah keluar dari sheet dan tombolnya.
+    for (let i = 0; i < 20; i += 1) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate(
+        () =>
+          document.activeElement === document.body ||
+          Boolean(document.activeElement.closest('#admin-menu-sheet, .menu-fab')),
+      );
+      expect(inside, `Tab ke-${i + 1} keluar dari sheet`).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(fab).toBeFocused();
+    await expect(page.locator('#admin-root > main')).not.toHaveAttribute('inert', /.*/);
+
+    await fab.click();
+    await expect(sheet).toBeVisible();
+    await page.mouse.click(20, 120);
+    await expect(sheet).toBeHidden();
+
+    await fab.click();
+    await expect(sheet).toBeVisible();
+    await page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running'));
+    const grab = await sheet.locator('.menu-grab').boundingBox();
+    await page.mouse.move(grab.x + grab.width / 2, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + grab.width / 2, grab.y + 160, { steps: 6 });
+    await page.mouse.up();
+    await expect(sheet).toBeHidden();
+    await expect(fab).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('HP 360: gerak menyala, dan mati total bila pengguna meminta gerak dikurangi', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    const fab = page.locator(MENU_BUTTON);
+    await fab.click();
+    const running = () =>
+      page.evaluate(
+        () =>
+          document
+            .querySelector('#admin-menu-sheet')
+            .getAnimations({ subtree: true })
+            .filter((a) => a instanceof CSSAnimation && a.playState === 'running').length,
+      );
+    expect(await running(), 'menu muncul berurutan').toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await fab.click();
+    await expect(page.locator(MENU_SHEET)).toBeVisible();
+    expect(await running()).toBe(0);
+    const transition = await page
+      .locator(MENU_SHEET)
+      .evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(transition)).toBeLessThan(0.001);
+  });
+
+  test('HP 360: Akun lewat sheet menu, Keluar ada di header', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    const { sheet } = await openMobileMenu(page);
+    await sheet.getByRole('link', { name: 'Akun', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/akun$/);
-    await expect(bottom.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Keluar' })).toHaveCount(0);
     const logout = page.locator('header').getByRole('button', { name: 'Keluar' });
     await expect(logout).toBeInViewport();
     await logout.click();
     await expect(page).toHaveURL(/\/admin\/login/);
+  });
+
+  test('HP 360: sheet terbuka tanpa pelanggaran aksesibilitas (terang dan gelap)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/admin');
+    for (const theme of ['terang', 'gelap']) {
+      if (theme === 'gelap') {
+        await page.getByRole('button', { name: 'Ganti ke tema gelap' }).click();
+      }
+      const { sheet } = await openMobileMenu(page);
+      await expectNoAxeViolations(page);
+      await sheet.getByRole('button', { name: /^Soal 3 halaman$/ }).click();
+      await expectNoAxeViolations(page);
+      await page.keyboard.press('Escape');
+      await expect(sheet).toBeHidden();
+    }
   });
 
   test('tombol Keluar mengakhiri sesi', async ({ page }) => {
@@ -288,39 +413,5 @@ test.describe('Navigasi admin: sidebar desktop & menu bawah HP', () => {
     await settled(page);
     expect(await markerCenterDelta(page, 'Soal')).toBeLessThanOrEqual(1.5);
     await expect(nav.getByRole('link', { name: 'Soal' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  test('HP 360: penanda menu bawah berada di kolom menu aktif dan ikut berpindah', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.goto('/admin');
-    const bottom = page.getByRole('navigation', { name: 'Menu admin (bawah)' });
-    await expect(bottom).toBeVisible();
-    const delta = (name, exact) =>
-      page.evaluate(
-        ({ label }) => {
-          const nav = document.querySelector('nav[aria-label="Menu admin (bawah)"]');
-          const m = nav.querySelector('ul > li[aria-hidden="true"]').getBoundingClientRect();
-          const item = [...nav.querySelectorAll('ul > li:not([aria-hidden])')].find((li) =>
-            li.textContent.trim().startsWith(label),
-          );
-          const r = item.getBoundingClientRect();
-          return Math.abs(m.left + m.width / 2 - (r.left + r.width / 2));
-        },
-        { label: name, exact },
-      );
-    await settled(page);
-    expect(await delta('Dashb')).toBeLessThanOrEqual(1.5);
-    await bottom.getByRole('button', { name: 'Responden', exact: true }).click();
-    await bottom.getByRole('link', { name: 'Daftar Responden' }).click();
-    await expect(page).toHaveURL(/\/admin\/responden$/);
-    await settled(page);
-    expect(await delta('Respo')).toBeLessThanOrEqual(1.5);
-    await bottom.getByRole('button', { name: 'Lainnya', exact: true }).click();
-    await bottom.getByRole('link', { name: 'Akun', exact: true }).click();
-    await expect(page).toHaveURL(/\/admin\/akun$/);
-    await settled(page);
-    expect(await delta('Lainnya')).toBeLessThanOrEqual(1.5);
   });
 });

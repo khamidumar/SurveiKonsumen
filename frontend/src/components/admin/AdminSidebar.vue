@@ -13,7 +13,7 @@ import { useNavIndicator } from './use-nav-indicator.js';
 /**
  * Sidebar admin desktop (>= 768 px), tinta gelap di kedua tema. Tombol nama aplikasi
  * menciutkan/membesarkan sidebar; status disimpan di cookie `admin_sidebar`.
- * Di HP navigasi memakai AdminBottomNav; tombol Keluar dan tema ada di AdminHeader.
+ * Di HP navigasi memakai AdminMenuSheet; tombol Keluar dan tema ada di AdminHeader.
  */
 const route = useRoute();
 const ui = useAdminUiStore();

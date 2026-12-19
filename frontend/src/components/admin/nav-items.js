@@ -1,5 +1,4 @@
 import {
-  Ellipsis,
   Eye,
   FileSpreadsheet,
   KeyRound,
@@ -11,7 +10,7 @@ import {
 } from '@lucide/vue';
 
 /**
- * Data menu dipakai bersama oleh sidebar desktop dan menu bawah HP. `group` hanya
+ * Data menu dipakai bersama oleh sidebar desktop dan sheet menu HP. `group` hanya
  * ditampilkan di sidebar lebar sebagai label pemisah (item pertama tiap grup).
  */
 export const ADMIN_NAV_ITEMS = [
@@ -53,42 +52,42 @@ export function isNavActive(pathname, href) {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-const RESPONDENT_HREFS = ['/admin/responden', '/admin/ekspor'];
-const MORE_HREFS = ['/admin/pratinjau', '/admin/pengaturan', '/admin/akun'];
+/**
+ * Menu HP: satu tombol Menu yang membuka sheet berisi semua tujuan, dikelompokkan. Dashboard ikut
+ * di sheet karena tidak ada bar bawah lagi. Item bersub-halaman (Soal, Produk) dibuka dua langkah.
+ * Setiap item di ADMIN_NAV_ITEMS wajib muncul tepat sekali (dijaga nav-items.test.js).
+ */
+const MENU_GROUP_HREFS = [
+  ['Utama', ['/admin']],
+  ['Kelola', ['/admin/soal', '/admin/produk']],
+  ['Data', ['/admin/responden', '/admin/ekspor']],
+  ['Sistem', ['/admin/pratinjau', '/admin/pengaturan', '/admin/akun']],
+];
+export const ADMIN_MENU_GROUPS = MENU_GROUP_HREFS.map(([label, hrefs]) => ({
+  label,
+  items: hrefs.map((href) => ADMIN_NAV_ITEMS.find((item) => item.href === href)),
+}));
+
+/** Semua halaman yang bisa dituju: item tanpa sub-halaman, dan tiap sub-halaman (dengan induknya). */
+const MENU_PAGES = ADMIN_NAV_ITEMS.flatMap((item) =>
+  item.children
+    ? item.children.map((child) => ({ ...child, parent: item.label }))
+    : [{ href: item.href, label: item.label }],
+);
 
 /**
- * Menu bawah HP: 4 tujuan utama + "Lainnya" (5 kolom). Dengan 7 kolom label 10 px terpotong di
- * layar 360 px; 5 kolom memberi ±64 px per item sehingga label 11 px muat utuh dan area sentuh
- * tetap ≥ 44 px. Data & Ekspor masuk popup Responden; Pratinjau, Pengaturan, Akun ke Lainnya.
+ * Halaman menu yang sedang dibuka untuk sebuah path. Cocok persis lebih diutamakan; halaman anak
+ * yang tidak ada di menu (mis. /admin/soal/12) jatuh ke halaman terpanjang yang menjadi induknya.
+ * Null bila path bukan bagian menu.
  */
-const PRIMARY_HREFS = ['/admin', '/admin/soal', '/admin/produk', '/admin/responden'];
-export const ADMIN_BOTTOM_NAV_ITEMS = [
-  ...ADMIN_NAV_ITEMS.filter((i) => PRIMARY_HREFS.includes(i.href)).map((item) =>
-    item.href === '/admin/responden'
-      ? {
-          ...item,
-          activeHrefs: RESPONDENT_HREFS,
-          children: [
-            { href: '/admin/responden', label: 'Daftar Responden' },
-            { href: '/admin/ekspor', label: 'Data & Ekspor' },
-          ],
-        }
-      : item,
-  ),
-  {
-    // Hanya kunci; tidak pernah dibuka sebagai halaman (item ini selalu membuka popup).
-    href: '/admin/lainnya',
-    label: 'Lainnya',
-    icon: Ellipsis,
-    activeHrefs: MORE_HREFS,
-    children: [
-      { href: '/admin/pratinjau', label: 'Pratinjau' },
-      { href: '/admin/pengaturan', label: 'Pengaturan' },
-      { href: '/admin/akun', label: 'Akun' },
-    ],
-  },
-];
+export function findNavPage(pathname) {
+  const exact = MENU_PAGES.find((page) => page.href === pathname);
+  if (exact) return exact;
+  const parents = MENU_PAGES.filter((page) => isNavActive(pathname, page.href));
+  return parents.sort((a, b) => b.href.length - a.href.length)[0] ?? null;
+}
 
-/** Aktif bila salah satu halaman item (atau turunannya) sedang dibuka. */
-export const isItemActive = (pathname, item) =>
-  (item.activeHrefs ?? [item.href]).some((href) => isNavActive(pathname, href));
+/** Daftar "terakhir dibuka": yang terbaru di depan, tanpa duplikat, paling banyak `max`. */
+export function pushRecent(list, page, max = 4) {
+  return [page, ...list.filter((p) => p.href !== page.href)].slice(0, max);
+}

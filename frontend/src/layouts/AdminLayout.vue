@@ -6,8 +6,8 @@ import '@/styles/admin-theme.css';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 
-import AdminBottomNav from '@/components/admin/AdminBottomNav.vue';
 import AdminHeader from '@/components/admin/AdminHeader.vue';
+import AdminMenuSheet from '@/components/admin/AdminMenuSheet.vue';
 import AdminSidebar from '@/components/admin/AdminSidebar.vue';
 import { useAdminRealtime } from '@/composables/useAdminRealtime.js';
 import { useAdminUiStore } from '@/stores/admin-ui.js';
@@ -65,8 +65,8 @@ onBeforeUnmount(() => {
       <RouterView v-if="isLogin" />
       <template v-else>
         <AdminHeader />
-        <!-- pb-28 di HP: ruang untuk menu bawah melayang. -->
-        <div class="mx-auto max-w-[1600px] px-4 pb-28 pt-6 md:px-6 md:pb-10 md:pt-8">
+        <!-- pb-24 di HP: ruang agar baris terakhir tidak tertutup tombol Menu melayang. -->
+        <div class="mx-auto max-w-[1600px] px-4 pb-24 pt-6 md:px-6 md:pb-10 md:pt-8">
           <RouterView v-slot="{ Component, route: current }">
             <Transition name="admin-page" mode="out-in">
               <component :is="Component" :key="current.path" />
@@ -75,6 +75,6 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </main>
-    <AdminBottomNav v-if="!isLogin" />
+    <AdminMenuSheet v-if="!isLogin" />
   </div>
 </template>
